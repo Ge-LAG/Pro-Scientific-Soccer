@@ -720,5 +720,6 @@ export default {
   "tourney.tbd": "À déterminer",
   "tourney.validate": "Valider",
   "tourney.update": "Modifier",
+  "tourney.tieWinner": "Égalité — vainqueur aux tirs au but :",
   "tourney.playArena": "Jouer",
 };

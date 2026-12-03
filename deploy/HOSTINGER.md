@@ -289,3 +289,30 @@ docker run -d --name lableague --restart unless-stopped --stop-timeout 15 -p 127
 Placez Nginx (`deploy/nginx.conf`, option B) devant le conteneur pour le HTTPS et le WebSocket ; le port n'est publié
 que sur `127.0.0.1` (Nginx est la seule porte d'entrée) et `TRUST_PROXY=private` fait croire l'adresse transmise par
 ce Nginx, vu depuis le réseau Docker. Les données persistent dans le volume `lableague-data` (à sauvegarder).
+
+### Variante Docker Compose
+
+Le `docker-compose.yml` à la racine reprend les mêmes réglages (port publié sur `127.0.0.1`, `TRUST_PROXY=private`,
+arrêt en 15 s, contrôle de santé) :
+
+```bash
+APP_COMMIT=$(git rev-parse --short HEAD) docker compose up -d --build
+docker compose logs -f
+```
+
+Variables lues dans l'environnement ou un fichier `.env` à côté (modèle : `.env.example`) : `PORT`, `BIND_ADDR`,
+`LOG_LEVEL`, `TRUST_PROXY`, `PUBLIC_URL`. Chaque construction est étiquetée `pro-scientific-soccer:<commit>` :
+retour arrière = `APP_COMMIT=<commit précédent> docker compose up -d` (sans `--build`). Les données vivent dans le volume nommé **`pss-data`**
+(préfixé du nom du projet Compose, par ex. `scientific_football_manager_5v5_pss-data`, voir `docker volume ls`).
+
+**Passer de `docker run` à Compose sans perdre les comptes** : arrêtez l'ancien conteneur (`docker stop lableague`),
+copiez le volume (`docker run --rm -v lableague-data:/from -v <projet>_pss-data:/to alpine sh -c "cp -a /from/. /to/"`),
+puis lancez `docker compose up -d`. Sans cette copie, le service repart sur des données vides.
+
+### Mode hors ligne (PWA) et mises à jour
+
+Le site enregistre un Service Worker (`/sw.js`, en production seulement) : la page est chargée **réseau d'abord**
+(repli hors ligne sur la dernière version vue), les fichiers `/assets/*` à empreinte sont gardés en cache, `/api/*`
+et `/ws` ne passent jamais par le cache. `sw.js` est servi en `no-cache` : un déploiement est pris en compte au
+chargement suivant, sans manipulation. Pour purger les anciens fichiers mis en cache après une refonte, incrémentez
+`CACHE` en tête de `public/sw.js`.

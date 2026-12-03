@@ -81,8 +81,9 @@ const SECURITY_HEADERS = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
   "x-frame-options": "SAMEORIGIN",
-  // polices auto-hébergées (W-062) : plus aucun domaine Google Fonts ; ws:/wss: autorisés pour le temps réel en ligne
-  "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+  // polices auto-hébergées (W-062) : plus aucun domaine Google Fonts. connect-src 'self' couvre aussi ws:/wss: vers la
+  // même origine (CSP 3) ; jamais « ws: wss: » nus, qui ouvriraient des WebSockets vers n'importe quel domaine
+  "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
 };
 
 // Pages HTML : transformées à chaque requête avant l'envoi — la marque (W-061) y rend absolues les balises de partage

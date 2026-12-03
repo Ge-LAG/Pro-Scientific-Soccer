@@ -8,7 +8,8 @@ services:
       context: .
       args:
         APP_COMMIT: ${APP_COMMIT:-}
-    image: pro-scientific-soccer:4.0.0
+    # une image par commit : l'image précédente reste disponible pour un retour arrière
+    image: pro-scientific-soccer:${APP_COMMIT:-latest}
     container_name: pro-scientific-soccer
     restart: unless-stopped
     stop_grace_period: 15s
@@ -22,7 +23,6 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       TRUST_PROXY: ${TRUST_PROXY:-private}
       PUBLIC_URL: ${PUBLIC_URL:-}
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
     volumes:
       - pss-data:/data
     healthcheck:

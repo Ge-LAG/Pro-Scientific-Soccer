@@ -315,7 +315,8 @@ export class ArenaSim {
 
   event(type, slot = -1, extra = {}, narrCat = null) {
     const p = slot >= 0 ? this.players[slot] : null;
-    const ev = { id: this.events.length, t: Math.round(this.time * 10) / 10, type, slot, team: p ? p.team : -1, ...extra };
+    // t : temps de simulation (pauses comprises) ; pc : minute de jeu affichée (temps forts, carte de résumé)
+    const ev = { id: this.events.length, t: Math.round(this.time * 10) / 10, pc: Math.round(this.playClock * 10) / 10, type, slot, team: p ? p.team : -1, ...extra };
     if (narrCat && p) ev.n = narrKey(narrCat, p.char.domaine, this.fxRng); // aléa cosmétique séparé (B13)
     this.events.push(ev);
     return ev;
@@ -460,7 +461,8 @@ export class ArenaSim {
     }
     let round = 5;
     while (score[0] === score[1] && round < 20) { takeKick(0, round); takeKick(1, round); round++; }
-    if (score[0] === score[1]) { kicks[0].push({ slot: takers[0][0].slot, ok: true }); score[0]++; }
+    // 20 tours sans vainqueur (rarissime) : tirage au sort sur le générateur du match (reste déterministe, sans favori)
+    if (score[0] === score[1]) { const lucky = this.rng() < 0.5 ? 0 : 1; kicks[lucky].push({ slot: takers[lucky][0].slot, ok: true }); score[lucky]++; }
     const winner = score[0] > score[1] ? 0 : 1;
     this.shootout = { kicks, score, winner };
     this.event("SHOOTOUT", -1, { kicks, score, winner });

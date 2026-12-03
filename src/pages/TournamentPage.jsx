@@ -36,9 +36,12 @@ export default function TournamentPage({ navigate }) {
     setName("");
   };
 
+  // saisies de score propres à chaque tournoi (les identifiants de match m1, r0m0… se répètent d'un tournoi à l'autre)
+  const scoreKey = matchId => `${active?.id}:${matchId}`;
   const onRecord = (matchId, tieWinner = 0) => {
     if (!active) return;
-    const sc = scores[matchId] || { a: 1, b: 0 };
+    const m = active.rounds.flat().find(x => x.id === matchId);
+    const sc = scores[scoreKey(matchId)] || { a: m?.scoreA ?? 1, b: m?.scoreB ?? 0 };
     const updated = recordTournamentMatch(active, matchId, sc.a, sc.b, tieWinner);
     setList(prev => prev.map(x => (x.id === active.id ? updated : x)));
   };
@@ -50,6 +53,7 @@ export default function TournamentPage({ navigate }) {
   };
 
   const playMatchInArena = () => {
+    // élimination directe : jamais de nul (But en or, puis tirs au but si besoin)
     launchPlan(game, quickPlayPlan({ mode: "arena", botLevel: "normal", halfSeconds: 120, tiebreak: "golden" }));
   };
 
@@ -133,7 +137,8 @@ export default function TournamentPage({ navigate }) {
                     <div className="label mb4">{roundLabel(rIdx, active.rounds.length, active.format)}</div>
                     <div className="col gap-2">
                       {round.map((m, mIdx) => {
-                        const sc = scores[m.id] || { a: m.scoreA ?? 1, b: m.scoreB ?? 0 };
+                        const sc = scores[scoreKey(m.id)] || { a: m.scoreA ?? 1, b: m.scoreB ?? 0 };
+                        const tie = Number(sc.a) === Number(sc.b);
                         const ready = !!(m.a && m.b);
                         const played = m.winner != null;
                         return (
@@ -146,14 +151,23 @@ export default function TournamentPage({ navigate }) {
                             {ready && (
                               <div className="row between gap-1">
                                 <div className="row gap-1">
-                                  <input type="number" min={0} max={99} className="input xs num" style={{ width: 52 }} value={sc.a} onChange={e => setScores(p => ({ ...p, [m.id]: { ...sc, a: +e.target.value } }))} aria-label={`${m.a} score`} />
+                                  <input type="number" min={0} max={99} className="input xs num" style={{ width: 52 }} value={sc.a} onChange={e => setScores(p => ({ ...p, [scoreKey(m.id)]: { ...sc, a: +e.target.value } }))} aria-label={`${m.a} score`} />
                                   <span>–</span>
-                                  <input type="number" min={0} max={99} className="input xs num" style={{ width: 52 }} value={sc.b} onChange={e => setScores(p => ({ ...p, [m.id]: { ...sc, b: +e.target.value } }))} aria-label={`${m.b} score`} />
-                                  <button type="button" className="btn xs primary" onClick={() => onRecord(m.id, 0)}>{played ? t("tourney.update") : t("tourney.validate")}</button>
+                                  <input type="number" min={0} max={99} className="input xs num" style={{ width: 52 }} value={sc.b} onChange={e => setScores(p => ({ ...p, [scoreKey(m.id)]: { ...sc, b: +e.target.value } }))} aria-label={`${m.b} score`} />
+                                  {!tie && <button type="button" className="btn xs primary" onClick={() => onRecord(m.id, 0)}>{played ? t("tourney.update") : t("tourney.validate")}</button>}
                                 </div>
                                 <button type="button" className="btn xs magenta" onClick={playMatchInArena} title={t("tourney.playArena")}>
                                   <Icon name="stadium" />{t("tourney.playArena")}
                                 </button>
+                              </div>
+                            )}
+                            {ready && tie && (
+                              // égalité : le vainqueur aux tirs au but est choisi explicitement (jamais d'avance silencieuse)
+                              <div className="tourney-tie">
+                                <span className="tiny muted">{t("tourney.tieWinner")}</span>
+                                {[0, 1].map(side => (
+                                  <button key={side} type="button" className="btn xs primary" onClick={() => onRecord(m.id, side)}>{side ? m.b : m.a}</button>
+                                ))}
                               </div>
                             )}
                           </div>

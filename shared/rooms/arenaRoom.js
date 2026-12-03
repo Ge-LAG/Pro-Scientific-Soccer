@@ -377,12 +377,14 @@ export class ArenaRoom extends BaseRoom {
     const humans = [...new Set(this.slots.filter(s => s.userId && s.identity).map(s => s.identity))].map(id => ({ id, r: personal(id) })).sort((x, y) => y.r - x.r);
     const mvpId = humans[0] && humans[0].r >= Math.max(...ratings) - 0.4 ? humans[0].id : null;
     const entries = [];
+    // vainqueur : le score, sinon la séance de tirs au but (même règle que l'écran de fin, ArenaGame.jsx)
+    const winTeam = sim.score[0] > sim.score[1] ? 0 : sim.score[1] > sim.score[0] ? 1 : (sim.shootout ? sim.shootout.winner : -1);
     for (const s of this.slots) {
       if (!s.userId) continue;
       const st = this.acc[s.identity] || zero; const gf = sim.score[s.team], ga = sim.score[1 - s.team];
       const vsHuman = this.slots.some(o => o.team !== s.team && o.userId);
       const pick = s.pick || s.charId; const mvpMine = mvpId === s.identity;
-      entries.push({ userId: s.userId, slot: s.slot, entry: { mode: "arena", result: gf > ga ? "W" : gf < ga ? "L" : "D", vsHuman, oppElo: null, goalsFor: gf, goalsAgainst: ga, goals: st.goals, assists: st.assists, saves: st.saves, tackles: st.tackles, shots: st.shots, mvp: mvpMine, charId: pick, clubName: this.teams[s.team].name, opponentName: this.teams[1 - s.team].name, date: new Date().toISOString(), abandoned: s.left } });
+      entries.push({ userId: s.userId, slot: s.slot, entry: { mode: "arena", result: winTeam < 0 ? "D" : winTeam === s.team ? "W" : "L", ...(sim.shootout ? { shootout: true } : {}), vsHuman, oppElo: null, goalsFor: gf, goalsAgainst: ga, goals: st.goals, assists: st.assists, saves: st.saves, tackles: st.tackles, shots: st.shots, mvp: mvpMine, charId: pick, clubName: this.teams[s.team].name, opponentName: this.teams[1 - s.team].name, date: new Date().toISOString(), abandoned: s.left } });
     }
     const progression = {};
     try { const res = entries.length && this.lobby?.onResults ? await this.lobby.onResults(entries.map(({ userId, entry }) => ({ userId, entry }))) : []; for (const r of res || []) { const e = entries.find(x => x.userId === r.userId); if (e) progression[e.slot] = r; } } catch (err) { console.error("[arena] résultats", err); }
@@ -398,7 +400,7 @@ export class ArenaRoom extends BaseRoom {
     const highlights = (sim.events || [])
       .filter(e => HL_TYPES.has(e.type) || (e.type === "SKILL" && e.beat >= 0))
       .slice(-10)
-      .map(e => ({ t: Math.round(e.t || 0), type: e.type, slot: e.slot ?? -1, team: e.team, move: e.move, assist: e.assist, own: !!e.own, score: e.score }));
+      .map(e => ({ t: Math.round(e.pc ?? e.t ?? 0), type: e.type, slot: e.slot ?? -1, team: e.team, move: e.move, assist: e.assist, own: !!e.own, score: e.score }));
     this.results = { score: [...sim.score], ratings, mvp, stats: sim.stats, personal: bySlot, slots: this.slotInfo(), teams: this.teams, progression, goldenGoal: !!sim.goldenGoal, shootout: sim.shootout || null, highlights };
     this.broadcast({ t: "a.end", ...this.results });
     this.broadcastState();

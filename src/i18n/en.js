@@ -720,5 +720,6 @@ export default {
   "tourney.tbd": "TBD",
   "tourney.validate": "Confirm",
   "tourney.update": "Update",
+  "tourney.tieWinner": "Tied — penalty shootout winner:",
   "tourney.playArena": "Play",
 };

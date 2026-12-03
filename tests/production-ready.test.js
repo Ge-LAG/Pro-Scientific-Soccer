@@ -5,9 +5,11 @@ import { join } from "node:path";
 
 const ROOT = process.cwd();
 
-test("CSP serveur autorise les WebSockets ws: et wss: sans ouvrir de domaines tiers", () => {
+test("CSP serveur : WebSockets limités à la même origine ('self'), aucun schéma ws:/wss: ouvert à tous les domaines", () => {
   const src = readFileSync(join(ROOT, "server/index.js"), "utf8");
-  assert.match(src, /connect-src 'self' ws: wss:;/);
+  assert.match(src, /connect-src 'self';/);
+  const csp = src.match(/"content-security-policy": "([^"]*)"/)[1];
+  assert.doesNotMatch(csp, /connect-src[^;]*\bwss?:/, "aucun schéma ws:/wss: nu dans connect-src");
   assert.match(src, /default-src 'self';/);
   assert.match(src, /object-src 'none';/);
 });

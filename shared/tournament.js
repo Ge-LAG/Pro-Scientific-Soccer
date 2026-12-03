@@ -13,7 +13,11 @@ export function createTournament({ name = "Coupe du Labo", format = "cup4", team
   const count = fmt === "bo3" ? 2 : fmt === "cup8" ? 8 : 4;
   const list = [];
   for (let i = 0; i < count; i++) {
-    list.push(clean(teams[i], 24) || DEFAULT_LAB_TEAMS[i % DEFAULT_LAB_TEAMS.length]);
+    const base = clean(teams[i], 24) || DEFAULT_LAB_TEAMS[i % DEFAULT_LAB_TEAMS.length];
+    // noms uniques : les vainqueurs se suivent par leur nom dans le tableau (deux « Labo » → « Labo », « Labo 2 »)
+    let nm = base, k = 2;
+    while (list.includes(nm)) nm = `${base.slice(0, 21)} ${k++}`;
+    list.push(nm);
   }
   const id = "trn_" + Math.random().toString(36).slice(2, 10);
   const title = clean(name, 36) || "Coupe du Labo";
@@ -81,13 +85,13 @@ export function recordTournamentMatch(tourney, matchId, scoreA, scoreB, tieWinne
   m.scoreA = sa; m.scoreB = sb;
   m.winner = sa > sb ? m.a : sb > sa ? m.b : (tieWinner === 1 ? m.b : m.a);
 
-  // Propager le vainqueur au tour suivant
-  if (foundR + 1 < rounds.length) {
-    const nextMatch = rounds[foundR + 1][Math.floor(foundIdx / 2)];
-    if (foundIdx % 2 === 0) nextMatch.a = m.winner;
-    else nextMatch.b = m.winner;
-    // Réinitialiser les résultats aval si on modifie un match précédent
-    nextMatch.scoreA = null; nextMatch.scoreB = null; nextMatch.winner = null;
+  // Propager les vainqueurs jusqu'à la finale : un match aval dont l'affiche change perd son résultat,
+  // et ainsi de suite (un quart modifié invalide la demie ET la finale concernées, jamais les autres).
+  for (let r = foundR + 1; r < rounds.length; r++) {
+    rounds[r].forEach((nm, i) => {
+      const a = rounds[r - 1][2 * i]?.winner || null, b = rounds[r - 1][2 * i + 1]?.winner || null;
+      if (nm.a !== a || nm.b !== b) Object.assign(nm, { a, b, scoreA: null, scoreB: null, winner: null });
+    });
   }
   const finalMatch = rounds[rounds.length - 1][0];
   const champion = finalMatch?.winner || null;

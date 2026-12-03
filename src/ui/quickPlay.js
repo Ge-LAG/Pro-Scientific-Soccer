@@ -42,7 +42,7 @@ export const charForDomain = domaine => (domaine ? PLAYERS.find(p => String(p.do
  * Manager « draft » : la draft complète (option autostart seule, comme avant).
  * Retour : { mode, opts, intent } — intent = intention à usage unique pour le salon de l'Arène (ou null).
  */
-export function quickPlayPlan({ mode = "arena", club = null, launch = null, flow = "instant", botLevel, halfSeconds, speed, halfTicks, training = null } = {}) {
+export function quickPlayPlan({ mode = "arena", club = null, launch = null, flow = "instant", botLevel, halfSeconds, speed, halfTicks, training = null, tiebreak } = {}) {
   const m = MODES.has(launch?.mode) ? launch.mode : MODES.has(mode) ? mode : "arena";
   if (m === "manager") {
     const opts = { bot: launch?.level || botLevel || "chercheur", speed: speed || 1, autostart: true };
@@ -52,7 +52,7 @@ export function quickPlayPlan({ mode = "arena", club = null, launch = null, flow
   }
   // entraînement guidé (« Continuer ») : module choisi, coup d'envoi automatique
   if (training) return { mode: "arena", opts: { training: true, module: training }, intent: { mode: "arena", autostart: true } };
-  const opts = { botLevel: botLevel || "normal", halfSeconds: halfSeconds || 180 };
+  const opts = { botLevel: botLevel || "normal", halfSeconds: halfSeconds || 180, ...(tiebreak ? { tiebreak } : {}) };
   const charId = charForDomain(launch?.domaine);
   return { mode: m, opts, intent: { mode: "arena", autostart: true, ...(charId ? { charId } : {}) } };
 }

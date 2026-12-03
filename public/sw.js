@@ -3,6 +3,14 @@
 // Cache-First pour les ressources figées (/assets/*), jamais de cache sur /api/* ni WebSocket.
 const CACHE = "pss-offline-v4";
 const PRECACHE = ["/", "/index.html", "/manifest.webmanifest", "/favicon.svg", "/apple-touch-icon.png"];
+// Les fichiers /assets/* changent de nom à chaque déploiement : on n'en garde que les plus récents (ordre d'insertion
+// du cache), sinon chaque mise en ligne ajouterait ~3 Mo jamais relus.
+const MAX_ASSETS = 120;
+async function trimAssets(cache) {
+  const keys = (await cache.keys()).filter(k => new URL(k.url).pathname.startsWith("/assets/"));
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_ASSETS)).map(k => cache.delete(k)));
+}
+const OFFLINE = () => new Response("<!doctype html><meta charset=utf-8><title>Hors ligne</title><p>Pro Scientific Soccer : hors ligne. Reconnectez-vous puis rechargez la page. / Offline: reconnect and reload.</p>", { status: 503, headers: { "content-type": "text/html; charset=utf-8" } });
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -31,7 +39,7 @@ self.addEventListener("fetch", event => {
       caches.match(req).then(hit => hit || fetch(req).then(res => {
         if (res.ok && res.status === 200) {
           const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+          caches.open(CACHE).then(c => c.put(req, copy).then(() => trimAssets(c))).catch(() => {});
         }
         return res;
       }))
@@ -48,7 +56,7 @@ self.addEventListener("fetch", event => {
           caches.open(CACHE).then(c => c.put("/index.html", copy)).catch(() => {});
         }
         return res;
-      }).catch(() => caches.match("/index.html"))
+      }).catch(() => caches.match("/index.html").then(hit => hit || OFFLINE()))
     );
     return;
   }

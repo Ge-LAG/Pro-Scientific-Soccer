@@ -1137,5 +1137,6 @@ html.reduced-fx .sc-sheen { display: none; }
 .match-highlights { text-align: left; }
 .hl-list { display: grid; gap: 5px; }
 .hl-item { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.035); border-left: 3px solid var(--cyan); }
+.tourney-tie { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .tourney-match { padding: 10px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.1); }
 
