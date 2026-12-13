@@ -11,7 +11,7 @@ import { H0, BONES, B, PARENT_INDEX, bodyMetrics, torsoW } from "./avatar/skelet
 import { buildBody, KEEPER } from "./avatar/body.js";
 import { buildHead } from "./avatar/head.js";
 import { buildAccessory, capeSurf, capeW } from "./avatar/accessories.js";
-import { bodyMaterial, outlineMaterial, lensMaterial, toonGradient, starMaterial } from "./avatar/materials.js";
+import { bodyMaterial, outlineMaterial, lensMaterial, starMaterial } from "./avatar/materials.js";
 import { createAnimator, CELEBRATIONS } from "./avatar/anim.js";
 import { drawDecal, drawLabel, drawMarker } from "./avatar/labels.js";
 
@@ -152,9 +152,10 @@ export function createAvatar(player, {
     furColor = mix(app.outfitColor, "#bfc2cc", 0.6);
     const ctx = { M, d, q, key: `${M.build}|${d}`, parts: [], col, app, furColor };
     const info = buildBody(ctx, app.outfit);
+    const headFrom = ctx.parts.length; // parties de la tête (visage, cheveux) : jamais de micro-texture de tissu
     const headInfo = buildHead(ctx, info.hood || null);
     if (app.accessory !== "none") buildAccessory(ctx, app.accessory, info);
-    const parts = ctx.parts.map(p => ({ s: p.s, c: C3(p.c), c2: p.c2 != null ? C3(p.c2) : null, g: p.g || 0, o: p.o !== false }));
+    const parts = ctx.parts.map((p, i) => ({ s: p.s, c: C3(p.c), c2: p.c2 != null ? C3(p.c2) : null, g: p.g || 0, o: p.o !== false, cloth: i >= headFrom || p.c === col.skin ? 0 : 1 }));
     const lodOutline = withOutline && outlineLod && d > OUTLINE_DETAIL;
     const merged = mergeParts(parts, withOutline && !lodOutline);
     if (lodOutline) {

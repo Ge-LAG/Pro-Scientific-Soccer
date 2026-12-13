@@ -422,13 +422,13 @@ export function createCrowd({ seats, specials = [], benchSeats = [], cornerFlags
     });
     mesh.instanceColor.needsUpdate = true; aCol2.needsUpdate = true; aTifo.needsUpdate = true;
     // sièges : indigo sombre, virages teintés aux couleurs de l'équipe, travées plus claires
-    const base = new THREE.Color(0x1d2146);
+    const base = new THREE.Color(0x2a2d34); // plastique gris anthracite
     seatList.forEach((s, i) => {
       _c.copy(base);
       if (s.bench) _c.set(0x2a2f55);
       else {
         const z = zoneOf(s.s);
-        if (z !== ZONE.none) _c.lerp(z === ZONE.home ? H : A, s.s.kind === "short" ? 0.42 : 0.24);
+        if (z !== ZONE.none) _c.lerp(z === ZONE.home ? H : A, s.s.kind === "short" ? 0.2 : 0.12); // rendu réaliste : teinte d'équipe discrète
         if (s.s.k % 14 === 0) _c.multiplyScalar(1.6);
         _c.multiplyScalar(0.85 + 0.3 * ((s.s.k * 7919) % 13) / 13);
       }

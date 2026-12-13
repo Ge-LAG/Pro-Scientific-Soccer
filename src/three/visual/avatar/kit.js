@@ -110,6 +110,7 @@ export function mergeParts(parts, withOutline) {
     if (withOutline && p.o) { onv += p.s.n; oni += p.s.idx.length; }
   }
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), glow = new Float32Array(nv);
+  const cloth = new Float32Array(nv); // 1 : vêtement (micro-texture de tissu), 0 : peau, tête, cheveux
   const si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4);
   const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
   const opos = withOutline ? new Float32Array(onv * 3) : null, onor = withOutline ? new Float32Array(onv * 3) : null;
@@ -118,6 +119,7 @@ export function mergeParts(parts, withOutline) {
   let vo = 0, io = 0, ovo = 0, oio = 0;
   for (const p of parts) {
     const s = p.s, n = s.n, c = p.c, g = p.g || 0, c2 = s.t ? p.c2 : null;
+    cloth.fill(p.cloth === 0 ? 0 : 1, vo, vo + n);
     pos.set(s.pos, vo * 3); nor.set(s.nor, vo * 3); si.set(s.si, vo * 4); sw.set(s.sw, vo * 4);
     if (c2) {
       const cl = v => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -140,6 +142,7 @@ export function mergeParts(parts, withOutline) {
   geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
   geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
   geo.setAttribute("aGlow", new THREE.BufferAttribute(glow, 1));
+  geo.setAttribute("aCloth", new THREE.BufferAttribute(cloth, 1));
   geo.setAttribute("skinIndex", new THREE.BufferAttribute(si, 4));
   geo.setAttribute("skinWeight", new THREE.BufferAttribute(sw, 4));
   geo.setIndex(new THREE.BufferAttribute(idx, 1));

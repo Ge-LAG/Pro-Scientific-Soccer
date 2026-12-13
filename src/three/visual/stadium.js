@@ -247,9 +247,9 @@ function V(x, y, z) { return new THREE.Vector3(x, y, z); }
 // Matériau émissif HDR (néons) : couleurs par sommet × intensité
 // Béton photographique (ForgeGUI) projeté en triplanaire dans le repère monde (≈ 3 m par motif) : aucune UV à
 // fabriquer sur les gradins fusionnés ; repli sur la couleur unie tant que l'image n'est pas chargée.
-function concreteMaterial(m, extraTex) {
+function concreteMaterial(m, use = photoTexture) {
   const U = { uConc: { value: null }, uConcOn: { value: 0 } };
-  const ph = photoTexture("concrete", { onReady: t => { U.uConc.value = t; U.uConcOn.value = 1; m.color.set(0xb4b6ba); } });
+  const ph = use("concrete", { onReady: t => { U.uConc.value = t; U.uConcOn.value = 1; m.color.set(0xb4b6ba); } });
   U.uConc.value = ph.texture;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
@@ -321,6 +321,16 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   group.name = "stadium";
   const parts = {};
   const extraTex = [];   // textures référencées par des uniforms (libérées à la main)
+  // photos ForgeGUI : rappels annulés à la libération du stade (aucun stade libéré retenu par un chargement en cours)
+  const photoOffs = []; let disposed = false;
+  // « low » (petits GPU) : ni gazon photo à deux échelles, ni béton triplanaire, ni anneau supérieur photo — mesure
+  // A/B du 13/12/2026 : +58 % de coût par image sinon ; seul le ciel photo (1 lecture de texture) est gardé
+  const photoRich = atLeast(q0, "medium");
+  const usePhoto = (key, o = {}) => {
+    const h = photoTexture(key, { ...o, onReady: o.onReady && (t => { if (!disposed) o.onReady(t); }) });
+    photoOffs.push(h.off);
+    return h;
+  };
   const prevFog = scene.fog, prevBg = scene.background;
   scene.background = new THREE.Color(REAL.bg);
   scene.fog = new THREE.Fog(REAL.bg, 95, 260);
@@ -353,11 +363,11 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     // lustre : direction de la lumière principale (comme le soleil de la scène), teinte et intensité
     uSheenDir: { value: new THREE.Vector3(15, 26, 16).normalize() }, uSheenTint: { value: new THREE.Color("#d8f5b0") }, uSheen: { value: 0.22 },
   };
-  {
-    const g = photoTexture("grass", { aniso: 16 }), so = photoTexture("soil");
+  if (photoRich) {
+    const g = usePhoto("grass", { aniso: 8 }), so = usePhoto("soil");
     pitchU.uGrassTex.value = g.texture; pitchU.uSoilTex.value = so.texture;
     const sync = () => { pitchU.uGrassTex.value = g.texture; pitchU.uSoilTex.value = so.texture; pitchU.uPhoto.value = g.ready() && so.ready() ? 1 : 0; };
-    photoTexture("grass", { onReady: sync }); photoTexture("soil", { onReady: sync });
+    usePhoto("grass", { onReady: sync }); usePhoto("soil", { onReady: sync });
   }
   const pitchMat = new THREE.MeshStandardMaterial({
     map: pitchMap, emissiveMap: pitchEmi, emissive: 0xffffff, emissiveIntensity: HDR.lines,
@@ -486,7 +496,8 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     new THREE.MeshStandardMaterial({ map: apronTex, roughness: 0.95, metalness: 0.0, color: 0x2a3a2c }),
   );
   // gazon synthétique des abords : photo du gazon assombrie (≈ 3 m par motif)
-  photoTexture("grass", { onReady: t => { const m = apron.material; const c = t.clone(); c.repeat.set(80 / 3, 64 / 3); c.needsUpdate = true; m.map = c; m.color.set(0x5d7458); m.needsUpdate = true; extraTex.push(c); } });
+  extraTex.push(apronTex); // texture procédurale remplacée par la photo : libérée à la main
+  if (photoRich) usePhoto("grass", { onReady: t => { const m = apron.material; const c = t.clone(); c.repeat.set(80 / 3, 64 / 3); c.needsUpdate = true; m.map = c; m.color.set(0x5d7458); m.needsUpdate = true; extraTex.push(c); } });
   apron.receiveShadow = true;
   group.add(apron);
 
@@ -784,13 +795,24 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   }
   // anneau supérieur (1 appel) : invisible tant que la photo n'est pas chargée
   const upperMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.5, side: THREE.DoubleSide });
+  // effacé (tramage) à moins de 14 m de la caméra : une caméra placée au-dessus d'une tribune (réalisateur, latérale
+  // du mode Manager) ne doit pas voir la photo en très gros plan, floue, au premier plan
+  upperMat.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vUpW;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvUpW = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vUpW;")
+      .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+        float upFade = smoothstep(10.0, 14.0, distance(vUpW, cameraPosition));
+        if (upFade < fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453)) discard;`);
+  };
+  upperMat.customProgramCacheKey = () => "labUpperTier1";
   const upper = new THREE.Mesh(mergeGeometries(upperGeos), upperMat);
   upper.name = "upperTier"; upper.visible = false; upper.userData.noAO = true;
   group.add(upper);
   parts.upperTier = upper;
-  photoTexture("crowd", { onReady: t => { const c = t.clone(); c.wrapS = THREE.RepeatWrapping; c.wrapT = THREE.ClampToEdgeWrapping; c.needsUpdate = true; extraTex.push(c); upperMat.map = c; upperMat.emissiveMap = c; upperMat.needsUpdate = true; upper.visible = true; } });
+  if (photoRich) usePhoto("crowd", { onReady: t => { const c = t.clone(); c.wrapS = THREE.RepeatWrapping; c.wrapT = THREE.ClampToEdgeWrapping; c.needsUpdate = true; extraTex.push(c); upperMat.map = c; upperMat.emissiveMap = c; upperMat.needsUpdate = true; upper.visible = true; } });
   const standMat = new THREE.MeshStandardMaterial({ color: 0x5c6068, roughness: 0.92, metalness: 0.0 });
-  concreteMaterial(standMat, extraTex);
+  if (photoRich) concreteMaterial(standMat, usePhoto);
   const standMesh = new THREE.Mesh(mergeGeometries(standGeos), standMat);
   standMesh.name = "stands";
   group.add(standMesh);
@@ -993,12 +1015,13 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   group.add(strips);
 
   // ── Ciel + étoiles ──
+  const skyTex = skyTexture(); extraTex.push(skyTex); // dégradé procédural (repli), libéré à la main
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(220, 24, 16),
-    new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, fog: false, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false }),
   );
   // ciel photographique (ForgeGUI) : nuit urbaine, halo de la ville à l'horizon
-  photoTexture("sky", { repeat: false, onReady: t => { sky.material.map = t; sky.material.color.setScalar(0.85); sky.material.needsUpdate = true; stars.material.opacity = 0.25; } });
+  usePhoto("sky", { repeat: false, onReady: t => { sky.material.map = t; sky.material.color.setRGB(0.5, 0.55, 0.7); /* nuit plus froide : halo de ville atténué */ sky.material.needsUpdate = true; stars.material.opacity = 0.25; } });
   sky.renderOrder = -10;
   group.add(sky);
   const stars = (() => {
@@ -1319,6 +1342,8 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   function setCrowdExcitement(v) { void v; }
 
   function dispose() {
+    disposed = true;
+    for (const off of photoOffs.splice(0)) off();
     scene.remove(group);
     disposeTree(group);
     crowdSys.dispose();

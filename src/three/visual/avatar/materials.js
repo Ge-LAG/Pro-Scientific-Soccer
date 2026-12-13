@@ -3,24 +3,6 @@ import * as THREE from "three";
 import { cached } from "../util.js";
 import { photoTexture } from "../photoTextures.js";
 
-// Rampe stylisée fluide (64 paliers, LinearFilter) : ombres profondes et modelé athlétique sans bandes cartoon
-export function toonGradient() {
-  return cached("av:toonRamp", () => {
-    const n = 64, data = new Uint8Array(n);
-    for (let i = 0; i < n; i++) {
-      const t = i / (n - 1);
-      // courbe en S douce : ombres nettes (44..255) avec transition modelée façon PBR stylisé
-      const s = t * t * (3 - 2 * t);
-      data[i] = Math.round(44 + 211 * Math.pow(s, 0.85));
-    }
-    const t = new THREE.DataTexture(data, n, 1, THREE.RedFormat);
-    t.minFilter = t.magFilter = THREE.LinearFilter;
-    t.generateMipmaps = false;
-    t.needsUpdate = true;
-    return t;
-  });
-}
-
 // Matériau principal (rendu réaliste) : PBR physique (MeshStandardMaterial) à couleurs par sommet, micro-texture de
 // tissu photographique (ForgeGUI, projection triplanaire dans le repère de pose : elle suit le corps animé), léger
 // voile de contre-jour neutre ; la lueur des power-ups (aGlow) reste émissive.
@@ -28,7 +10,8 @@ export function bodyMaterial(quality) {
   const rim = quality === "low" ? 0.04 : 0.08;
   const weave = quality === "low" ? 0 : 1;
   return cached(`av:body:${quality}`, () => {
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.0 });
+    // « low » : Lambert (diffus seul, bien moins coûteux par pixel que le PBR) ; à partir de « medium » : PBR
+    const m = weave ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.0 }) : new THREE.MeshLambertMaterial({ vertexColors: true });
     const U = { uFabric: { value: null }, uFabricOn: { value: 0 } };
     if (weave) {
       const f = photoTexture("fabric", { aniso: 4, onReady: t => { U.uFabric.value = t; U.uFabricOn.value = 1; } });
@@ -37,16 +20,16 @@ export function bodyMaterial(quality) {
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader
-        .replace("#include <common>", "#include <common>\nattribute float aGlow;\nvarying float vGlow;\nvarying vec3 vPoseP;\nvarying vec3 vPoseN;")
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvGlow = aGlow; vPoseP = position; vPoseN = normal;");
+        .replace("#include <common>", "#include <common>\nattribute float aGlow;\nattribute float aCloth;\nvarying float vGlow;\nvarying float vCloth;\nvarying vec3 vPoseP;\nvarying vec3 vPoseN;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvGlow = aGlow; vCloth = aCloth; vPoseP = position; vPoseN = normal;");
       sh.fragmentShader = sh.fragmentShader
-        .replace("#include <common>", "#include <common>\nvarying float vGlow;\nvarying vec3 vPoseP;\nvarying vec3 vPoseN;\nuniform sampler2D uFabric;\nuniform float uFabricOn;")
+        .replace("#include <common>", "#include <common>\nvarying float vGlow;\nvarying float vCloth;\nvarying vec3 vPoseP;\nvarying vec3 vPoseN;\nuniform sampler2D uFabric;\nuniform float uFabricOn;")
         .replace("#include <color_fragment>", `#include <color_fragment>
-  ${weave ? `if (uFabricOn > 0.5) {
+  ${weave ? `if (uFabricOn > 0.5 && vCloth > 0.01) {
     vec3 bw = pow(abs(normalize(vPoseN)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
     vec3 pp = vPoseP / 0.07;
     float f = texture2D(uFabric, pp.yz).r * bw.x + texture2D(uFabric, pp.xz).r * bw.y + texture2D(uFabric, pp.xy).r * bw.z;
-    diffuseColor.rgb *= mix(1.0, 0.82 + 0.3 * f, 0.55 * (1.0 - vGlow));
+    diffuseColor.rgb *= mix(1.0, 0.82 + 0.3 * f, 0.55 * (1.0 - vGlow) * vCloth);
   }` : ""}`)
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
   totalEmissiveRadiance += diffuseColor.rgb * vGlow * 1.15;

@@ -1,8 +1,11 @@
 // Service Worker PWA hors ligne — Pro Scientific Soccer v4.0.0 (T-011).
 // Stratégie : Network-First pour la navigation HTML (repli hors ligne sur /index.html),
 // Cache-First pour les ressources figées (/assets/*), jamais de cache sur /api/* ni WebSocket.
-const CACHE = "pss-offline-v4";
-const PRECACHE = ["/", "/index.html", "/manifest.webmanifest", "/favicon.svg", "/apple-touch-icon.png"];
+const CACHE = "pss-offline-v5";
+// textures photo du rendu 3D réaliste (≈ 1 Mo) : préchargées pour que le match hors ligne garde son aspect ; un
+// changement d'image passe par un nouveau nom de CACHE (v5 → v6)
+const TEXTURES = ["grass", "soil", "crowd", "sky", "concrete", "fabric"].map(n => `/textures/${n}.jpg`);
+const PRECACHE = ["/", "/index.html", "/manifest.webmanifest", "/favicon.svg", "/apple-touch-icon.png", ...TEXTURES];
 // Les fichiers /assets/* changent de nom à chaque déploiement : on n'en garde que les plus récents (ordre d'insertion
 // du cache), sinon chaque mise en ligne ajouterait ~3 Mo jamais relus.
 const MAX_ASSETS = 120;
