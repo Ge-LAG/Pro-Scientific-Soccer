@@ -231,7 +231,7 @@ export function createArenaView(container, options) {
     reducedFx = reducedFxOn(s);
     input.setReducedFx?.(reducedFx); // vibrations dosées
     rig.setShake(!reducedFx);
-    pipeline.setGrade({ bloomStrength: reducedFx ? 0.28 : null, chroma: reducedFx ? 0 : null, grain: reducedFx ? 0 : null });
+    pipeline.setGrade({ bloomStrength: reducedFx ? 0.12 : null, chroma: reducedFx ? 0 : null, grain: reducedFx ? 0 : null });
   }
   applyFx(settings);
 

@@ -106,7 +106,7 @@ test("B11 : grand pas d'animation (rendu lent) — ressorts stables, foulée qui
 test("B5 : la qualité courante pilote contour et ombre portée sans reconstruire l'avatar", () => {
   const av = createAvatar(getPlayer(PLAYERS[5].id), { quality: "high", ownOverlays: false });
   const skinned = []; av.group.traverse(o => { if (o.isSkinnedMesh) skinned.push(o); });
-  const outline = skinned.find(m => m.material.isShaderMaterial), body = skinned.find(m => m.material.isMeshToonMaterial && m.material.vertexColors);
+  const outline = skinned.find(m => m.material.isShaderMaterial), body = skinned.find(m => m.material.isMeshStandardMaterial && m.material.vertexColors);
   const geo = body.geometry, mat = body.material;
   assert.equal(av.setQuality("high"), false); assert.equal(outline.castShadow, true); assert.equal(outline.visible, true);
   assert.equal(av.setQuality("medium"), true, "medium : ombre douce nécessaire");

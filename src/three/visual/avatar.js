@@ -197,7 +197,7 @@ export function createAvatar(player, {
   // dossard (nom + numéro)
   const decalCanvas = makeCanvas(256, 256);
   const decalTex = canvasTexture(decalCanvas);
-  const decalMat = new THREE.MeshToonMaterial({ map: decalTex, gradientMap: toonGradient(), transparent: true, alphaTest: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const decalMat = new THREE.MeshStandardMaterial({ map: decalTex, roughness: 0.6, transparent: true, alphaTest: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const decal = mkSkinned(decalGeometry(vis.M, vis.info.backOff, app.accessory === "cape"), decalMat);
   decal.castShadow = false;
   decal.renderOrder = 1;

@@ -21,7 +21,7 @@ test("avatar en match : contour à finesse réduite qui porte aussi l'ombre (le 
   const p = getPlayer(PLAYERS[0].id);
   const av = createAvatar(p, { quality: "high", ownOverlays: false });
   const skinned = meshes(av).filter(m => m.isSkinnedMesh);
-  const body = skinned.find(m => m.material.isMeshToonMaterial && m.material.vertexColors);
+  const body = skinned.find(m => m.material.isMeshStandardMaterial && m.material.vertexColors);
   const outline = skinned.find(m => m.material.isShaderMaterial);
   assert.ok(body && outline);
   assert.equal(body.castShadow, false, "le corps ne projette plus l'ombre");
@@ -53,7 +53,7 @@ test("éditeur d'apparence : finesse complète et contour à la même finesse qu
   const p = getPlayer(PLAYERS[1].id);
   const prev = createAvatar(p, { quality: "high", teamMarker: false, detail: PREVIEW_DETAIL.high, outlineLod: false });
   const game = createAvatar(p, { quality: "high", ownOverlays: false });
-  const bodyOf = a => meshes(a).find(m => m.isSkinnedMesh && m.material.isMeshToonMaterial && m.material.vertexColors);
+  const bodyOf = a => meshes(a).find(m => m.isSkinnedMesh && m.material.isMeshStandardMaterial && m.material.vertexColors);
   const outOf = a => meshes(a).find(m => m.isSkinnedMesh && m.material.isShaderMaterial);
   assert.ok(tris(bodyOf(prev).geometry) > tris(bodyOf(game).geometry));
   assert.ok(tris(outOf(prev).geometry) > tris(outOf(game).geometry) * 2);

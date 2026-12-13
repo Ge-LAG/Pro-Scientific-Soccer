@@ -1,6 +1,7 @@
-// Matériaux partagés des avatars : PBR stylisé fluide (64 paliers) + micro-spéculaire + Fresnel + contour fin.
+// Matériaux partagés des avatars : PBR réaliste (tissu photographique), contour très fin (ombre portée).
 import * as THREE from "three";
 import { cached } from "../util.js";
+import { photoTexture } from "../photoTextures.js";
 
 // Rampe stylisée fluide (64 paliers, LinearFilter) : ombres profondes et modelé athlétique sans bandes cartoon
 export function toonGradient() {
@@ -20,29 +21,39 @@ export function toonGradient() {
   });
 }
 
-// Matériau principal : modelé stylisé mature + micro-spéculaire athlétique + contre-jour Fresnel compétitif + lueur (aGlow)
+// Matériau principal (rendu réaliste) : PBR physique (MeshStandardMaterial) à couleurs par sommet, micro-texture de
+// tissu photographique (ForgeGUI, projection triplanaire dans le repère de pose : elle suit le corps animé), léger
+// voile de contre-jour neutre ; la lueur des power-ups (aGlow) reste émissive.
 export function bodyMaterial(quality) {
-  const rim = quality === "low" ? 0.14 : 0.46;
-  const spec = quality === "low" ? 0.0 : 0.22;
+  const rim = quality === "low" ? 0.04 : 0.08;
+  const weave = quality === "low" ? 0 : 1;
   return cached(`av:body:${quality}`, () => {
-    const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient() });
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.0 });
+    const U = { uFabric: { value: null }, uFabricOn: { value: 0 } };
+    if (weave) {
+      const f = photoTexture("fabric", { aniso: 4, onReady: t => { U.uFabric.value = t; U.uFabricOn.value = 1; } });
+      U.uFabric.value = f.texture;
+    }
     m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader
-        .replace("#include <common>", "#include <common>\nattribute float aGlow;\nvarying float vGlow;")
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvGlow = aGlow;");
+        .replace("#include <common>", "#include <common>\nattribute float aGlow;\nvarying float vGlow;\nvarying vec3 vPoseP;\nvarying vec3 vPoseN;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvGlow = aGlow; vPoseP = position; vPoseN = normal;");
       sh.fragmentShader = sh.fragmentShader
-        .replace("#include <common>", "#include <common>\nvarying float vGlow;")
+        .replace("#include <common>", "#include <common>\nvarying float vGlow;\nvarying vec3 vPoseP;\nvarying vec3 vPoseN;\nuniform sampler2D uFabric;\nuniform float uFabricOn;")
+        .replace("#include <color_fragment>", `#include <color_fragment>
+  ${weave ? `if (uFabricOn > 0.5) {
+    vec3 bw = pow(abs(normalize(vPoseN)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
+    vec3 pp = vPoseP / 0.07;
+    float f = texture2D(uFabric, pp.yz).r * bw.x + texture2D(uFabric, pp.xz).r * bw.y + texture2D(uFabric, pp.xy).r * bw.z;
+    diffuseColor.rgb *= mix(1.0, 0.82 + 0.3 * f, 0.55 * (1.0 - vGlow));
+  }` : ""}`)
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
   totalEmissiveRadiance += diffuseColor.rgb * vGlow * 1.15;
-  vec3 vDir = normalize(vViewPosition);
-  float rimF = 1.0 - max(dot(normal, vDir), 0.0);
-  vec3 rimTint = mix(diffuseColor.rgb, vec3(0.45, 0.92, 1.0), 0.35);
-  totalEmissiveRadiance += rimTint * smoothstep(0.48, 0.82, rimF) * ${rim.toFixed(2)} * (1.0 - vGlow);
-  vec3 hDir = normalize(vDir + normalize(vec3(0.45, 0.82, 0.35)));
-  float sp = pow(max(dot(normal, hDir), 0.0), 28.0) * ${spec.toFixed(2)} * (1.0 - vGlow);
-  totalEmissiveRadiance += vec3(0.88, 0.94, 1.0) * sp;`);
+  float rimF = 1.0 - max(dot(normal, normalize(vViewPosition)), 0.0);
+  totalEmissiveRadiance += diffuseColor.rgb * smoothstep(0.55, 0.9, rimF) * ${rim.toFixed(2)} * (1.0 - vGlow);`);
     };
-    m.customProgramCacheKey = () => `labStylizedPbr${quality}`;
+    m.customProgramCacheKey = () => `labRealPbr${quality}`;
     return m;
   });
 }
@@ -50,7 +61,7 @@ export function bodyMaterial(quality) {
 // Contour graphique fin (silhouette nette à distance compétitive, sans trait épais façon BD/cartoon)
 export function outlineMaterial() {
   return cached("av:outline", () => new THREE.ShaderMaterial({
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uColor: { value: new THREE.Color("#070b18") }, uWidth: { value: 0.0038 } }]),
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uColor: { value: new THREE.Color("#0b0d10") }, uWidth: { value: 0.0011 } }]),
     vertexShader: `
 #include <common>
 #include <skinning_pars_vertex>

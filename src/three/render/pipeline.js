@@ -10,23 +10,23 @@ import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
 import { Pass, FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import { normLevel } from "./quality.js";
 
-// Préréglages par niveau. maxRatio = plafond du pixel ratio (avant l'échelle adaptative).
+// Préréglages par niveau (rendu réaliste : bloom réservé aux sources vraiment lumineuses, étalonnage neutre). maxRatio = plafond du pixel ratio (avant l'échelle adaptative).
 export const PIPELINE_PRESETS = {
   low: { composer: false, maxRatio: 1, exposure: 1.0 },
   medium: {
     composer: true, maxRatio: 1, exposure: 1.02, msaa: 0, aa: "smaa", ao: false,
-    bloom: { strength: 0.52, radius: 0.34, threshold: 0.96, scale: 0.5, mips: 4 }, // 4 niveaux de flou au lieu de 5 : −2 appels (budget A6)
-    grade: { vignette: 0.36, contrast: 0.18, saturation: 1.14, grain: 0, chroma: 0, split: 0.6 },
+    bloom: { strength: 0.2, radius: 0.3, threshold: 1.0, scale: 0.5, mips: 4 }, // 4 niveaux de flou au lieu de 5 : −2 appels (budget A6)
+    grade: { vignette: 0.26, contrast: 0.14, saturation: 1.0, grain: 0, chroma: 0, split: 0.2 },
   },
   high: {
     composer: true, maxRatio: 1.5, exposure: 1.02, msaa: 0, aa: "smaa", ao: false,
-    bloom: { strength: 0.58, radius: 0.38, threshold: 0.95, scale: 1 },
-    grade: { vignette: 0.40, contrast: 0.20, saturation: 1.16, grain: 0.025, chroma: 0, split: 0.78 },
+    bloom: { strength: 0.22, radius: 0.32, threshold: 1.0, scale: 1 },
+    grade: { vignette: 0.28, contrast: 0.15, saturation: 1.02, grain: 0.012, chroma: 0, split: 0.22 },
   },
   ultra: {
     composer: true, maxRatio: 2, exposure: 1.02, msaa: 4, aa: "smaa", ao: true,
-    bloom: { strength: 0.64, radius: 0.42, threshold: 0.94, scale: 1 },
-    grade: { vignette: 0.42, contrast: 0.22, saturation: 1.18, grain: 0.028, chroma: 0.0014, split: 0.85 },
+    bloom: { strength: 0.24, radius: 0.34, threshold: 1.0, scale: 1 },
+    grade: { vignette: 0.3, contrast: 0.16, saturation: 1.03, grain: 0.014, chroma: 0, split: 0.25 },
   },
 };
 

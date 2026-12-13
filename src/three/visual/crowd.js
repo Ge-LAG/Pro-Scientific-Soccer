@@ -240,6 +240,11 @@ const FAN_POSE = /* glsl */`
   else if (labPart < 6.5) col = isPhoto > 0.5 ? vec3(0.04) : variant < 1.5 ? aHair : variant < 2.5 ? aCol2 * 0.8 : variant < 3.5 ? vec3(0.95) : shirt * 0.85;
   else if (labPart < 7.5) col = (aLook.y > 0.5 && isFan > 0.5 && scarfUp < 0.5) ? aCol2 : shirt; // écharpe au cou (rangée quand brandie)
   else col = holdCard > 0.01 ? aTifo : aCol2;
+  // rendu réaliste : couleurs vives atténuées (tissus éclairés de nuit), peau et cheveux inchangés
+  if (labPart < 0.5 || labPart > 6.5 || (labPart > 2.5 && labPart < 4.5 && col != skin)) {
+    float l = dot(col, vec3(0.299, 0.587, 0.114));
+    col = mix(vec3(l), col, 0.62) * 0.88;
+  }
   vLabCol = col;
 `;
 

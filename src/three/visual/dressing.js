@@ -92,7 +92,7 @@ export function buildDressing({ HL = 20, HW = 12, neon = { cyan: "#00F0FF", mage
     const inward = r.axis === "x" ? V(0, 0, -r.side) : V(-r.side, 0, 0);
     out.led.push(plate(L, ledH, ledC, inward, L / (16 * ledH)));
     // liserés néon du bandeau (bas cyan, haut magenta)
-    out.neon.push(bar(roofPoint(r, a0, r.inner - 0.48, r.yIn - 0.97), roofPoint(r, a1, r.inner - 0.48, r.yIn - 0.97), 0.05, neon.cyan));
+    out.neon.push(bar(roofPoint(r, a0, r.inner - 0.48, r.yIn - 0.97), roofPoint(r, a1, r.inner - 0.48, r.yIn - 0.97), 0.05, "#d8dde4"));
     out.neon.push(bar(roofPoint(r, a0, r.inner - 0.48, r.yIn - 0.03), roofPoint(r, a1, r.inner - 0.48, r.yIn - 0.03), 0.04, neon.magenta));
     // poutre treillis triangulaire sur la ligne des tours (porte les lames)
     const dt = Math.min(r.outer - 0.6, Math.max(r.inner + 0.6, r.truss)), yT = roofY(r, dt);

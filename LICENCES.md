@@ -132,3 +132,12 @@ les fichiers dont il affiche des caractères ; `inter-latin` et `saira-condensed
 | `saira-latin-ext.woff2` | Saira | latin-ext | 400–800 | 269 | 27,1 Ko |
 | `unbounded-latin.woff2` | Unbounded | latin | 500–900 | 270 | 50,2 Ko |
 | `unbounded-latin-ext.woff2` | Unbounded | latin-ext | 500–900 | 579 | 91,8 Ko |
+
+## Textures photographiques du rendu réaliste (`public/textures/`)
+
+Images générées le 13/12/2026 avec ForgeGUI (génération d'images par IA, compte du projet), puis retouchées pour le
+jeu (`éclairage aplani`, raccord en mosaïque sans couture, recadrage, compression JPEG) : `grass.jpg` (gazon),
+`soil.jpg` (terre usée), `crowd.jpg` (anneau supérieur de la tribune), `sky.jpg` (ciel nocturne, panorama
+équirectangulaire composé), `concrete.jpg` (béton des tribunes), `fabric.jpg` (maille des maillots). Aucune photo
+de tiers n'est incluse. Conditions d'utilisation commerciale à confirmer dans les conditions générales de ForgeGUI
+avant la mise en production (action réservée au PO).

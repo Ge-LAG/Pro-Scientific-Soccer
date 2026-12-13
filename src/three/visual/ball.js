@@ -129,7 +129,7 @@ export function createBall({ quality = "high" } = {}) {
   let q = normLevel(quality);
   const tex = ballTextures(q);
   const common = {
-    map: tex.map, emissiveMap: tex.emissiveMap, emissive: RIM.clone(), emissiveIntensity: 1.4,
+    map: tex.map, emissiveMap: tex.emissiveMap, emissive: RIM.clone(), emissiveIntensity: 0.3,
     roughness: 0.4, metalness: 0.02,
   };
   const mat = atLeast(q, "high")
@@ -344,7 +344,7 @@ export function createBall({ quality = "high" } = {}) {
     } else {
       haloMat.color.set(0xffffff);
       mat.emissive.copy(RIM);
-      mat.emissiveIntensity = 1.4;
+      mat.emissiveIntensity = 0.3;
     }
   }
 

@@ -67,7 +67,8 @@ export function assignFans(seats, seed = 99) {
 }
 
 export const HAIR = Object.freeze(["#1a1210", "#2e1d14", "#4a2f1d", "#6b4a2b", "#a87a45", "#d8b878", "#3a3a40", "#b8b8bc", "#8c2b1c"]);
-export const NEUTRALS = Object.freeze(["#e8e8f0", "#2a2a38", "#8B5CF6", "#FFD700", "#B8FF00", "#555566", "#FF00E5", "#3b6ea8", "#c8553d"]);
+// tenues de ville réalistes (doudounes, sweats, vestes) pour les spectateurs neutres
+export const NEUTRALS = Object.freeze(["#d9d6cf", "#24262d", "#3d4452", "#6b5a45", "#7a1f24", "#4d5a3c", "#55565c", "#2f4a6e", "#8a6b4f"]);
 export const JACKETS = Object.freeze(["#1c1f2b", "#2b2b30", "#232a3d", "#3a2f2a"]);
 
 const hexRgb = h => { const n = parseInt(String(h).replace("#", "").slice(0, 6), 16) || 0; return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };

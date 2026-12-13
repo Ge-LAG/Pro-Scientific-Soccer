@@ -28,14 +28,15 @@ export function createEnvironment(renderer, { homeColor = "#FF3366", awayColor =
     for (const sz of [-1, 1]) add(new THREE.PlaneGeometry(2 * inset.x, h), mat, m => { m.position.set(0, y, sz * inset.z); });
     for (const sx of [-1, 1]) add(new THREE.PlaneGeometry(2 * inset.z, h), mat, m => { m.position.set(sx * inset.x, y, 0); m.rotation.y = Math.PI / 2; });
   };
-  band("#00F0FF", 2.35, 15.0, 0.9, { x: 22.4, z: 13.6 });
-  band("#38BDF8", 1.5, 3.2, 0.25, { x: 23, z: 14.5 });
-  band("#FF00E5", 1.85, 4.4, 0.22, { x: 26, z: 18 });
+  // rendu réaliste : rampes blanches sous le toit, panneaux publicitaires et tribunes peu saturés
+  band("#F4F1EA", 1.6, 15.0, 0.9, { x: 22.4, z: 13.6 });
+  band("#9FB4C8", 0.6, 3.2, 0.25, { x: 23, z: 14.5 });
+  band("#5A6068", 0.5, 4.4, 2.5, { x: 26, z: 18 });
   // couleurs d'équipe derrière les buts (reflets électriques)
-  add(new THREE.PlaneGeometry(7, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(homeColor).multiplyScalar(1.65), side: THREE.DoubleSide }), m => { m.position.set(-21.5, 1.6, 0); m.rotation.y = Math.PI / 2; });
-  add(new THREE.PlaneGeometry(7, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(awayColor).multiplyScalar(1.65), side: THREE.DoubleSide }), m => { m.position.set(21.5, 1.6, 0); m.rotation.y = Math.PI / 2; });
+  add(new THREE.PlaneGeometry(7, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(homeColor).multiplyScalar(0.6), side: THREE.DoubleSide }), m => { m.position.set(-21.5, 1.6, 0); m.rotation.y = Math.PI / 2; });
+  add(new THREE.PlaneGeometry(7, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(awayColor).multiplyScalar(0.6), side: THREE.DoubleSide }), m => { m.position.set(21.5, 1.6, 0); m.rotation.y = Math.PI / 2; });
   // pelouse
-  add(new THREE.PlaneGeometry(40, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.02, 0.14, 0.075) }));
+  add(new THREE.PlaneGeometry(40, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.05, 0.11, 0.035) }));
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   let rt = null;

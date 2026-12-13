@@ -174,7 +174,7 @@ test("stade : textures d'usure et de cicatrices sur le terrain, marques posées 
     assert.equal(uniforms.uWear.value, wear); assert.equal(uniforms.uScar.value, scar);
     assert.equal(wear.image.width, 256);
     assert.equal(scar.image.width, q === "low" ? 256 : 512, `${q} : résolution des cicatrices`);
-    assert.equal(st.parts.pitch.material.customProgramCacheKey(), "labPitch3");
+    assert.equal(st.parts.pitch.material.customProgramCacheKey(), "labPitch4");
     st.update(0.016, 1);
     const v0 = scar.version;
     st.update(0.016, 1.02);

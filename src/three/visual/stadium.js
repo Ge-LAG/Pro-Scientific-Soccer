@@ -14,13 +14,17 @@ import { createEnvironment } from "./environment.js";
 import { buildWearMask, createScarField } from "./turf.js";
 import { FIELD, PEN_D } from "../../../shared/action/sim.js";
 import { brandOf, drawLedRibbon, drawGoalBanner, drawCentreDecal } from "./brandTextures.js";
+import { photoTexture } from "./photoTextures.js";
 
 const HL = FIELD.HX, HW = FIELD.HZ;           // demi-longueur / demi-largeur du terrain (simulation)
 const GOAL_HW = FIELD.GOAL_HW, GOAL_H = FIELD.GOAL_H, GOAL_D = FIELD.GOAL_D;
 const WALL_H = 4;
 const ROWS = 7, ROW_D = 0.9, ROW_RISE = 0.5, ROW_H0 = 0.9;
 // intensités HDR (> 1 = capté par le bloom) : LEDs électriques et lignes plus nettes sur stade nocturne contrasté
-const HDR = { strip: 2.75, team: 2.05, lamp: 4.8, led: 1.85, screen: 1.35, lines: 0.85 };
+// rendu réaliste : néons ramenés à de simples accents LED (seuls les projecteurs et les écrans dépassent 1)
+const HDR = { strip: 1.15, team: 0.8, lamp: 4.8, led: 1.3, screen: 1.25, lines: 0.06 };
+// teintes réalistes : aluminium brossé (cage), béton (tribunes), nuit urbaine (fond)
+const REAL = { alu: "#aeb8c4", edge: "#30343c", bg: "#0a0d14" };
 const FLASHES = { low: 0, medium: 140, high: 260, ultra: 360 };
 const SHADOW = { high: [2048, 2.5], ultra: [3072, 3.5] };
 const WEAR_SIZE = 256; // masque d'usure du gazon (texels)
@@ -74,14 +78,10 @@ function drawMarkings(g, s, glow, brand) {
   };
   g.save();
   g.lineCap = "round"; g.lineJoin = "round";
-  // halo cyan
-  g.strokeStyle = glow ? "rgba(0,240,255,0.4)" : "rgba(0,240,255,0.22)"; g.fillStyle = g.strokeStyle;
-  g.lineWidth = 0.2 * s; g.shadowColor = NEON.cyan; g.shadowBlur = (glow ? 0.6 : 0.35) * s;
-  shapes();
-  // cœur blanc net
-  g.shadowBlur = 0.12 * s; g.shadowColor = "#bffcff";
-  g.strokeStyle = "rgba(242,255,255,0.98)"; g.fillStyle = "rgba(242,255,255,0.98)";
-  g.lineWidth = 0.1 * s;
+  // peinture blanche mate (12 cm), bords légèrement adoucis ; la texture émissive ne garde qu'un voile très faible
+  g.shadowBlur = 0.03 * s; g.shadowColor = "rgba(240,240,232,0.6)";
+  g.strokeStyle = glow ? "rgba(255,255,255,0.35)" : "rgba(238,240,232,0.93)"; g.fillStyle = g.strokeStyle;
+  g.lineWidth = 0.12 * s;
   shapes();
   g.restore();
   // emblème Pro Scientific Soccer peint dans le rond central (brandTextures.js), droit pour la caméra télé (z > 0)
@@ -245,6 +245,31 @@ function planeFacing(w, h, center, normal, uvScaleX = 1, uvRange = null, segW = 
 function V(x, y, z) { return new THREE.Vector3(x, y, z); }
 
 // Matériau émissif HDR (néons) : couleurs par sommet × intensité
+// Béton photographique (ForgeGUI) projeté en triplanaire dans le repère monde (≈ 3 m par motif) : aucune UV à
+// fabriquer sur les gradins fusionnés ; repli sur la couleur unie tant que l'image n'est pas chargée.
+function concreteMaterial(m, extraTex) {
+  const U = { uConc: { value: null }, uConcOn: { value: 0 } };
+  const ph = photoTexture("concrete", { onReady: t => { U.uConc.value = t; U.uConcOn.value = 1; m.color.set(0xb4b6ba); } });
+  U.uConc.value = ph.texture;
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vConcW; varying vec3 vConcN;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvConcW = (modelMatrix * vec4(transformed, 1.0)).xyz; vConcN = normalize(mat3(modelMatrix) * objectNormal);");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vConcW; varying vec3 vConcN; uniform sampler2D uConc; uniform float uConcOn;")
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        if (uConcOn > 0.5) {
+          vec3 bw = abs(vConcN); bw = bw * bw; bw /= (bw.x + bw.y + bw.z);
+          vec3 p = vConcW / 3.0;
+          vec3 cc = texture2D(uConc, p.zy).rgb * bw.x + texture2D(uConc, p.xz).rgb * bw.y + texture2D(uConc, p.xy).rgb * bw.z;
+          diffuseColor.rgb *= cc;
+        }`);
+  };
+  m.customProgramCacheKey = () => "labConcrete1";
+  return m;
+}
+
 function neonMaterial(k) {
   return new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(k, k, k) });
 }
@@ -297,8 +322,8 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   const parts = {};
   const extraTex = [];   // textures référencées par des uniforms (libérées à la main)
   const prevFog = scene.fog, prevBg = scene.background;
-  scene.background = new THREE.Color(NEON.bg);
-  scene.fog = new THREE.Fog(NEON.bg, 70, 190);
+  scene.background = new THREE.Color(REAL.bg);
+  scene.fog = new THREE.Fog(REAL.bg, 95, 260);
 
   const stripGeos = [];   // barres néon fusionnées (couleurs par sommet)
   const addStrip = g => stripGeos.push(g);
@@ -320,12 +345,20 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   extraTex.push(wearTex, scarTex);
   const pitchU = {
     uTime: clockU, uDetail: { value: q === "low" ? 0 : 1 },
-    uGrassA: { value: new THREE.Color("#1a7d4f") }, uGrassB: { value: new THREE.Color("#0f5a3a") },
+    uGrassA: { value: new THREE.Color("#4a8f34") }, uGrassB: { value: new THREE.Color("#336f24") },
+    // photos ForgeGUI (gazon, terre) : uPhoto passe à 1 quand les deux images sont chargées (repli procédural sinon)
+    uGrassTex: { value: null }, uSoilTex: { value: null }, uPhoto: { value: 0 },
     uPulse: { value: 0 }, uPulseColor: { value: new THREE.Color(NEON.cyan) }, uScan: { value: 1 },
     uWear: { value: wearTex }, uScar: { value: scarTex },
     // lustre : direction de la lumière principale (comme le soleil de la scène), teinte et intensité
     uSheenDir: { value: new THREE.Vector3(15, 26, 16).normalize() }, uSheenTint: { value: new THREE.Color("#d8f5b0") }, uSheen: { value: 0.22 },
   };
+  {
+    const g = photoTexture("grass", { aniso: 16 }), so = photoTexture("soil");
+    pitchU.uGrassTex.value = g.texture; pitchU.uSoilTex.value = so.texture;
+    const sync = () => { pitchU.uGrassTex.value = g.texture; pitchU.uSoilTex.value = so.texture; pitchU.uPhoto.value = g.ready() && so.ready() ? 1 : 0; };
+    photoTexture("grass", { onReady: sync }); photoTexture("soil", { onReady: sync });
+  }
   const pitchMat = new THREE.MeshStandardMaterial({
     map: pitchMap, emissiveMap: pitchEmi, emissive: 0xffffff, emissiveIntensity: HDR.lines,
     roughness: 0.86, metalness: 0.0,
@@ -338,9 +371,16 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>
         varying vec3 vLabW;
-        uniform float uTime, uDetail, uPulse, uScan, uSheen;
+        uniform float uTime, uDetail, uPulse, uScan, uSheen, uPhoto;
         uniform vec3 uGrassA, uGrassB, uPulseColor, uSheenDir, uSheenTint;
-        uniform sampler2D uWear, uScar;
+        uniform sampler2D uWear, uScar, uGrassTex, uSoilTex;
+        // gazon photographique : deux échelles (2,6 m et 9 m, tournée) pour casser la répétition du motif
+        vec3 labPhotoGrass(vec2 w) {
+          vec3 a = texture2D(uGrassTex, w / 2.6).rgb;
+          vec2 r = mat2(0.8, -0.6, 0.6, 0.8) * w / 9.0;
+          vec3 b = texture2D(uGrassTex, r + 0.37).rgb;
+          return mix(a, b, 0.35);
+        }
         ${GLSL_NOISE}
         // distance au bord d'une cellule hexagonale (0 sur l'arête)
         float labHex(vec2 p) {
@@ -371,10 +411,11 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
           float amt = (0.42 + 0.58 * abs(hz)) * (0.72 + 0.28 * graze);
           float tone = 0.5 + 0.5 * par * flip * amt * (1.0 - 0.65 * wear);
           vec3 c = mix(uGrassB, uGrassA, tone * 0.85 + bz * 0.15);
+          if (uPhoto > 0.5) c = labPhotoGrass(w) * (0.8 + 0.34 * (tone * 0.85 + bz * 0.15)) * 1.05;
           // variations lentes (teinte) + grain fin estompé au loin
           float big = labNoise(w * 0.16);
           c *= vec3(0.94 + 0.1 * big, 0.95 + 0.08 * big, 0.97);
-          if (uDetail > 0.5) {
+          if (uDetail > 0.5 && uPhoto < 0.5) {
             vec2 gp = w * 9.0;
             float fade = 1.0 - smoothstep(0.35, 1.2, fwidth(gp.x) + fwidth(gp.y));
             float n = labNoise(gp) * 0.6 + labNoise(gp * 2.7 + 3.1) * 0.4;
@@ -385,12 +426,13 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
           // « low » : bords lisses, ~0,12 ms de GPU par image en moins sur Iris Xe, mesure de l'étape 6)
           float patchN = 0.5;
           if (uDetail > 0.5 && (wear > 0.2 || scar > 0.004)) patchN = labNoise(w * 1.9) * 0.65 + labNoise(w * 5.3 + 7.0) * 0.35;
-          c = mix(c, vec3(0.15, 0.16, 0.045) * (0.85 + 0.3 * big), wear * 0.7);
+          vec3 soil = uPhoto > 0.5 ? texture2D(uSoilTex, w / 3.2).rgb : vec3(0.055, 0.034, 0.016);
+          c = mix(c, (uPhoto > 0.5 ? mix(c, soil, 0.5) : vec3(0.15, 0.16, 0.045)) * (0.85 + 0.3 * big), wear * 0.7);
           float dirt = smoothstep(0.4, 0.8, wear * (0.55 + 0.9 * patchN));
-          c = mix(c, vec3(0.055, 0.034, 0.016), dirt * 0.75);
+          c = mix(c, soil * (uPhoto > 0.5 ? 0.8 : 1.0), dirt * 0.75);
           // cicatrices : gazon arraché, terre sombre aux bords irréguliers
           float sc = clamp(scar * (0.7 + 0.6 * patchN) * 1.2, 0.0, 1.0);
-          c = mix(c, vec3(0.022, 0.014, 0.007), sc * 0.92);
+          c = mix(c, uPhoto > 0.5 ? soil * 0.45 : vec3(0.022, 0.014, 0.007), sc * 0.92);
           // lustre anisotrope : lobe de Kajiya-Kay le long des brins couchés (±z, légèrement relevés)
           sheenK = 0.0;
           if (uDetail > 0.5) {
@@ -413,7 +455,8 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
           float scan = exp(-d * d * 0.35) * uScan;
           float r = length(w) - (1.0 - uPulse) * 34.0;
           float ring = exp(-r * r * 0.25) * uPulse;
-          return line * (vec3(0.0, 0.94, 1.0) * (0.022 + scan * 0.45) + uPulseColor * ring * 2.2) + vec3(0.0, 0.3, 0.35) * scan * 0.05;
+          // rendu réaliste : ni trame hexagonale ni balayage ; seule l'onde de but reste (discrète, sans trame)
+          return uPulseColor * ring * 0.12 + 0.0 * (line + scan);
         }`)
       .replace("#include <map_fragment>", `
         float labSheenK = 0.0;
@@ -427,7 +470,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
       .replace("#include <opaque_fragment>", `outgoingLight += totalDiffuse / max(diffuseColor.rgb, vec3(0.04)) * uSheenTint * (labSheenK * uSheen);
         #include <opaque_fragment>`);
   };
-  pitchMat.customProgramCacheKey = () => "labPitch3";
+  pitchMat.customProgramCacheKey = () => "labPitch4";
   const pitch = new THREE.Mesh(new THREE.PlaneGeometry(2 * HL, 2 * HW).rotateX(-Math.PI / 2), pitchMat);
   pitch.receiveShadow = true;
   pitch.name = "pitch";
@@ -440,8 +483,10 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   apronTex.repeat.set(80 / 2, 64 / 2);
   const apron = new THREE.Mesh(
     new THREE.PlaneGeometry(80, 64).rotateX(-Math.PI / 2).translate(0, -0.015, 0),
-    new THREE.MeshStandardMaterial({ map: apronTex, roughness: 0.45, metalness: 0.55, color: 0x9a9ab0, emissive: NEON.violet, emissiveMap: apronTex, emissiveIntensity: 0.35 }),
+    new THREE.MeshStandardMaterial({ map: apronTex, roughness: 0.95, metalness: 0.0, color: 0x2a3a2c }),
   );
+  // gazon synthétique des abords : photo du gazon assombrie (≈ 3 m par motif)
+  photoTexture("grass", { onReady: t => { const m = apron.material; const c = t.clone(); c.repeat.set(80 / 3, 64 / 3); c.needsUpdate = true; m.map = c; m.color.set(0x5d7458); m.needsUpdate = true; extraTex.push(c); } });
   apron.receiveShadow = true;
   group.add(apron);
 
@@ -458,7 +503,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   const glassTex = glassTexture();
   // impacts du ballon sur la vitre : 4 derniers (position, instant) → onde et éclat hexagonal
   const glassU = {
-    uMap: { value: glassTex }, uColor: { value: new THREE.Color(0x8feaff) }, uTime: clockU, uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color(1, 1, 1) },
+    uMap: { value: glassTex }, uColor: { value: new THREE.Color(0xd6e6f2) }, uTime: clockU, uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color(1, 1, 1) },
     uHits: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -50, 0, -99)) }, uHitAmp: { value: [0, 0, 0, 0] }, uHitOn: { value: 0 },
   };
   const glassMat = new THREE.ShaderMaterial({
@@ -483,7 +528,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
         float band = exp(-bb * bb) * 0.035;
         float f = fract((vW.x + vW.z) * 0.012 + vW.y * 0.05 - uTime * 0.03);
         float diag = (1.0 - smoothstep(0.0, 0.025, abs(f - 0.5))) * 0.06;
-        vec3 col = uColor * (t.rgb * t.a * 0.9 + fres * 0.12 + band + diag) + uFlashColor * uFlash * (0.08 + fres * 0.5);
+        vec3 col = uColor * (t.rgb * t.a * 0.35 + fres * 0.1 + (band + diag) * 0.0) + uFlashColor * uFlash * (0.05 + fres * 0.3);
         // ondes d'impact du ballon : anneau qui s'élargit en allumant la trame hexagonale + éclat au point d'impact
         float rip = 0.0, core = 0.0;
         if (uHitOn > 0.5) for (int i = 0; i < 4; i++) { // branche uniforme : aucun coût sans impact récent
@@ -494,7 +539,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
           rip += exp(-fr * fr) * exp(-age * 2.4) * uHitAmp[i];
           core += exp(-d * d * 3.0) * exp(-age * 7.0) * uHitAmp[i];
         }
-        col += uColor * (0.55 + t.a * 3.5) * rip + vec3(0.85, 0.97, 1.0) * core * 1.1;
+        col += uColor * (0.25 + t.a * 1.2) * rip + vec3(0.85, 0.97, 1.0) * core * 0.6;
         col *= smoothstep(0.6, 3.5, length(vV)); // paroi collée à la caméra : presque invisible (lisibilité)
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -513,19 +558,19 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   // arêtes néon de la cage (haut et bas)
   const T = 0.07;
   for (const sz of [-1, 1]) {
-    addStrip(bar(V(-HL, WALL_H, sz * HW), V(HL, WALL_H, sz * HW), T, NEON.cyan));
-    addStrip(bar(V(-HL, 0.04, sz * HW), V(HL, 0.04, sz * HW), T, NEON.cyan));
+    addStrip(bar(V(-HL, WALL_H, sz * HW), V(HL, WALL_H, sz * HW), T, REAL.alu));
+    addStrip(bar(V(-HL, 0.04, sz * HW), V(HL, 0.04, sz * HW), T, REAL.alu));
   }
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      addStrip(bar(V(sx * HL, WALL_H, sz * HW), V(sx * HL, WALL_H, sz * GOAL_HW), T, NEON.cyan));
-      addStrip(bar(V(sx * HL, 0.04, sz * HW), V(sx * HL, 0.04, sz * GOAL_HW), T, NEON.cyan));
-      addStrip(bar(V(sx * HL, 0, sz * HW), V(sx * HL, WALL_H, sz * HW), 0.1, NEON.cyan)); // coins
+      addStrip(bar(V(sx * HL, WALL_H, sz * HW), V(sx * HL, WALL_H, sz * GOAL_HW), T, REAL.alu));
+      addStrip(bar(V(sx * HL, 0.04, sz * HW), V(sx * HL, 0.04, sz * GOAL_HW), T, REAL.alu));
+      addStrip(bar(V(sx * HL, 0, sz * HW), V(sx * HL, WALL_H, sz * HW), 0.1, REAL.alu)); // coins
     }
-    addStrip(bar(V(sx * HL, WALL_H, -GOAL_HW), V(sx * HL, WALL_H, GOAL_HW), T, NEON.cyan));
+    addStrip(bar(V(sx * HL, WALL_H, -GOAL_HW), V(sx * HL, WALL_H, GOAL_HW), T, REAL.alu));
   }
   // montants de la cage (instanciés)
-  const mullMat = new THREE.MeshStandardMaterial({ color: 0x1a2030, emissive: NEON.cyan, emissiveIntensity: 0.6, metalness: 0.6, roughness: 0.4 });
+  const mullMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b0, metalness: 0.85, roughness: 0.35 });
   {
     const pos = [];
     for (let x = -HL + 4; x <= HL - 4; x += 4) for (const sz of [-1, 1]) pos.push([x, sz * HW]);
@@ -536,7 +581,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   }
 
   // ── Buts ──
-  const postMat = new THREE.MeshStandardMaterial({ color: 0xf4fbff, emissive: 0xe6fdff, emissiveIntensity: 0.3, roughness: 0.25, metalness: 0.35 });
+  const postMat = new THREE.MeshStandardMaterial({ color: 0xf2f3f0, emissive: 0xffffff, emissiveIntensity: 0.04, roughness: 0.32, metalness: 0.1 });
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b8, roughness: 0.35, metalness: 0.75 });
   const netTex = netTexture();
   extraTex.push(netTex);
@@ -566,7 +611,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   })();
   const makeNetMaterial = color => new THREE.ShaderMaterial({
     uniforms: {
-      uMap: { value: netTex }, uColor: { value: new THREE.Color(0xe8fbff) }, uGlow: { value: new THREE.Color(color) },
+      uMap: { value: netTex }, uColor: { value: new THREE.Color(0xf4f4f0) }, uGlow: { value: new THREE.Color(color) },
       uImp: { value: new THREE.Vector3(HL + GOAL_D, 1, 0) }, uT: { value: 99 }, uAmp: { value: 0 }, uTime: clockU,
     },
     vertexShader: /* glsl */`
@@ -595,7 +640,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
       void main() {
         float a = texture2D(uMap, vUv).a * vNear;
         if (a < 0.02) discard;
-        vec3 col = uColor * 0.85 + uGlow * vGlow * 4.0;
+        vec3 col = uColor * 0.8 + uGlow * vGlow * 1.2;
         gl_FragColor = vec4(col, a * (0.55 + 0.25 * vFade));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -649,7 +694,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     for (const dg of dress.team[key]) tg.push(side < 0 ? dg.applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI)) : dg);
     g.add(new THREE.Mesh(mergeGeometries(tg), stripMat));
     teamMats[key].push(stripMat, netMat);
-    const L = new THREE.PointLight(color, 10, 10, 2);
+    const L = new THREE.PointLight(color, 3, 10, 2);
     L.position.set(HL + GOAL_D + 0.4, 1.8, 0);
     g.add(L);
     teamLights[key] = L;
@@ -680,7 +725,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     const setColor = (side, color) => { c.set(color); for (const it of list) if (it.side === side) for (let i = it.from; i < it.from + it.n; i++) col.setXYZ(i, c.r, c.g, c.b); col.needsUpdate = true; };
     const setAlpha = (side, kind, a) => { for (const it of list) if (it.side === side && it.kind === kind) for (let i = it.from; i < it.from + it.n; i++) col.setW(i, a); col.needsUpdate = true; };
     setColor(-1, homeColor); setColor(1, awayColor);
-    for (const side of [-1, 1]) { setAlpha(side, "panel", 0.55); setAlpha(side, "floor", 0.2); }
+    for (const side of [-1, 1]) { setAlpha(side, "panel", 0.16); setAlpha(side, "floor", 0.05); }
     return { mesh, setColor, setAlpha };
   })();
   parts.goalGlow = goalGlow.mesh;
@@ -700,7 +745,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     { o: V(HL + 2.8, 0, 0), a: V(0, 0, -1), n: V(1, 0, 0), len: 26 },
     { o: V(-HL - 2.8, 0, 0), a: V(0, 0, 1), n: V(-1, 0, 0), len: 26 },
   ];
-  const standGeos = [], ledGeos = [], slots = [];
+  const standGeos = [], ledGeos = [], slots = [], upperGeos = [];
   const P = (st, u, d, y) => st.o.clone().addScaledVector(st.a, u).addScaledVector(st.n, d).setY(y);
   const topRowY = ROW_H0 + (ROWS - 1) * ROW_RISE, backD = ROWS * ROW_D;
   for (const st of stands) {
@@ -709,7 +754,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     for (let i = 0; i < ROWS; i++) {
       const top = ROW_H0 + i * ROW_RISE;
       standGeos.push(place(new THREE.BoxGeometry(st.len, top, ROW_D), 0, top / 2, (i + 0.5) * ROW_D));
-      const col = i === ROWS - 1 ? NEON.magenta : i % 2 ? NEON.violet : "#3b2a7a";
+      const col = i === ROWS - 1 ? "#4a4f58" : REAL.edge; // nez de marche en béton (plus de néon par rangée)
       addStrip(bar(P(st, -st.len / 2, i * ROW_D, top), P(st, st.len / 2, i * ROW_D, top), 0.045, col));
       // place : spectateur debout devant son siège (p), siège au fond de la rangée (seat)
       for (let u = -st.len / 2 + 0.45, k = 0; u <= st.len / 2 - 0.45; u += 0.56, k++) {
@@ -720,12 +765,33 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     const backH = topRowY + 3.4;
     standGeos.push(place(new THREE.BoxGeometry(st.len, backH, 0.4), 0, backH / 2, backD + 0.2));
     ledGeos.push(planeFacing(st.len, 1.1, P(st, 0, backD - 0.02, topRowY + 2.2), st.n.clone().negate(), st.len / (16 * 1.1)));
-    addStrip(bar(P(st, -st.len / 2, backD - 0.05, backH), P(st, st.len / 2, backD - 0.05, backH), 0.09, NEON.cyan));
+    addStrip(bar(P(st, -st.len / 2, backD - 0.05, backH), P(st, st.len / 2, backD - 0.05, backH), 0.09, REAL.edge));
+    // anneau supérieur : gradin incliné garni (photo ForgeGUI d'une tribune de nuit), derrière et au-dessus du mur
+    upperGeos.push((() => {
+      // quadrilatère incliné (≈ 43°) : bas juste derrière le mur du fond, haut 9 m plus haut et 9,5 m plus loin
+      const L = st.len + 6, y0 = backH - 1.2, d0 = backD + 0.6;
+      const c = [P(st, -L / 2, d0, y0), P(st, L / 2, d0, y0), P(st, -L / 2, d0 + 9.5, y0 + 9), P(st, L / 2, d0 + 9.5, y0 + 9)];
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(c.flatMap(v => v.toArray()), 3));
+      g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, L / 14, 0, 0, 1, L / 14, 1], 2));
+      g.setIndex([0, 2, 1, 1, 2, 3]);
+      g.computeVertexNormals();
+      return g;
+    })());
     addStrip(bar(P(st, -st.len / 2, backD - 0.05, topRowY + 1.55), P(st, st.len / 2, backD - 0.05, topRowY + 1.55), 0.05, NEON.magenta));
     ledGeos.push(planeFacing(st.len, 0.6, P(st, 0, -0.03, 0.32), st.n.clone().negate(), st.len / (16 * 0.6)));
-    addStrip(bar(P(st, -st.len / 2, -0.05, 0.64), P(st, st.len / 2, -0.05, 0.64), 0.04, NEON.cyan));
+    addStrip(bar(P(st, -st.len / 2, -0.05, 0.64), P(st, st.len / 2, -0.05, 0.64), 0.04, REAL.edge));
   }
-  const standMesh = new THREE.Mesh(mergeGeometries(standGeos), new THREE.MeshStandardMaterial({ color: 0x131626, roughness: 0.75, metalness: 0.3 }));
+  // anneau supérieur (1 appel) : invisible tant que la photo n'est pas chargée
+  const upperMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.5, side: THREE.DoubleSide });
+  const upper = new THREE.Mesh(mergeGeometries(upperGeos), upperMat);
+  upper.name = "upperTier"; upper.visible = false; upper.userData.noAO = true;
+  group.add(upper);
+  parts.upperTier = upper;
+  photoTexture("crowd", { onReady: t => { const c = t.clone(); c.wrapS = THREE.RepeatWrapping; c.wrapT = THREE.ClampToEdgeWrapping; c.needsUpdate = true; extraTex.push(c); upperMat.map = c; upperMat.emissiveMap = c; upperMat.needsUpdate = true; upper.visible = true; } });
+  const standMat = new THREE.MeshStandardMaterial({ color: 0x5c6068, roughness: 0.92, metalness: 0.0 });
+  concreteMaterial(standMat, extraTex);
+  const standMesh = new THREE.Mesh(mergeGeometries(standGeos), standMat);
   standMesh.name = "stands";
   group.add(standMesh);
   const ledTex = ledTexture(labels, brand), goalLedTex = goalLedTexture(labels?.goal);
@@ -806,9 +872,9 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
 
   // ── Tours d'éclairage (fusionnées) + faisceaux volumétriques ──
   const lampTex = lampTexture();
-  const towerMat = new THREE.MeshStandardMaterial({ color: 0x151826, roughness: 0.45, metalness: 0.75 });
+  const towerMat = new THREE.MeshStandardMaterial({ color: 0x4a5058, roughness: 0.55, metalness: 0.7 });
   const lampMat = new THREE.MeshBasicMaterial({ map: lampTex, color: new THREE.Color(HDR.lamp, HDR.lamp, HDR.lamp) });
-  const beamU = { uTime: clockU, uIntensity: { value: 0.1 }, uColor: { value: new THREE.Color(0xcdeeff) } };
+  const beamU = { uTime: clockU, uIntensity: { value: 0.05 }, uColor: { value: new THREE.Color(0xfff6e8) } };
   const beamMat = new THREE.ShaderMaterial({
     uniforms: beamU,
     vertexShader: /* glsl */`
@@ -843,7 +909,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     towerGeos.push(new THREE.BoxGeometry(0.8, towerH, 0.8).translate(base.x, towerH / 2, base.z));
     const inward = V(-sx, 0, -sz).normalize();
     const sp = base.clone().addScaledVector(inward, 0.45);
-    addStrip(bar(sp.clone().setY(0.2), sp.clone().setY(towerH - 1), 0.1, sx * sz > 0 ? NEON.magenta : NEON.cyan));
+    addStrip(bar(sp.clone().setY(0.2), sp.clone().setY(towerH - 1), 0.06, REAL.edge));
     const head = new THREE.Object3D();
     head.position.set(base.x, towerH + 0.8, base.z);
     const target = V(sx * 9, 0, sz * 4);
@@ -883,10 +949,10 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     const w = W / 2 + 0.17, h = H / 2 + 0.17, d = D / 2 + 0.17;
     const jg = [];
     for (const y of [-h, h]) for (const s of [-1, 1]) {
-      jg.push(bar(V(-w, y, s * d), V(w, y, s * d), 0.08, NEON.cyan));
-      jg.push(bar(V(s * w, y, -d), V(s * w, y, d), 0.08, NEON.cyan));
+      jg.push(bar(V(-w, y, s * d), V(w, y, s * d), 0.08, REAL.edge));
+      jg.push(bar(V(s * w, y, -d), V(s * w, y, d), 0.08, REAL.edge));
     }
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) jg.push(bar(V(sx * w, -h, sz * d), V(sx * w, h, sz * d), 0.08, NEON.magenta));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) jg.push(bar(V(sx * w, -h, sz * d), V(sx * w, h, sz * d), 0.08, REAL.edge));
     jg.push(colorize(new THREE.TorusGeometry(1.4, 0.06, 6, 40).rotateX(Math.PI / 2).translate(0, -h - 0.35, 0), NEON.magenta));
     // câbles : couleur sombre non HDR (divisée par l'intensité du matériau néon)
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -920,7 +986,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   group.add(halos);
 
   // Barres néon au sol autour de la cage
-  for (const sz of [-1, 1]) addStrip(bar(V(-HL - 1, 0.01, sz * (HW + 0.7)), V(HL + 1, 0.01, sz * (HW + 0.7)), 0.06, NEON.violet));
+  for (const sz of [-1, 1]) addStrip(bar(V(-HL - 1, 0.01, sz * (HW + 0.7)), V(HL + 1, 0.01, sz * (HW + 0.7)), 0.06, REAL.edge));
 
   const strips = new THREE.Mesh(mergeGeometries(stripGeos), neonMaterial(HDR.strip));
   strips.name = "neonStrips";
@@ -931,6 +997,8 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     new THREE.SphereGeometry(220, 24, 16),
     new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, fog: false, depthWrite: false }),
   );
+  // ciel photographique (ForgeGUI) : nuit urbaine, halo de la ville à l'horizon
+  photoTexture("sky", { repeat: false, onReady: t => { sky.material.map = t; sky.material.color.setScalar(0.85); sky.material.needsUpdate = true; stars.material.opacity = 0.25; } });
   sky.renderOrder = -10;
   group.add(sky);
   const stars = (() => {
@@ -946,13 +1014,14 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   group.add(stars);
 
   // ── Éclairage nocturne compétitif : clé blanche nette, ombres profondes, contre-jours cyan & magenta électriques ──
-  const hemi = new THREE.HemisphereLight(0x90b4ff, 0x101524, 0.72);
-  const sun = new THREE.DirectionalLight(0xf6f8ff, 2.95);
+  // éclairage de stade réaliste : projecteurs blanc neutre (≈ 5 600 K), contre-jours froids et chauds discrets
+  const hemi = new THREE.HemisphereLight(0xc4d0e4, 0x1c2416, 0.62);
+  const sun = new THREE.DirectionalLight(0xfff8ee, 3.1);
   sun.position.set(15, 26, 16);
   sun.target.position.set(0, 0, 0);
-  const rim = new THREE.DirectionalLight(0x38e8ff, 1.55); rim.position.set(-18, 11, -24);
-  const fill = new THREE.DirectionalLight(0xffa66b, 0.38); fill.position.set(-12, 6, 22);
-  const accent = new THREE.DirectionalLight(NEON.magenta, 0.55); accent.position.set(22, 8, -26);
+  const rim = new THREE.DirectionalLight(0xdbe6ff, 1.1); rim.position.set(-18, 11, -24);
+  const fill = new THREE.DirectionalLight(0xffe0c0, 0.45); fill.position.set(-12, 6, 22);
+  const accent = new THREE.DirectionalLight(0xe8eeff, 0.4); accent.position.set(22, 8, -26);
   const flashLight = new THREE.HemisphereLight(0xffffff, 0x000000, 0);
   group.add(hemi, sun, sun.target, rim, fill, accent, flashLight);
   parts.sun = sun;
@@ -1234,7 +1303,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     ledMat.uniforms.uGoalOffset.value = (ledMat.uniforms.uGoalOffset.value + dt * 0.25) % 1;
     scrMat.uniforms.uTime.value = time;
     if (goalUntil > 0 && nowT < goalUntil + 0.5) redrawJumbo(false); // clignotement « BUT ! » puis retour au direct
-    const pulse = 0.5 + 0.1 * Math.sin(time * 2.2) + goalPulse * 0.45;
+    const pulse = 0.12 + 0.02 * Math.sin(time * 2.2) + goalPulse * 0.4; // rendu réaliste : halo discret, vif seulement au but
     // halo derrière le filet : atténué quand la caméra est tout près du but (il ne doit pas masquer le jeu)
     for (const side of [-1, 1]) { const d = cam ? Math.hypot(cam.x - side * (HL + 0.6), cam.z) : 99; goalGlow.setAlpha(side, "panel", pulse * (0.35 + 0.65 * THREE.MathUtils.smoothstep(d, 3, 10))); }
     pitchU.uPulse.value = goalPulse > 0.02 ? goalPulse : 0;

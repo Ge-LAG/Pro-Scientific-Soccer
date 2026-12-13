@@ -168,6 +168,8 @@ test("D-001 : le halo du but s'atténue quand la caméra est tout près du but (
   const far = homePanelAlpha();
   st.update(0.016, 2, null, new THREE.Vector3(-(FIELD.HX + 0.8), 2, 0));
   const near = homePanelAlpha();
-  assert.ok(far > 0.3 && near < far * 0.5, `loin ${far}, près ${near}`);
+  // rendu réaliste (demande du PO, 13/12/2026) : halo de base ramené de ≈ 0,5 à ≈ 0,12 ; le seuil absolu suit (0,3 → 0,08),
+  // la règle vérifiée (atténuation de moitié près de la caméra) est inchangée
+  assert.ok(far > 0.08 && near < far * 0.5, `loin ${far}, près ${near}`);
   st.dispose();
 });
