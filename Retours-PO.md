@@ -8,7 +8,7 @@ Pour tout arrêter, écrivez simplement : PAUSE. -->
 « Merci d'utiliser le MCP Forgegui afin de retravailler complètement les graphisme (but : les rendre plus réalistes).
 Fait une copie de la dernière branche à jour (prod/readiness-audit) et travaille sur la copie »
 
-Hypothèse prise à ta place (à confirmer ou corriger) : la Vision dit encore « rendu 3D cartoon néon ». Le travail
-garde l'identité néon (cyan / magenta / citron vert) comme accents de marque, d'équipe et de power-ups, mais rend
-réalistes la pelouse, la lumière, le stade, le ciel, le public et les matières des joueurs. Si tu valides, la phrase
-de la Vision sera mise à jour ; sinon la branche peut être abandonnée sans effet sur prod/readiness-audit.
+Direction validée par Guillaume le 13/12/2026 (« Valider et continuer ») : le match en 3D passe en rendu réaliste
+(pelouse, lumière, stade, ciel, public, matières des joueurs) ; l'identité néon (cyan / magenta / citron vert) reste
+dans l'interface et comme accents d'équipe, de marque et d'effets. Vision.md modifiée en conséquence ; l'acceptation
+de cette modification reste à enregistrer par le PO (`vision accept`).

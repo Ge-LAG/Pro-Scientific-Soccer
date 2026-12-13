@@ -86,7 +86,7 @@ mon personnage au moment décisif.
   permanenté années 80, classique), barbe, lunettes, couvre-chef, tenue (footballeur, scientifique,
   rockstar, médiéval, Renaissance, futuriste, décalé, marrant) et accessoires. **Tout le monde voit
   mon style en ligne**, et la couleur de l'équipe reste toujours lisible.
-- **Un rendu de jeu « premium »** : style cartoon néon soigné, lumières et effets, animations
+- **Un rendu de jeu « premium »** : 3D réaliste soignée avec accents néon, lumières et effets, animations
   fluides (course, frappe, tacle glissé, plongeon, célébrations), qualité qui s'adapte à l'ordinateur.
 - **Mes scientifiques, mes réglages** : je répartis librement les points de caractéristiques de
   chacun (même budget pour tous) ; leur biographie, leur **archétype** (Buteur, Meneur de jeu,

@@ -28,7 +28,7 @@ Pro Scientific Soccer (anciennement Lab League) est un jeu de football à 5 cont
 - Chaque scientifique (d'origine ou personnalisé) dispose du même budget de points de caractéristiques : aucun personnage n'est intrinsèquement « pay-to-win » ou supérieur à un autre ; la répartition libre et les power-ups font la différence.
 - Aucune donnée personnelle n'est collectée : un compte se crée uniquement avec un pseudo et un mot de passe chiffré, supprimable à tout moment ; le jeu solo contre les bots reste jouable sans compte.
 - Le jeu est bilingue français et anglais, avec le français par défaut, et les commandes affichées reflètent toujours les touches réelles du joueur (AZERTY, QWERTY, réaffectations ou manette).
-- L'ambiance visuelle reste « labo néon futuriste » (fond sombre, accents cyan / magenta / citron vert, rendu 3D cartoon néon lisible et fluide sur un portable ordinaire).
+- L'ambiance reste « labo néon futuriste » dans l'interface (fond sombre, accents cyan / magenta / citron vert) ; le match en 3D a un rendu réaliste (pelouse, lumière de stade, tribunes, public, matières des joueurs), les accents néon restant réservés aux équipes, à la marque et aux effets, lisible et fluide sur un portable ordinaire.
 - Le serveur fait autorité en ligne et le produit est prêt pour un déploiement en production (de type Hostinger Cloud / VPS / Docker) avec contrôles de santé, sauvegardes et sécurité.
 
 ### Ce que le produit ne sera jamais
@@ -51,7 +51,7 @@ R5. L'application est prête pour la production et déployable (build propre, te
 Ordre de priorité lorsque deux qualités s'opposent :
 1. Fiabilité et jouabilité fluide (zéro blocage, zéro crash, serveur autoritaire).
 2. Lisibilité et prise en main immédiate (commandes claires, retours visuels nets, humour scientifique préservé).
-3. Qualité visuelle et sensations de jeu (animations poussées, effets néon, rendu soigné).
+3. Qualité visuelle et sensations de jeu (animations poussées, rendu 3D réaliste soigné, effets néon en accents).
 4. Richesse des modes et personnalisation (personnages custom, gestes techniques, rejouabilité).
 5. Simplicité d'exploitation et d'hébergement (un seul service, sans dépendance lourde).
 
