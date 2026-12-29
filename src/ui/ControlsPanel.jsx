@@ -7,8 +7,8 @@ import { useSession } from "../store/session.jsx";
 import { Seg } from "./components.jsx";
 import { ACTIONS, KEY_PRESETS, controlsOf, resolveBindings, codeLabel, padLabel, conflicts, detectLayout } from "../three/controls.js";
 
-export const ACTION_ICONS = { up: "⬆️", down: "⬇️", left: "⬅️", right: "➡️", sprint: "🏃", shoot: "🎯", pass: "👟", lob: "🌈", skill: "🌀", tackle: "🦶", press: "🧲", switch: "🔄", call: "🙋", pu1: "⚡", pu2: "⚡", cam: "🎥", board: "📋", menu: "⏸️" };
-const GROUP = { up: "move", down: "move", left: "move", right: "move", sprint: "move", shoot: "ball", pass: "ball", lob: "ball", skill: "ball", tackle: "def", press: "def", switch: "meta", call: "meta", pu1: "pu", pu2: "pu", cam: "sys", board: "sys", menu: "sys" };
+export const ACTION_ICONS = { up: "⬆️", down: "⬇️", left: "⬅️", right: "➡️", sprint: "🏃", shoot: "🎯", pass: "👟", lob: "🌈", skill: "🌀", tackle: "🦶", press: "🧲", switch: "🔄", call: "🙋", pu1: "⚡", pu2: "⚡", ult: "💡", cam: "🎥", board: "📋", menu: "⏸️" };
+const GROUP = { up: "move", down: "move", left: "move", right: "move", sprint: "move", shoot: "ball", pass: "ball", lob: "ball", skill: "ball", tackle: "def", press: "def", switch: "meta", call: "meta", pu1: "pu", pu2: "pu", ult: "pu", cam: "sys", board: "sys", menu: "sys" };
 const GROUP_COLOR = { move: "#B8FF00", ball: "#00F0FF", def: "#8B5CF6", meta: "#FFD700", pu: "#FF00E5", sys: "#8a93a8" };
 
 // clavier visuel (bloc gauche + flèches), positions physiques
@@ -138,8 +138,9 @@ export function ControlsPanel() {
       <div className="row mt8"><label className="row small"><input type="checkbox" checked={settings.invertY} onChange={e => setSettings({ invertY: e.target.checked })} /> {t("settings.invertY")}</label></div>
 
       <div className="row mt16"><label className="row small"><input type="checkbox" checked={c.contextKeys} onChange={e => set({ contextKeys: e.target.checked })} /> {t("ctl.context", { pass: b.keys.pass.map(L).join("/"), shoot: b.keys.shoot.map(L).join("/") })}</label></div>
+      <div className="row mt8"><label className="row small"><input type="checkbox" checked={c.camAssist !== false} onChange={e => set({ camAssist: e.target.checked })} /> {t("ctl.camAssist")}</label></div>
       <div className="label mt16">{t("settings.autoSwitch")}</div>
-      <Seg value={c.autoSwitch} onChange={v => set({ autoSwitch: v })} options={["off", "pass", "assist"].map(v => ({ value: v, label: t("settings.autoSwitch." + v) }))} />
+      <Seg value={b.autoSwitch} onChange={v => set({ autoSwitch: v })} options={["off", "pass", "assist"].map(v => ({ value: v, label: t("settings.autoSwitch." + v) }))} />
       <p className="tiny muted mt8">{t("settings.autoSwitch.note")}</p>
 
       <div className="label mt16">🎮 {t("ctl.gamepad")}</div>
@@ -149,6 +150,7 @@ export function ControlsPanel() {
         <label className="row small"><input type="checkbox" checked={c.vibration} onChange={e => set({ vibration: e.target.checked })} /> {t("ctl.vibration")}</label>
         <button className="btn small ghost" disabled={!padName} onClick={() => { const p = [...(navigator.getGamepads?.() || [])].find(x => x && x.connected); p?.vibrationActuator?.playEffect?.("dual-rumble", { duration: 300, strongMagnitude: 0.8, weakMagnitude: 0.5 })?.catch?.(() => {}); }}>📳 {t("ctl.testVibration")}</button>
       </div>
+      <div className="row mt8"><label className="row small"><input type="checkbox" checked={c.stickSkills !== false} onChange={e => set({ stickSkills: e.target.checked })} /> {t("ctl.stickSkills")}</label></div>
       <p className="tiny muted mt8">{t("ctl.padNote")}</p>
     </div>
   );

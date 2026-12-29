@@ -8,7 +8,7 @@ const ALWAYS_PREVENT = new Set(["Space", "Tab", "ArrowUp", "ArrowDown", "ArrowLe
 export function createInput(canvas, { sensitivity = 1, invertY = false, controls = null } = {}) {
   let cfg = resolveBindings(controls);
   const down = new Set();
-  const st = { yaw: 0, pitch: 0.28, zoom: 0, sens: sensitivity, invertY, locked: false, mouseL: false, mouseR: false, edges: new Set(), touch: { mx: 0, mz: 0, btn: new Set() }, pad: null, padId: null, usingPad: false, lastPadButtons: [], shootWasDown: false };
+  const st = { yaw: 0, pitch: 0.28, zoom: 0, sens: sensitivity, invertY, locked: false, mouseL: false, mouseR: false, edges: new Set(), touch: { mx: 0, mz: 0, btn: new Set(), sw: null }, swipe: null, flick: false, hasBall: false, camUsed: 0, device: typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches ? "touch" : "keyboard", pad: null, padId: null, usingPad: false, lastPadButtons: [], shootWasDown: false };
 
   const typing = e => e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT" || e.target.isContentEditable);
   const onKey = isDown => e => {
@@ -19,12 +19,13 @@ export function createInput(canvas, { sensitivity = 1, invertY = false, controls
       if (!down.has(c)) { for (const a of acts || []) if (EDGE_ACTIONS.includes(a)) st.edges.add(a); if (EMOTE_KEYS[c] && !acts) st.edges.add(EMOTE_KEYS[c]); }
       down.add(c);
     } else down.delete(c);
-    st.usingPad = false;
+    st.usingPad = false; st.device = "keyboard";
   };
   const kd = onKey(true), ku = onKey(false);
   const held = a => cfg.keys[a].some(c => down.has(c));
 
   const onMouseMove = e => { if (!st.locked) return; st.yaw += e.movementX * 0.0024 * st.sens; st.pitch = Math.max(0.05, Math.min(0.9, st.pitch + e.movementY * 0.0018 * st.sens * (st.invertY ? -1 : 1))); };
+  const onPointer = e => { if (e.pointerType === "touch") { st.device = "touch"; st.usingPad = false; } }; // un doigt sur l'écran : commandes tactiles
   const onMouseDown = e => {
     canvas.focus?.();
     if (!st.locked) { if (cfg.mouseCamera) canvas.requestPointerLock?.()?.catch?.(() => {}); return; }
@@ -39,7 +40,7 @@ export function createInput(canvas, { sensitivity = 1, invertY = false, controls
   const blur = () => { down.clear(); st.mouseL = false; };
   window.addEventListener("keydown", kd); window.addEventListener("keyup", ku); window.addEventListener("blur", blur);
   document.addEventListener("mousemove", onMouseMove); canvas.addEventListener("mousedown", onMouseDown); window.addEventListener("mouseup", onMouseUp);
-  canvas.addEventListener("wheel", onWheel, { passive: false });
+  canvas.addEventListener("wheel", onWheel, { passive: false }); window.addEventListener("pointerdown", onPointer);
   document.addEventListener("pointerlockchange", onLock); canvas.addEventListener("contextmenu", noCtx);
 
   function currentPad() {
@@ -58,10 +59,19 @@ export function createInput(canvas, { sensitivity = 1, invertY = false, controls
     for (const a of EDGE_ACTIONS) if (cfg.pad[a].some(i => b(i) && !prev[i])) st.edges.add(a);
     st.lastPadButtons = pad.buttons.map((_, i) => b(i));
     const rx = dz(pad.axes[2] || 0), ry = dz(pad.axes[3] || 0);
+    // stick droit : geste technique avec le ballon (coup sec), caméra sinon
+    const rm = Math.hypot(rx, ry), skillStick = cfg.stickSkills && st.hasBall;
+    if (skillStick) { if (rm > 0.65 && !st.flick) { st.flick = true; st.swipe = { x: rx, y: -ry }; st.edges.add("skill"); } }
+    if (rm < 0.3) st.flick = false;
+    if (skillStick || st.flick) return padState(pad, b, any, dz, 0, 0);
+    if (rm > 0.05) st.camUsed = 3;
     st.yaw += rx * 2.6 * dt * st.sens; st.pitch = Math.max(0.05, Math.min(0.9, st.pitch + ry * 1.4 * dt * (st.invertY ? -1 : 1)));
+    padState(pad, b, any, dz, rx, ry);
+  }
+  function padState(pad, b, any, dz, rx) {
     st.pad = { lx: dz(pad.axes[0] || 0), ly: dz(pad.axes[1] || 0), shoot: any("shoot"), sprint: any("sprint"), board: any("board"), press: any("press"), pass: any("pass"),
       up: any("up"), down: any("down"), left: any("left"), right: any("right") };
-    if (st.pad.lx || st.pad.ly || st.pad.shoot || st.pad.sprint || rx || st.lastPadButtons.some(Boolean)) st.usingPad = true;
+    if (st.pad.lx || st.pad.ly || st.pad.shoot || st.pad.sprint || rx || st.lastPadButtons.some(Boolean) || st.flick) { st.usingPad = true; st.device = "pad"; }
   }
 
   // Lecture de l'intention du joueur en coordonnées « caméra » : avant/droite ∈ [-1, 1]
@@ -73,6 +83,9 @@ export function createInput(canvas, { sensitivity = 1, invertY = false, controls
     if (P && (P.lx || P.ly)) { fwd = -P.ly; right = P.lx; }
     else if (P && (P.up || P.down || P.left || P.right)) { fwd = (P.up ? 1 : 0) - (P.down ? 1 : 0); right = (P.right ? 1 : 0) - (P.left ? 1 : 0); }
     if (st.touch.mx || st.touch.mz) { fwd = st.touch.mz; right = st.touch.mx; }
+    if (st.touch.mx || st.touch.mz) { st.usingPad = false; st.device = "touch"; }
+    if (st.touch.sw) { st.swipe = st.touch.sw; st.touch.sw = null; }
+    const swipe = st.swipe; st.swipe = null; st.camUsed = Math.max(0, st.camUsed - dt);
     const shoot = st.mouseL || held("shoot") || !!P?.shoot || st.touch.btn.has("shoot");
     const edges = new Set(st.edges); st.edges.clear();
     if (shoot && !st.shootWasDown) edges.add("shootPress"); // front du tir (touches contextuelles en défense)
@@ -80,7 +93,7 @@ export function createInput(canvas, { sensitivity = 1, invertY = false, controls
     const HELD = ["shoot", "sprint", "press"];
     for (const b of st.touch.btn) if (!HELD.includes(b)) edges.add(b);
     st.touch.btn = new Set([...st.touch.btn].filter(b => HELD.includes(b)));
-    return { fwd, right, shoot, edges, sprint: held("sprint") || !!P?.sprint || st.touch.btn.has("sprint"), board: held("board") || !!P?.board,
+    return { fwd, right, shoot, edges, swipe, sprint: held("sprint") || !!P?.sprint || st.touch.btn.has("sprint"), board: held("board") || !!P?.board,
       press: held("press") || !!P?.press || st.touch.btn.has("press"), passHeld: held("pass") || !!P?.pass || st.mouseR };
   }
 
@@ -105,7 +118,7 @@ export function createInput(canvas, { sensitivity = 1, invertY = false, controls
     dispose() {
       window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku); window.removeEventListener("blur", blur);
       document.removeEventListener("mousemove", onMouseMove); canvas.removeEventListener("mousedown", onMouseDown); window.removeEventListener("mouseup", onMouseUp);
-      canvas.removeEventListener("wheel", onWheel);
+      canvas.removeEventListener("wheel", onWheel); window.removeEventListener("pointerdown", onPointer);
       document.removeEventListener("pointerlockchange", onLock); canvas.removeEventListener("contextmenu", noCtx);
       if (document.pointerLockElement === canvas) document.exitPointerLock();
     },

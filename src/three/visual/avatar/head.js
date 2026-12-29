@@ -17,6 +17,21 @@ const HIDE = {
   knight_helmet: ["top", "cap", "side", "fringe"], hood: ["top", "cap", "side", "back", "fringe"],
 };
 
+// Cheveux rabattus à l'intérieur du couvre-chef (casquette, bonnet) : aucune mèche ne traverse le tissu.
+const SHELL = { cap: { s: [1.14, 1.05, 1.16], r: 0.42, t: [0, 0.03, -0.006], pre: false }, beanie: { s: [1.14, 1.18, 1.14], r: 0.45, t: [0, 0, 0], pre: true } };
+function tuck(g, E, sh) {
+  const a = g.attributes.position, c = Math.cos(sh.r), s = Math.sin(sh.r), k = [E.x * sh.s[0], E.y * sh.s[1], E.z * sh.s[2]];
+  for (let i = 0; i < a.count; i++) {
+    // repère de la calotte (sphère unité) : `pre` = inclinée avant la mise à l'échelle
+    let x = a.getX(i) - sh.t[0], y = a.getY(i) - sh.t[1], z = a.getZ(i) - sh.t[2];
+    if (sh.pre) { x /= k[0]; y /= k[1]; z /= k[2]; } let v = y * c - z * s, w = y * s + z * c; if (!sh.pre) { x /= k[0]; v /= k[1]; w /= k[2]; }
+    const m = Math.hypot(x, v, w); if (v < -0.04 || m < 0.93) continue; const q = 0.93 / m; x *= q; v *= q; w *= q;
+    if (!sh.pre) { x *= k[0]; v *= k[1]; w *= k[2]; } y = v * c + w * s; z = -v * s + w * c; if (sh.pre) { x *= k[0]; y *= k[1]; z *= k[2]; }
+    a.setXYZ(i, x + sh.t[0], y + sh.t[1], z + sh.t[2]);
+  }
+  a.needsUpdate = true; g.computeVertexNormals(); return g;
+}
+
 // ════════════════════════ Lunettes ════════════════════════
 function glassesParts(type, E, d, col) {
   const parts = [], lenses = [];
@@ -338,7 +353,7 @@ export function buildHead(ctx, hoodMode) {
     if (hidden.includes(p.cat)) return;
     visible++;
     const c = col.hairTone[p.tone] || col.hair, c2 = p.fade ? col.hairTone[p.fade] || null : null;
-    put(shape(`${K}|hair|${app.hairStyle}|${H.key}|${M.build}|${i}`, () => bake([[at(p.g.clone()), p.w === "head" ? B.head : hang]], { smooth: p.cat === "cap" })), c, col.hairGlow, p.tone === "tie" ? "rubber" : "hair", c2);
+    put(shape(`${K}|hair|${app.hairStyle}|${H.key}|${M.build}|${i}|${SHELL[hw] ? hw : ""}`, () => bake([[at(SHELL[hw] ? tuck(p.g.clone(), E, SHELL[hw]) : p.g.clone()), p.w === "head" ? B.head : hang]], { smooth: p.cat === "cap" })), c, col.hairGlow, p.tone === "tie" ? "rubber" : "hair", c2);
   });
   let vol = hs.vol;
   if (hidden.includes("top")) vol = { r: Math.min(vol.r, 1.1), top: Math.min(vol.top, E.y * 1.09) };

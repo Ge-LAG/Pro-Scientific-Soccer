@@ -29,7 +29,7 @@ export function createAvatarPreview(container, { charId, appearance, teamColor =
   glow.rotation.x = -Math.PI / 2; glow.position.y = -0.11; scene.add(glow);
 
   let avatar = null, cur = { charId, appearance, teamColor, action };
-  let yaw = 0.35, targetYaw = 0.35, zoom = 0, targetZoom = 0, drag = null, auto = true, t = 0, actionT = 0;
+  let yaw = 0.35, targetYaw = 0.35, zoom = 0, targetZoom = 0, drag = null, auto = true, t = 0, actionT = 0, party = null; // party : célébration jouée une fois (essayage)
   function build() {
     if (avatar) { scene.remove(avatar.group); avatar.dispose(); avatar = null; }
     const p = getPlayer(cur.charId); if (!p) return;
@@ -60,7 +60,9 @@ export function createAvatarPreview(container, { charId, appearance, teamColor =
       const a = cur.action;
       const st = a === "run" ? { speed: 5.5, action: "run" } : a === "sprint" ? { speed: 8, action: "sprint" } : a === "charge" ? { speed: 0, action: actionT < 0.75 ? "charge" : "kick", actionT: Math.min(1, actionT / 0.75) }
         : a === "kick" ? { speed: 0, action: actionT < 0.5 ? "kick" : "idle" } : { speed: 0, action: a };
-      avatar.setState({ actionT: 0.5, diveDir: 1, celebrateSeed: 1, ...st }, dt);
+      if (party && (party.t += dt) > 2.6) party = null;
+      if (party) avatar.setState({ speed: 0, action: party.t < 0.05 ? "idle" : "celebrate", variant: party.id, actionT: 0.5 }, dt);
+      else avatar.setState({ actionT: 0.5, diveDir: 1, celebrateSeed: 1, ...st }, dt);
     }
     const h = getPlayer(cur.charId)?.taille || 1.8;
     const lookY = h * (0.55 + zoom * 0.36), dist = 4.2 - zoom * 2.2;
@@ -76,7 +78,8 @@ export function createAvatarPreview(container, { charId, appearance, teamColor =
     setAppearance(a) { cur.appearance = a; if (avatar?.setAppearance) avatar.setAppearance(a || undefined); else build(); },
     setChar(id, a) { cur.charId = id; cur.appearance = a; build(); },
     setTeamColor(c) { cur.teamColor = c; ringMat.color.set(c); glow.material.color.set(c); if (avatar?.setTeamColors) avatar.setTeamColors(c, "#10131f"); else build(); },
-    setAction(a) { cur.action = a; actionT = 0; },
+    setAction(a) { cur.action = a; actionT = 0; party = null; },
+    celebrate(id) { party = { id: id === "random" ? undefined : id, t: 0 }; auto = false; targetYaw = Math.round(targetYaw / (Math.PI * 2)) * Math.PI * 2 + 0.25; },
     setZoom(z) { targetZoom = z; },
     spin(on) { auto = on; },
     snapshot() { renderer.render(scene, camera); return canvas.toDataURL("image/png"); },

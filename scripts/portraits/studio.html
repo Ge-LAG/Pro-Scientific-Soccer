@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf8"><title>Studio des portraits</title>
+<!-- Studio photo : rend les scientifiques en 3D sur fond transparent. Piloté par scripts/portraits/render.mjs. -->
+<script type="module">
+import * as THREE from "three";
+import { createAvatar } from "/src/three/visual/avatar.js";
+import { createBall } from "/src/three/visual/ball.js";
+import { PLAYERS } from "/shared/data/content.js";
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setClearColor(0, 0); renderer.shadowMap.enabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; document.body.appendChild(renderer.domElement);
+// shot : { id, w, h, pose, t (avancement du geste), yaw, look: [x, y], dist, fov, ball: [x, y, z] }
+window.shot = async o => {
+  const k = 2; renderer.setSize(o.w * k, o.h * k, false); const scene = new THREE.Scene(), p = PLAYERS.find(x => x.id === o.id);
+  scene.add(new THREE.HemisphereLight("#dcecff", "#241a3c", 1.35));
+  const key = new THREE.DirectionalLight("#fff1dc", 2.7); key.position.set(2.2, 3.6, 3.6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; Object.assign(key.shadow.camera, { left: -1.6, right: 1.6, top: 2.6, bottom: -0.6, near: 0.5, far: 12 }); scene.add(key);
+  const rim = new THREE.DirectionalLight(p.color, 2.2); rim.position.set(-3, 2.6, -2.6); scene.add(rim); const rim2 = new THREE.DirectionalLight("#7fe9ff", 1.6); rim2.position.set(3, 2, -3); scene.add(rim2);
+  const a = createAvatar(p, { teamColor: o.team || p.color, teamColor2: "#10131f", quality: "high", isKeeper: false, teamMarker: false }); a.setLabelVisible?.(false); if (o.mood) a.setExpression(o.mood); a.group.rotation.y = o.yaw || 0; scene.add(a.group); a.group.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+  let ball = null; if (o.ball) { ball = createBall({ quality: "high" }); scene.add(ball.group || ball.mesh || ball.object); ball.update({ x: o.ball[0], y: o.ball[1], z: o.ball[2] }, { x: 0, y: 0, z: 0 }, 0.016); }
+  // le geste est joué jusqu'à l'instant voulu (les vêtements et les enchaînements suivent)
+  const st = o.pose && o.pose.startsWith("c:") ? { action: "celebrate", variant: o.pose.slice(2) } : { action: o.pose || "idle" }; for (let i = 0; i <= 40; i++) a.setState({ speed: 0, diveDir: 1, ...st, actionT: (o.t ?? 0.5) * i / 40 }, 1 / 40);
+  const c = new THREE.PerspectiveCamera(o.fov || 24, o.w / o.h, 0.05, 40); c.position.set(o.look[0], o.look[1] + (o.up || 0), o.dist); c.lookAt(o.look[0], o.look[1], 0);
+  renderer.render(scene, c); await new Promise(f => setTimeout(f, 250)); renderer.render(scene, c);
+  const cv = document.createElement("canvas"); cv.width = o.w; cv.height = o.h; const g = cv.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(renderer.domElement, 0, 0, o.w, o.h); const url = cv.toDataURL("image/webp", o.q || 0.86); a.dispose(); return url;
+};
+window.ready = 1;
+</script>

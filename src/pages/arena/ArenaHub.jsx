@@ -18,7 +18,7 @@ export default function ArenaHub({ navigate }) {
   const opts = { botLevel: level, halfSeconds: half };
   return (
     <div className="page">
-      <h1 className="h1" style={{ color: "var(--magenta)" }}>🏟️ {t("home.arena.title")}</h1>
+      <h1 className="h1">{t("home.arena.title")}</h1>
       <p className="lead">{t("ah.lead")}</p>
       <div className="grid g3 split">
         <Card elevated>
@@ -28,7 +28,7 @@ export default function ArenaHub({ navigate }) {
           <div className="label mt16">{t("ah.halfLength")}</div>
           <Seg value={half} onChange={setHalf} options={[60, 120, 180, 300].map(s => ({ value: s, label: `${s / 60} min` }))} />
           <button className="btn magenta block mt24 big" onClick={() => game.create("local", "arena", opts)}>▶ {t("ah.practice")}</button>
-          <button className="btn lime block mt8" onClick={() => game.create("local", "arena", { training: true })}>🎓 {t("ah.training")}</button>
+          <button className="btn lime block mt8" onClick={() => navigate("/training")}>🎓 {t("drills.title")}</button>
           <p className="tiny muted mt8">{t("ah.practiceNote")}</p>
         </Card>
         <Card>
@@ -52,7 +52,7 @@ export default function ArenaHub({ navigate }) {
         <Card>
           <Kicker color="var(--gold)">🎮 {t("help.controls")}</Kicker>
           <div className="row between small mb8"><span>{t("controls.move")}</span><span className="kbd">{keys.moveKeys}</span></div>
-          {["sprint", "shoot", "pass", "lob", "skill", "switch", "call", "pu1", "pu2"].map(k => <div key={k} className="row between small mb8"><span>{t("controls." + k)}</span><span className="kbd">{keys.keyOf(k)}</span></div>)}
+          {["sprint", "shoot", "pass", "lob", "skill", "ult", "switch", "call", "pu1", "pu2"].map(k => <div key={k} className="row between small mb8"><span>{t("controls." + k)}</span><span className="kbd">{keys.keyOf(k)}</span></div>)}
           <p className="tiny muted mt8">{t("help.controlsNote")}</p>
           <button className="linkbtn mt8" onClick={() => navigate("/settings")}>⚙️ {t("help.customize")}</button>
           <button className="linkbtn mt8" onClick={() => navigate("/help")}>{t("ah.fullHelp")} →</button>

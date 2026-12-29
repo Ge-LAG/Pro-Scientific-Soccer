@@ -136,8 +136,8 @@ test("TD-008 : aucune touche d'action figée dans les textes (FR/EN) ; la FAQ re
     for (const [k, v] of Object.entries(cat)) {
       if (FIXED_SHORTCUTS.has(k)) continue;
       const s = String(v).replace(/\{\w+\}/g, "");
-      assert.ok(!/(R3|L3|LB|RB|LT|RT|L1|R1|L2|R2)/.test(s), `${lang} ${k} : bouton de manette figé`);
-      assert.ok(!/(?:[Aa]ppuyez sur|[Pp]ress|[Tt]ouche|[Kk]ey|[Tt]ap)\s+[A-Z]/.test(s) && !/\([A-Z]\)/.test(s), `${lang} ${k} : touche figée « ${s} »`);
+      assert.ok(!/\b(R3|L3|LB|RB|LT|RT|L1|R1|L2|R2)\b/.test(s), `${lang} ${k} : bouton de manette figé`);
+      assert.ok(!/(?:[Aa]ppu(?:ie|yez) sur|[Pp]ress|[Tt]ouche|[Kk]ey|[Tt]ap)\s+[A-Z]\b/.test(s) && !/\([A-Z]\)/.test(s), `${lang} ${k} : touche figée « ${s} »`);
     }
     assert.match(cat["help.a5"], /\{key\}/); assert.match(cat["help.a5"], /\{pad\}/);
   }
@@ -153,9 +153,9 @@ test("TD-008 : aucune touche d'action figée dans les textes (FR/EN) ; la FAQ re
   assert.deepEqual(custom.keys.call, ["KeyB"]);
   assert.equal(codeLabel("KeyB", "azerty"), "B");
   assert.ok(fill(en["help.a5"], { key: "B", pad: "R3" }).startsWith("Press B "));
-  assert.ok(fill(fr["help.a5"], { key: "B", pad: "R3" }).startsWith("Appuyez sur B "));
+  assert.ok(fill(fr["help.a5"], { key: "B", pad: "R3" }).startsWith("Appuie sur B "));
   // plus d'affirmation obsolète sur les caractéristiques d'origine (répartition libre depuis la vague 6)
-  assert.doesNotMatch(fr["help.a3"], /^Non/); assert.doesNotMatch(en["help.a3"], /^No/);
+  assert.doesNotMatch(fr["help.a3"], /^Non/); assert.doesNotMatch(en["help.a3"], /^No\b/);
 });
 
 test("TD-008 : domaines des synergies traduits, cohérents avec les filtres de la liste des scientifiques", () => {

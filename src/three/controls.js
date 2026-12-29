@@ -2,10 +2,10 @@
 // disposition du clavier (AZERTY / QWERTY / QWERTZ, détection automatique), manette, réaffectation.
 
 // Actions affectables (ordre d'affichage dans les réglages).
-export const ACTIONS = ["up", "down", "left", "right", "sprint", "shoot", "pass", "lob", "skill", "tackle", "press", "switch", "call", "pu1", "pu2", "cam", "board", "menu"];
+export const ACTIONS = ["up", "down", "left", "right", "sprint", "shoot", "pass", "lob", "skill", "tackle", "press", "ult", "switch", "call", "pu1", "pu2", "cam", "board", "menu"];
 export const MOVE_ACTIONS = ["up", "down", "left", "right"];
 // Actions ponctuelles (front montant) ; les autres sont maintenues (déplacement, sprint, tir chargé, pressing, tableau).
-export const EDGE_ACTIONS = ["pass", "lob", "skill", "tackle", "switch", "call", "pu1", "pu2", "cam", "menu"];
+export const EDGE_ACTIONS = ["pass", "lob", "skill", "tackle", "switch", "call", "pu1", "pu2", "ult", "cam", "menu"];
 
 // Préréglages clavier. « arrows » : déplacement aux flèches (main droite), actions sous la main gauche posée
 // sur la rangée de repos (auriculaire → index : lob, passe, tir, crochet), rangée du haut pour les actions
@@ -15,23 +15,24 @@ export const KEY_PRESETS = {
   arrows: {
     up: ["ArrowUp"], down: ["ArrowDown"], left: ["ArrowLeft"], right: ["ArrowRight"],
     sprint: ["Space", "ShiftLeft"], shoot: ["KeyD"], pass: ["KeyS"], lob: ["KeyA"], skill: ["KeyF"],
-    tackle: ["KeyX"], press: ["KeyZ"], switch: ["KeyQ"], call: ["KeyW"], pu1: ["KeyE"], pu2: ["KeyR"],
+    ult: ["KeyG"], tackle: ["KeyX"], press: ["KeyZ"], switch: ["KeyQ"], call: ["KeyW"], pu1: ["KeyE"], pu2: ["KeyR"],
     cam: ["KeyC"], board: ["Tab"], menu: ["Escape"],
   },
   // clavier + souris (style tir à la 3e personne) : ZQSD / WASD, souris pour la caméra et la visée
   wasd: {
     up: ["KeyW"], down: ["KeyS"], left: ["KeyA"], right: ["KeyD"],
     sprint: ["ShiftLeft"], shoot: ["Space"], pass: ["KeyE"], lob: ["KeyF"], skill: ["KeyQ"],
-    tackle: ["KeyC", "ControlLeft"], press: ["KeyV"], switch: ["KeyX"], call: ["KeyZ"], pu1: ["KeyR"], pu2: ["KeyT"],
+    ult: ["KeyG"], tackle: ["KeyC", "ControlLeft"], press: ["KeyV"], switch: ["KeyX"], call: ["KeyZ"], pu1: ["KeyR"], pu2: ["KeyT"],
     cam: ["KeyB"], board: ["Tab"], menu: ["Escape"],
   },
 };
 
 // Manette (mapping « standard » de l'API Gamepad, noms Xbox) : A passe, B tir, X lob, Y geste technique,
-// LB changer de joueur, RB / LT power-ups, RT sprint, R3 appel, Select caméra, Start menu ;
+// LB changer de joueur, RB / LT power-ups, RT sprint, R3 frappe signature, croix ↑ appel, Select caméra, Start menu ;
+// stick droit poussé d'un coup sec avec le ballon = geste technique dans cette direction (sinon : caméra) ;
 // en défense : A maintenu = pressing, B = tacle (touches contextuelles), sinon croix ← pressing / → tacle.
 export const PAD_DEFAULT = {
-  sprint: [7], shoot: [1], pass: [0], lob: [2], skill: [3, 10], tackle: [15], press: [14], switch: [4], call: [11, 12],
+  sprint: [7], shoot: [1], pass: [0], lob: [2], skill: [3, 10], tackle: [15], press: [14], switch: [4], call: [12], ult: [11],
   pu1: [5], pu2: [6], cam: [8], board: [13], menu: [9],
 };
 export const PAD_BUTTONS = 17;
@@ -49,11 +50,14 @@ export const DEFAULT_CONTROLS = {
   padStyle: "xbox",    // xbox | ps (libellés)
   contextKeys: true,   // adversaire au ballon : Passe maintenue = pressing, Tir = tacle
   mouseCamera: null,   // null = selon le préréglage (activé pour « wasd »)
-  autoSwitch: "off",   // off | pass (suivre le ballon après une passe) | assist (+ défense)
+  camAssist: true,     // sans souris : la caméra s'oriente doucement vers le but adverse
+  stickSkills: true,   // manette : stick droit = gestes techniques avec le ballon
+  autoSwitch: null,     // null = selon l'appareil (tactile : pass, sinon off) ; off | pass (suivre le ballon après une passe) | assist (+ défense)
   vibration: true,
 };
 
-export function controlsOf(settings) { return { ...DEFAULT_CONTROLS, ...(settings?.controls || {}) }; }
+const onTouch = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+export function controlsOf(settings) { const c = { ...DEFAULT_CONTROLS, ...(settings?.controls || {}) }; c.autoSwitch ??= onTouch() ? "pass" : "off"; return c; }
 
 // Tables effectives : touche → actions, action → touches, action → boutons de manette.
 export function resolveBindings(controls) {
@@ -67,7 +71,7 @@ export function resolveBindings(controls) {
   const keyToActions = new Map();
   for (const a of ACTIONS) for (const code of keys[a]) { if (!keyToActions.has(code)) keyToActions.set(code, []); keyToActions.get(code).push(a); }
   const mouseCamera = c.mouseCamera ?? c.preset === "wasd";
-  return { keys, pad, keyToActions, mouseCamera, contextKeys: c.contextKeys, autoSwitch: c.autoSwitch, vibration: c.vibration, padStyle: c.padStyle, preset: c.preset };
+  return { keys, pad, keyToActions, mouseCamera, camAssist: c.camAssist !== false, stickSkills: c.stickSkills !== false, contextKeys: c.contextKeys, autoSwitch: c.autoSwitch ?? "off", vibration: c.vibration, padStyle: c.padStyle, preset: c.preset };
 }
 
 // Conflits : touches affectées à plusieurs actions (hors combinaisons voulues du préréglage).

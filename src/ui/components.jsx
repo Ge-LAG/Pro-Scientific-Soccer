@@ -4,6 +4,7 @@ import { ATTRS, attrName, pText, domainName } from "../../shared/data/content.js
 import { useI18n } from "../i18n/index.jsx";
 import { useSession as useSessionLazy } from "../store/session.jsx";
 import { ArchetypeBadge, RoleFit } from "./profile.jsx";
+import { portraitOf, heroOf } from "./portraits.js";
 
 export function Card({ children, className = "", onClick, style, elevated, selected, tight, ...rest }) {
   const cls = ["card", onClick && "clickable", elevated && "elevated", selected && "selected", tight && "tight", className].filter(Boolean).join(" ");
@@ -42,12 +43,12 @@ export function RadarChart({ player, size = 200, color = "#00F0FF", compare }) {
   );
 }
 
-// Avatar 2D stylisé : initiales, couleur de domaine, numéro.
+// Pastille d'un scientifique : portrait 3D (initiales si l'image manque), couleur de domaine, numéro.
 export function Avatar({ player, size = 44, ring, showNum = true }) {
   const c = player.color;
   return (
     <div className="avatar" style={{ width: size, height: size, color: c, background: `radial-gradient(circle at 35% 30%, ${c}55, ${c}10 70%)`, border: `${Math.max(2, size / 20)}px solid ${ring || c}`, fontSize: size * 0.36, boxShadow: `0 0 ${size / 3}px ${c}44` }} aria-hidden="true">
-      <span style={{ color: "#fff", textShadow: `0 0 8px ${c}` }}>{player.nom.slice(0, 2)}</span>
+      {portraitOf(player.id) ? <img src={portraitOf(player.id)} alt="" draggable="false" loading="lazy" /> : <span style={{ color: "#fff", textShadow: `0 0 8px ${c}` }}>{player.nom.slice(0, 2)}</span>}
       {showNum && size >= 40 && <span className="num-tag">{player.numero}</span>}
     </div>
   );
@@ -61,7 +62,7 @@ export function PlayerCard({ player, onClick, selected, extra, dim }) {
         <span className="chip" style={{ color: player.color }}>{tx.poste}</span>
         <ArchetypeBadge player={player} small />
       </div>
-      <div style={{ display: "flex", justifyContent: "center", margin: "6px 0 10px" }}><Avatar player={player} size={70} /></div>
+      <div className="pcard-art">{heroOf(player.id) ? <img src={heroOf(player.id)} alt="" loading="lazy" draggable="false" /> : <Avatar player={player} size={70} />}<b aria-hidden="true">{player.numero}</b></div>
       <div className="name">{player.nom}</div>
       <div className="small" style={{ color: player.color, marginBottom: 4 }}>{domainName(player.domaine, lang)}</div>
       <div className="mb8"><RoleFit player={player} /></div>

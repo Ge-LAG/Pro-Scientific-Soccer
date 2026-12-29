@@ -3,68 +3,25 @@
 import * as THREE from "three";
 import { B } from "./skeleton.js";
 import { clamp, smoothstep, lerp } from "./kit.js";
-
-const TAU = Math.PI * 2;
-const BODY = ["hips", "spine", "chest", "neck", "head", "thighL", "shinL", "footL", "thighR", "shinR", "footR",
-  "upperArmL", "forearmL", "handL", "upperArmR", "forearmR", "handR"];
-const R = Object.fromEntries(BODY.map((n, i) => [n, i * 3]));
-const PX = BODY.length * 3, PY = PX + 1, PZ = PX + 2;
-const SMILE = PX + 3, OPEN = PX + 4, BROW = PX + 5, FURROW = PX + 6, SQUINT = PX + 7, LOOKW = PX + 8;
-const NCH = PX + 9;
-// longueurs des segments (modèle anatomique, morphologie normale)
-const THIGH = 0.424, SHIN = 0.444, ANKLE = 0.088, HIP_DROP = 0.094, PELVIS = 1.05;
+import { TAU, BODY, R, PX, PY, PZ, SMILE, OPEN, BROW, FURROW, SQUINT, LOOKW, NCH, rot, leg, arm, flatFoot, groundY, ease } from "./posekit.js";
+import { MOVES, MOVE_DUR, MOVE_LOOK, MOVE_SIDED, CELEB_POSES } from "./moves.js";
 
 // Durées internes des gestes (s) si actionT n'est pas piloté
 const DUR = { kick: 0.55, pass: 0.45, header: 0.62, tackle: 0.75, poke: 0.45, dive: 1.0,
   // gestes techniques de l'Arène
-  roulette: 0.45, feint: 0.35, stepover: 0.35, nutmeg: 0.3, wallpass: 0.35, wallkick: 0.4, cut: 0.3 };
+  roulette: 0.45, feint: 0.35, stepover: 0.35, nutmeg: 0.3, wallpass: 0.35, wallkick: 0.4, cut: 0.3, ...MOVE_DUR };
 // Expression de base choisie dans l'éditeur ; LID_CLOSE : rotation de la paupière œil fermé
 const LID_CLOSE = 0.72;
-const EXPR = { normal: { lid: -0.04, brow: 0, furrow: 0, smile: 0.12 }, happy: { lid: 0.02, brow: 0.35, furrow: 0, smile: 0.65 }, determined: { lid: 0.08, brow: -0.2, furrow: 0.7, smile: -0.1 }, sleepy: { lid: 0.34, brow: 0.2, furrow: 0, smile: 0 } };
+const EXPR = { normal: { lid: -0.04, brow: 0.05, furrow: 0, smile: 0.26 }, happy: { lid: 0.02, brow: 0.35, furrow: 0, smile: 0.65 }, determined: { lid: 0.08, brow: -0.2, furrow: 0.7, smile: -0.1 }, sleepy: { lid: 0.34, brow: 0.2, furrow: 0, smile: 0 } };
 const ONE_SHOT = new Set(Object.keys(DUR));
+// la simulation annonce le geste au moment du contact : l'animation démarre donc près de la frappe
+const START = { kick: 0.12, pass: 0.26, header: 0.28, volley: 0.16, bicycle: 0.2, chip: 0.18, heel: 0.2, chest: 0.1 };
 // Poids du regard selon l'état
 const LOOK = { loco: 1, charge: 0.45, kick: 0.25, pass: 0.5, header: 0.1, tackle: 0.25, poke: 0.4, dive: 0.15, celebrate: 0, stunned: 0,
-  roulette: 0.1, feint: 0.5, stepover: 0.4, nutmeg: 0.3, wallpass: 0.5, wallkick: 0.2, cut: 0.4, press: 0.9 };
+  roulette: 0.1, feint: 0.5, stepover: 0.4, nutmeg: 0.3, wallpass: 0.5, wallkick: 0.2, cut: 0.4, press: 0.9, ...MOVE_LOOK };
 // gestes orientés (côté donné par diveDir : +1 = gauche du joueur)
-const SIDED = new Set(["feint", "stepover", "cut", "wallkick"]);
-export const CELEBRATIONS = ["kneeSlide", "jumpPump", "robot", "dab"];
-
-// ── Écriture de poses ──
-const rot = (p, b, x, y = 0, z = 0) => { const i = R[b]; p[i] = x; p[i + 1] = y; p[i + 2] = z; };
-const add = (p, b, x, y = 0, z = 0) => { const i = R[b]; p[i] += x; p[i + 1] += y; p[i + 2] += z; };
-// jambe : flexion (avant +), écart, rotation externe, genou (+ = talon vers l'arrière), cheville (+ = pointe basse)
-function leg(p, side, flex, abd = 0, twist = 0, knee = 0, ankle = 0) {
-  const s = side ? -1 : 1;
-  rot(p, side ? "thighR" : "thighL", -flex, twist * s, abd * s);
-  rot(p, side ? "shinR" : "shinL", knee);
-  rot(p, side ? "footR" : "footL", ankle);
-}
-// bras : flexion (avant/haut +), abduction (écart +), balayage horizontal, coude, poignet
-function arm(p, side, flex, abd = 0, swing = 0, elbow = 0, wrist = 0) {
-  const s = side ? -1 : 1;
-  rot(p, side ? "upperArmR" : "upperArmL", -flex, -swing * s, abd * s);
-  rot(p, side ? "forearmR" : "forearmL", -elbow);
-  rot(p, side ? "handR" : "handL", wrist);
-}
-const thighFlex = (p, side) => -p[R[side ? "thighR" : "thighL"]];
-const knee = (p, side) => p[R[side ? "shinR" : "shinL"]];
-// cheville à plat au sol
-const flatFoot = (p, side, w = 1, extra = 0) => {
-  const i = R[side ? "footR" : "footL"];
-  p[i] = lerp(p[i], thighFlex(p, side) - knee(p, side) - p[R.hips], w) + extra;
-};
-// hauteur du bassin pour que le pied le plus bas touche le sol
-function groundY(p) {
-  const hx = p[R.hips], hz = p[R.hips + 2];
-  let ext = 0;
-  for (const side of [0, 1]) {
-    const a = thighFlex(p, side) - hx, k = knee(p, side);
-    const abd = Math.abs(p[R[side ? "thighR" : "thighL"] + 2]);
-    ext = Math.max(ext, (THIGH * Math.cos(a) + SHIN * Math.cos(a - k)) * Math.cos(abd) + ANKLE);
-  }
-  return ext + HIP_DROP * Math.cos(hx) * Math.cos(hz) - PELVIS;
-}
-const ease = t => t * t * (3 - 2 * t);
+const SIDED = new Set(["feint", "stepover", "cut", "wallkick", ...MOVE_SIDED]);
+export const CELEBRATIONS = ["kneeSlide", "jumpPump", "robot", "dab", ...Object.keys(CELEB_POSES)];
 
 export function createAnimator({ bones, rest, keeper = false, height = 1.8, root }) {
   const out = new Float32Array(NCH), from = new Float32Array(NCH), live = new Float32Array(NCH), base = new Float32Array(NCH);
@@ -263,6 +220,7 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
   function poseCelebrate(p, ct, variant) {
     p.fill(0);
     const name = CELEBRATIONS[variant % CELEBRATIONS.length];
+    if (CELEB_POSES[name]) return CELEB_POSES[name](p, ct, root);
     if (name === "kneeSlide") {
       const k = smoothstep(0, 0.45, ct), sh = Math.sin(ct * 14);
       rot(p, "hips", -0.25 * k, 0, 0);
@@ -445,6 +403,9 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
   }
   function fadeFor(prev, next) {
     if (next === "kick" && prev === "charge") return 0.05;
+    if (next === "bicycle" || next === "volley" || next === "sigkick") return 0.06;
+    if (prev === "bicycle") return 0.4;
+    if (prev === "windup" || next === "windup") return 0.12;
     if (next === "dive" || next === "tackle" || next === "roulette" || next === "cut" || next === "nutmeg") return 0.08;
     if (prev === "roulette" || prev === "wallkick") return 0.14;
     if (prev === "dive" || prev === "tackle" || (prev === "celebrate" && CELEBRATIONS[st.variant] === "kneeSlide")) return 0.35;
@@ -463,14 +424,14 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
       const prev = st.sid;
       st.sid = sid; st.t = 0; st.fade = st.first ? 1 : 0; st.fadeDur = fadeFor(prev, sid);
       st.act = { t0: aT, ext: false, lastT: aT, u: 0 };
-      if (sid === "celebrate") st.variant = Number.isInteger(variant) ? Math.abs(variant) % CELEBRATIONS.length : (st.celebN++ + Math.floor(Math.random() * 3)) % CELEBRATIONS.length;
+      if (sid === "celebrate") st.variant = CELEBRATIONS.includes(variant) ? CELEBRATIONS.indexOf(variant) : Number.isInteger(variant) ? Math.abs(variant) % CELEBRATIONS.length : (st.celebN++ + Math.floor(Math.random() * 3)) % CELEBRATIONS.length;
       if (sid === "dive") st.diveDir = diveDir >= 0 ? 1 : -1;
       if (SIDED.has(sid)) st.side = diveDir >= 0 ? 1 : -1;
     }
     st.t += dt;
     if (Math.abs(aT - st.act.lastT) > 1e-4) st.act.ext = true;
     st.act.lastT = aT;
-    const u = ONE_SHOT.has(sid) ? (st.act.ext ? aT : clamp(st.t / DUR[sid], 0, 1)) : aT;
+    const u = ONE_SHOT.has(sid) ? (st.act.ext ? aT : clamp((START[sid] || 0) + st.t / DUR[sid] * (1 - (START[sid] || 0)), 0, 1)) : aT;
 
     // locomotion : phase calée sur la distance parcourue (foulée ~1,9 m à 7 m/s)
     const v = clamp(speed || 0, 0, 12);
@@ -508,6 +469,7 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
       case "wallpass": posePass(live, u, 1); break;
       case "wallkick": poseWallkick(live, u, st.side); break;
       case "cut": poseCut(live, u, st.side); break;
+      default: if (MOVES[sid]) MOVES[sid](live, u, st.side); break; // frappes acrobatiques, gestes techniques, frappe signature
       case "press": {
         // pressing : garde basse de biais, piétinement ; se fond dans la course quand on accélère
         const run = smoothstep(2.5, 5.5, v);

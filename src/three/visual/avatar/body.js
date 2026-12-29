@@ -110,7 +110,7 @@ function feet(ctx, type, o = {}) {
 }
 
 // Manteau ouvert : coque « long » + pans procéduraux, 2 faces (extérieur, doublure)
-function coat(ctx, id, { open, off, bottom: yb, sleeve = 9, hemY, flare = 0.06, half = 0.2, gap = 0.18, follow = 0.55, back = 0.9 }, color, lining) {
+function coat(ctx, id, { open, off, bottom: yb, sleeve = 9, hemY, flare = 0.06, half = 0.2, gap = 0.18, follow = 0.9, back = 0.9 }, color, lining) {
   const { M } = ctx, o = { base: off, loose: 0.006, sleeve, bottom: yb };
   const front = (S, i) => Math.abs(F.tang(S, i)) - open(S.pos[i * 3 + 1]);
   top(ctx, id, { ...o, hem: 0.02 }, color, [front]);
@@ -121,7 +121,7 @@ function coat(ctx, id, { open, off, bottom: yb, sleeve = 9, hemY, flare = 0.06, 
   return o;
 }
 // Pan d'étoffe suspendu à la taille : du rayon du buste (yTop) vers l'ourlet (yBot), deux faces
-function panel(ctx, id, yTop, yBot, off0, off1, a0, a1, da = 0, follow = 0.55, back = 0.9) {
+function panel(ctx, id, yTop, yBot, off0, off1, a0, a1, da = 0, follow = 0.9, back = 0.9) {
   const k = `${ctx.key}|pan|${id}`, { M, d } = ctx;
   const out = shape(k + "o", () => {
     const nv = Math.max(3, Math.round((yTop - yBot) / 0.06)), nu = sg(26, d), pos = [], idx = [];

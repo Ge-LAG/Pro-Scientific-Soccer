@@ -48,7 +48,7 @@ export function GameProvider({ children, navigate }) {
     send: m => conn?.send(m),
     leave: () => { conn?.send({ t: "room.leave" }); if (conn?.kind === "local") closeConnection(); setRoom(null); setJoined(null); setCache({}); store.set(null); },
   }), [room, joined, status, cache, pending, start, conn, closeConnection]);
-  if (typeof window !== "undefined") window.__llGame = { room, joined, status, cacheKeys: Object.keys(cache) }; // inspection (diagnostic)
+  if (typeof window !== "undefined") window.__llGame = { room, joined, status, cacheKeys: Object.keys(cache), create: api.create, send: api.send }; // inspection (diagnostic)
   return <GameCtx.Provider value={api}>{children}</GameCtx.Provider>;
 }
 

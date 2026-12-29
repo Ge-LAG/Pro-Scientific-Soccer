@@ -27,6 +27,8 @@ export class ArenaRoom extends BaseRoom {
     // atelier : uniquement en local (aucun résultat n'est enregistré côté serveur pendant la partie)
     const drill = typeof this.opts.drill === "string" && DRILL_BY_ID[this.opts.drill] && !this.lobby?.onResults ? this.opts.drill : null, drillChar = getPlayer(this.opts.charId) ? this.opts.charId : drill ? DRILL_BY_ID[drill].char : null;
     this.opts = { halfSeconds: training ? 300 : hs, botLevel: training ? "training" : BOT_LEVELS[this.opts.botLevel] ? this.opts.botLevel : "normal", public: !!this.opts.public, quick: !!this.opts.quick, training };
+    // match immédiat : le gros bouton « Jouer » de l'accueil saute le salon (en local contre les bots seulement)
+    if (!drill && this.opts.public === false && this.autoLocal(o)) Object.assign(this.opts, { autostart: true, charId: drillChar });
     if (drill) Object.assign(this.opts, { drill, charId: drillChar, halfSeconds: DRILL_SECONDS, botLevel: "normal", public: false, quick: false, training: false });
     this.rng = makeRng(randomSeed());
     this.slots = Array.from({ length: 10 }, (_, i) => ({ slot: i, team: i < 5 ? 0 : 1, memberId: null, identity: null, pseudo: null, userId: null, charId: null, left: false, loadout: null, look: null, stats: null, build: null, level: 1, pick: null }));
@@ -38,6 +40,8 @@ export class ArenaRoom extends BaseRoom {
     this.sim = null; this.brain = null; this.evSent = 0; this.inputs = {}; this.startAt = null;
     this.paused = false;
   }
+
+  autoLocal(o) { return !!o.opts?.autostart && !this.lobby?.onResults; }
 
   // revanche : mêmes noms et couleurs d'équipes que le match terminé (réglés par l'hôte au salon)
   rematchPrepare(room) { room.teams = this.teams.map(t => ({ ...t })); }
@@ -70,6 +74,7 @@ export class ArenaRoom extends BaseRoom {
     if (this.results) this.send(client.id, { t: "a.end", ...this.results });
     if (this.paused && !this.canPause()) this.setPaused(false); // un autre humain arrive : le match reprend
     if (this.opts.drill && this.phase === "lobby" && s) { if (this.slots[4] !== s && !this.slots[4].memberId) { this.moveTo(client.id, 4); s = this.slots[4]; } s.charId = this.opts.charId; for (const o of this.slots) if (o !== s && o.charId === s.charId) o.charId = this.suggestChar(o.slot); this.applyProfile(s, client); this.start(); }
+    if (this.opts.autostart && this.phase === "lobby" && s) { if (this.opts.charId) { for (const o of this.slots) if (o !== s && o.charId === this.opts.charId) o.charId = s.charId; s.charId = this.opts.charId; this.applyProfile(s, client); } this.start(); }
     if (this.opts.quick && this.phase === "lobby" && !this.startAt) { this.startAt = Date.now() + 12000; this.after(12000, () => this.start()); this.broadcastState(); }
     return s ? s.slot : "spec";
   }

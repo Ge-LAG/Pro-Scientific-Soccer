@@ -8,13 +8,16 @@ import { FIELD } from "../../shared/action/sim.js";
 
 export const PLAYER_CAMS = ["near", "far", "broadcast"];
 export const SPEC_CAMS = ["auto", "tv", "tactical", "goal", "ball", "player", "free"];
-const FOV = { near: 62, far: 60, broadcast: 44, tv: 38, tactical: 46, goal: 52, ball: 62, player: 58, free: 55, replay: 50 };
+const FOV = { near: 62, far: 60, broadcast: 44, tv: 38, tactical: 46, goal: 52, ball: 62, player: 58, free: 55, replay: 50, cineWind: 46, cineFly: 72 };
+
+const lerpN = (a, b, k) => a + (b - a) * k, easeIO = k => k * k * (3 - 2 * k), clampN = (v, m) => Math.max(-m, Math.min(m, v));
 
 export function createCameraRig(camera, canvas, { interactive = true, mode } = {}) {
   const list = interactive ? PLAYER_CAMS : SPEC_CAMS;
   let cur = list.includes(mode) ? mode : list[0];
   let follow = -1;           // joueur suivi par la caméra « joueur » (-1 : porteur du ballon)
   let shakeAmt = 0, cut = true, shakeOn = true; // secousses désactivables (effets réduits)
+  let cinePh = null; // phase cinéma en cours (frappe signature)
   let specZoom = 0; // plans spectateur : -1 (éloigné) … +1 (proche)
   const pos = new THREE.Vector3(12, 10, 0), look = new THREE.Vector3(), dPos = new THREE.Vector3(), dLook = new THREE.Vector3();
   const chaseDir = new THREE.Vector2(1, 0);
@@ -128,8 +131,19 @@ export function createCameraRig(camera, canvas, { interactive = true, mode } = {
       free.target.x += (-c * f + sn * r) * s; free.target.z += (-sn * f - c * r) * s; clampTarget();
       if (k("KeyQ") || k("PageUp")) free.yaw += dt * 1.2; if (k("KeyE") || k("PageDown")) free.yaw -= dt * 1.2;
     }
-    let speed, fov;
-    if (ctx.replay) {
+    let speed, fov; const aspect = camera.aspect || 1.6, tall = aspect < 1; // téléphone tenu en portrait
+    if (ctx.cine) {
+      // frappe signature : travelling autour du tireur pendant l'armement, puis caméra lancée derrière le ballon
+      const c = ctx.cine, p = c.group.position, f = forwardOf(c.group);
+      if (c.phase === "windup") {
+        const a = Math.atan2(f.z, f.x) + c.side * lerpN(2.5, 0.75, easeIO(c.u)), R = (tall ? 4.6 : 3.7) - 0.7 * c.u;
+        dPos.set(p.x + Math.cos(a) * R, 0.75 + 0.75 * c.u, p.z + Math.sin(a) * R); dPos.z = clampN(dPos.z, FIELD.HZ - 0.4); dLook.set(p.x, 1.25, p.z); speed = 9; fov = FOV.cineWind;
+      } else {
+        const d = Math.hypot(c.gx - ctx.ball.x, ctx.ball.z) || 1, dx = (c.gx - ctx.ball.x) / d, dz = -ctx.ball.z / d;
+        dPos.set(ctx.ball.x - dx * 4.8, Math.max(1.5, ctx.ball.y * 0.7 + 1.1), clampN(ctx.ball.z - dz * 4.8, FIELD.HZ - 0.4)); dLook.set(ctx.ball.x + dx * 6, 1.1, ctx.ball.z + dz * 6); speed = 11; fov = FOV.cineFly;
+      }
+      if (c.phase !== cinePh) { if (c.phase === "windup") cut = true; cinePh = c.phase; }
+    } else if (ctx.replay) {
       // ralenti : caméra cinéma basse, près du but, qui suit le ballon en travelling
       const side = Math.sign(ctx.replay.gx); const t = ctx.replay.t; const B = ctx.ball;
       dPos.set(ctx.replay.gx - side * (9 - t * 0.6), 2.6 + t * 0.25, 7 + Math.sin(t * 0.5) * 3); dLook.set(B.x, Math.max(0.6, B.y), B.z);
@@ -137,13 +151,16 @@ export function createCameraRig(camera, canvas, { interactive = true, mode } = {
     } else {
       let m = cur;
       if (m === "auto") { m = director(ctx); if (dir.celebrateUntil > now()) m = "celebrate"; }
-      speed = shot(m, ctx); fov = FOV[m] || 55;
+      speed = shot(m, ctx); fov = FOV[m] || 55; if (cinePh) { cinePh = null; cut = true; }
+      // portrait : le bas de l'écran est occupé par les commandes, on abaisse le point de visée pour remonter le jeu
+      if (tall && interactive && (m === "near" || m === "far")) { dPos.y += 0.9; dLook.y -= m === "near" ? 1.5 : 1.2; }
       // proche / éloignée : on rapproche ou recule la caméra de son point de visée
       if (!interactive && m !== "free" && specZoom) { const k = 1 - specZoom * 0.5; dPos.sub(dLook).multiplyScalar(k).add(dLook); if (dPos.y < 1.2) dPos.y = 1.2; }
     }
     if (cut) { pos.copy(dPos); look.copy(dLook); cut = false; }
     else { const k = 1 - Math.exp(-dt * speed); pos.lerp(dPos, k); look.lerp(dLook, 1 - Math.exp(-dt * Math.max(speed, 6))); }
     camera.position.copy(pos); camera.lookAt(look);
+    if (tall) { const hMin = Math.tan((fov > 60 ? 21 : 17) * Math.PI / 180); fov = Math.min(86, Math.max(fov, Math.atan(hMin / aspect) * 360 / Math.PI)); } // champ horizontal minimal
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 4)); camera.updateProjectionMatrix(); }
     if (shakeAmt > 0.001) { camera.position.x += (Math.random() - 0.5) * shakeAmt; camera.position.y += (Math.random() - 0.5) * shakeAmt; shakeAmt *= Math.exp(-dt * 7); }
   }

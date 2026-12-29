@@ -5,6 +5,8 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomBytes } from "node:crypto";
+import { brotliCompress, gzip, constants as Z } from "node:zlib";
+import { promisify } from "node:util";
 import { WebSocketServer } from "ws";
 import { openDb, publicUser } from "./db.js";
 import { createAuth } from "./auth.js";
@@ -12,13 +14,15 @@ import { createApi, reportResults, clientIp } from "./api.js";
 import { Lobby } from "../shared/lobby.js";
 import { masteryLevel } from "../shared/data/builds.js";
 
+const PACK = { br: b => promisify(brotliCompress)(b, { params: { [Z.BROTLI_PARAM_QUALITY]: 6, [Z.BROTLI_PARAM_SIZE_HINT]: b.length } }), gzip: b => promisify(gzip)(b, { level: 7 }) };
+const PACKED = new Set([".html", ".js", ".css", ".json", ".svg", ".webmanifest"]); // les images et polices sont déjà compressées
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json" };
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json" };
 const SECURITY_HEADERS = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
   "x-frame-options": "SAMEORIGIN",
-  "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+  "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
 };
 
 export async function createServer({ port = 8787, host = "0.0.0.0", dataFile = path.join(ROOT, "data", "lableague.json"), distDir = path.join(ROOT, "dist"), log = console.log } = {}) {
@@ -26,6 +30,14 @@ export async function createServer({ port = 8787, host = "0.0.0.0", dataFile = p
   const auth = createAuth(db);
   const lobby = new Lobby({ onResults: entries => reportResults(db, entries) });
   const api = createApi({ db, auth, getRooms: () => lobby.publicRooms(), getOnline: () => lobby.clients.size });
+
+  // Fichiers texte compressés une seule fois (le code du jeu pèse 3 fois moins lourd à télécharger), gardés en mémoire
+  const packed = new Map();
+  async function pack(file, body, mtime, accept) {
+    const enc = body.length > 1024 && PACKED.has(path.extname(file).toLowerCase()) ? (/\bbr\b/.test(accept) ? "br" : /\bgzip\b/.test(accept) ? "gzip" : null) : null; if (!enc) return [body, null];
+    const key = enc + ":" + file, hit = packed.get(key); if (hit?.mtime === mtime) return [await hit.data, enc];
+    const data = PACK[enc](body); packed.set(key, { mtime, data }); data.catch(() => packed.delete(key)); return [await data, enc];
+  }
 
   async function serveStatic(req, res) {
     const url = new URL(req.url, "http://x");
@@ -36,11 +48,11 @@ export async function createServer({ port = 8787, host = "0.0.0.0", dataFile = p
     try { const st = await stat(file); if (st.isDirectory()) file = path.join(file, "index.html"); }
     catch { file = path.join(distDir, "index.html"); } // application monopage
     try {
-      const body = await readFile(file);
+      const mtime = (await stat(file)).mtimeMs, [body, enc] = await pack(file, await readFile(file), mtime, String(req.headers["accept-encoding"] || ""));
       const ext = path.extname(file).toLowerCase();
       const immutable = file.includes(`${path.sep}assets${path.sep}`);
       const hsts = req.headers["x-forwarded-proto"] === "https" ? { "strict-transport-security": "max-age=15552000" } : {};
-      res.writeHead(200, { "content-type": MIME[ext] || "application/octet-stream", "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache", ...SECURITY_HEADERS, ...hsts });
+      res.writeHead(200, { "content-type": MIME[ext] || "application/octet-stream", "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache", vary: "accept-encoding", ...(enc ? { "content-encoding": enc } : {}), "content-length": body.length, ...SECURITY_HEADERS, ...hsts });
       res.end(req.method === "HEAD" ? undefined : body);
     } catch {
       res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("Client non construit : lancez « npm run build ».");

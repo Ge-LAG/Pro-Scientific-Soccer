@@ -361,6 +361,7 @@ export function createAvatar(player, {
   setState({ speed: 0, action: "idle" }, 0);
 
   return {
+    setExpression: v => anim.setExpression(v || app.eyes), // expression forcée (portraits)
     group: root, player, height,
     setState, setKeeper, setHighlight, setPowerUp, setLabelVisible, dispose,
     setAppearance, setLookAt, setTeamColors,

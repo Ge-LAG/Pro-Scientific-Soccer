@@ -2,7 +2,7 @@ import { useI18n } from "../../i18n/index.jsx";
 import { useGame } from "../../game/GameProvider.jsx";
 import { useToast, Card, Kicker, Avatar } from "../../ui/components.jsx";
 import { getPlayer, STRATEGY_BY_ID } from "../../../shared/data/content.js";
-import { ACHIEVEMENTS } from "../../../shared/progression.js";
+import { Rewards, useReward } from "../../ui/Rewards.jsx";
 import { TICKS_PER_MIN } from "../../../shared/manager/engine.js";
 import { eventText } from "./MatchView.jsx";
 import { Rematch } from "../../ui/Rematch.jsx";
@@ -34,7 +34,8 @@ export function ReportView({ report: msg, setup, me, navigate, onLeave }) {
   const my = r.teams[mySide], opp = r.teams[oppSide];
   const result = my.score > opp.score ? "W" : my.score < opp.score ? "L" : "D";
   const resColor = { W: "var(--lime)", L: "var(--coral)", D: "var(--gold)" }[result];
-  const prog = msg.progression?.[mySide];
+  const prog = msg.progression?.[mySide], local = game.joined?.kind === "local";
+  const reward = useReward(msg, { progression: prog, entry: me !== "spec" && msg.guest?.[me] ? { ...msg.guest[me], solo: local } : null });
   const mvp = getPlayer(r.mvp);
   const goals = r.events.filter(e => e.type === "GOAL");
   const players = [...r.players].sort((a, b) => b.rating - a.rating);
@@ -66,15 +67,10 @@ export function ReportView({ report: msg, setup, me, navigate, onLeave }) {
           <span className="h2" style={{ color: A.colors[0], margin: 0 }}>{A.name} {A.crest}</span>
         </div>
         <p className="mt8" style={{ lineHeight: 1.6, maxWidth: 760, margin: "8px auto 0" }}>{summary}</p>
-        {prog && (
-          <div className="row mt16" style={{ justifyContent: "center" }}>
-            <span className="chip" style={{ color: "var(--lime)" }}>+{prog.xpGained} XP</span>
-            {prog.eloDelta !== 0 && <span className="chip" style={{ color: prog.eloDelta > 0 ? "var(--lime)" : "var(--coral)" }}>ELO {prog.eloDelta > 0 ? "+" : ""}{prog.eloDelta}</span>}
-            <span className="chip" style={{ color: "var(--gold)" }}>🎓 {prog.grade[lang]}{prog.gradeUp ? " ⬆" : ""}</span>
-            {prog.newAchievements.map(id => { const a = ACHIEVEMENTS.find(x => x.id === id); return a && <span key={id} className="chip" style={{ color: "var(--magenta)" }}>{a.icon} {a[lang].name}</span>; })}
-          </div>
-        )}
-        {!prog && me !== "spec" && game.joined?.kind === "local" && <p className="tiny muted mt8">{t("report.soloNoXp")}</p>}
+        {prog?.eloDelta ? <div className="mt16"><span className="chip" style={{ color: prog.eloDelta > 0 ? "var(--lime)" : "var(--coral)" }}>ELO {prog.eloDelta > 0 ? "+" : ""}{prog.eloDelta}</span></div> : null}
+        {reward?.pending && <p className="tiny muted mt8">{t("rewards.saving")}</p>}
+        {reward?.failed && <p className="tiny mt8" style={{ color: "var(--coral)" }}>{t(reward.failed === "RATE_LIMITED" ? "rewards.limited" : "rewards.failed")}</p>}
+        {reward && !reward.pending && !reward.failed && <Rewards r={reward} solo={local} />}
       </Card>
       <div className="grid g2 split">
         <Card>

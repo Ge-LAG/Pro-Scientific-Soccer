@@ -79,9 +79,10 @@ export function legW(side, M) {
   };
 }
 // Jupe / pans de manteau : suivent bassin + cuisses, le dos flotte (coatBack)
-export function skirtW(topY, hemY, follow = 0.55, back = 0.9) {
+export function skirtW(topY, hemY, follow = 0.9, back = 0.9) {
   return (x, y, z) => {
-    const t = smoothstep(topY, hemY, y), ang = Math.atan2(x, z);
+    // devant, l'étoffe épouse la cuisse dès le haut (sinon le genou levé traverse le tissu)
+    const t = smoothstep(topY, Math.max(hemY, topY - 0.24), y), ang = Math.atan2(x, z);
     const b = smoothstep(0.45 * Math.PI, 0.85 * Math.PI, Math.abs(ang)), l = smoothstep(-0.05, 0.05, x);
     const wt = t * (1 - b) * follow, wb = t * b * back;
     return W([B.hips, 1 - wt - wb], [B.thighL, wt * l], [B.thighR, wt * (1 - l)], [B.coatBack, wb]);

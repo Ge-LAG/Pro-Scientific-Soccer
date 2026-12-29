@@ -5,7 +5,7 @@
   --white: #f0f0f0; --muted: #8a93a6; --line: rgba(0, 240, 255, 0.15);
   --glass: rgba(16, 24, 56, 0.62); --glass-strong: rgba(16, 24, 56, 0.82);
   --radius: 16px; --shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --f-title: "Orbitron", "Segoe UI", sans-serif; --f-ui: "Rajdhani", "Segoe UI", sans-serif; --f-num: "Chakra Petch", monospace; --f-body: "Inter", "Segoe UI", sans-serif;
+  --f-brand: "Orbitron", "Segoe UI", sans-serif; --f-title: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif; --f-ui: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif; --f-num: "Barlow Condensed", "Arial Narrow", sans-serif; --f-body: "Inter", "Segoe UI", sans-serif;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body, #root { min-height: 100%; }
@@ -176,32 +176,12 @@ button { font: inherit; color: inherit; }
 .arena-root canvas { display: block; width: 100%; height: 100%; }
 .hud { position: absolute; inset: 0; pointer-events: none; font-family: var(--f-ui); }
 .hud > * { pointer-events: auto; }
-.hud-top { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: stretch; gap: 0; border-radius: 12px; overflow: hidden; background: rgba(5, 8, 20, .75); border: 1px solid rgba(0, 240, 255, .3); box-shadow: 0 0 24px rgba(0, 240, 255, .15); }
-.hud-top .t { padding: 6px 14px; font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 8px; max-width: 26vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hud-top .s { padding: 4px 14px; font-family: var(--f-num); font-weight: 700; font-size: 28px; background: rgba(255, 255, 255, .05); }
-.hud-top .c { padding: 4px 12px; font-family: var(--f-num); font-size: 18px; color: var(--cyan); display: flex; align-items: center; }
-.hud-me { position: absolute; left: 16px; bottom: 16px; width: min(330px, 44vw); padding: 12px; border-radius: 14px; background: rgba(5, 8, 20, .72); border: 1px solid rgba(0, 240, 255, .25); backdrop-filter: blur(8px); }
-.hud-bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .08); overflow: hidden; margin-top: 4px; } .hud-bar > div { height: 100%; transition: width .15s; }
-.hud-pu { position: absolute; right: 16px; bottom: 16px; width: 104px; height: 104px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: rgba(5, 8, 20, .72); border: 2px solid; font-size: 11px; font-weight: 800; padding: 10px; }
-.hud-pu.ready { animation: glow 1.4s infinite; }
-.hud-feed { position: absolute; right: 16px; top: 70px; width: min(360px, 40vw); display: flex; flex-direction: column; gap: 6px; }
-.hud-feed .feed-item { background: rgba(5, 8, 20, .72); font-size: 13px; }
-.hud-charge { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); width: 240px; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, .5); border: 1px solid rgba(255, 255, 255, .3); overflow: hidden; }
-.hud-charge > div { height: 100%; background: linear-gradient(90deg, var(--lime), var(--gold), var(--coral)); }
 .hud-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; text-align: center; }
-.hud-help { position: absolute; left: 16px; top: 16px; padding: 10px 12px; border-radius: 12px; background: rgba(5, 8, 20, .72); border: 1px solid rgba(255, 255, 255, .12); font-size: 12px; line-height: 1.9; }
 .hud-menu { position: absolute; inset: 0; background: rgba(0, 0, 0, .6); display: flex; align-items: center; justify-content: center; }
 .replay-badge { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); padding: 6px 14px; border-radius: 10px; background: rgba(255, 51, 102, .85); color: #fff; font-family: var(--f-title); font-weight: 800; letter-spacing: 2px; animation: pulse 1.2s infinite; }
-.training { position: absolute; left: 16px; bottom: 214px; width: 250px; padding: 12px 14px; border-radius: 12px; background: rgba(5, 8, 20, .78); border: 1px solid rgba(184, 255, 0, .35); font-size: 13px; line-height: 1.8; }
-.minimap { position: absolute; left: 16px; bottom: 100px; pointer-events: none; }
 .crosshair { position: absolute; left: 50%; top: 46%; width: 18px; height: 18px; transform: translate(-50%, -50%); border: 2px solid rgba(255, 255, 255, .5); border-radius: 50%; pointer-events: none; }
 .emotes { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 4px; }
 .emote-float { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); font-size: 30px; animation: pop .4s; pointer-events: none; }
-.touch-menu { position: absolute; left: 16px; top: 70px; width: 48px; height: 48px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .3); background: rgba(5, 8, 20, .6); color: var(--white); font-size: 22px; font-weight: 800; touch-action: none; }
-.touch-stick { position: absolute; left: 24px; bottom: 120px; width: 130px; height: 130px; border-radius: 50%; background: rgba(255, 255, 255, .06); border: 2px solid rgba(255, 255, 255, .2); touch-action: none; }
-.touch-stick .knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(0, 240, 255, .35); border: 2px solid var(--cyan); }
-.touch-btns { position: absolute; right: 20px; bottom: 140px; display: grid; grid-template-columns: repeat(2, 64px); gap: 10px; touch-action: none; }
-.touch-btns button { width: 64px; height: 64px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .3); background: rgba(5, 8, 20, .6); font-weight: 800; font-size: 12px; }
 
 /* ── Responsive ────────────────────────────────────────── */
 @media (max-width: 1000px) { .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .split { grid-template-columns: 1fr !important; } }
@@ -210,7 +190,6 @@ button { font: inherit; color: inherit; }
   .header { padding: 8px 12px 6px; gap: 8px; height: auto; flex-wrap: wrap; } .brand small { display: none; } .page { padding: 16px 16px 40px; }
   .header-right { margin-left: auto; gap: 6px; } .nav { order: 3; flex-basis: 100%; padding-bottom: 2px; } .nav button { padding: 6px 10px; font-size: 13px; }
   .scoreboard .score { font-size: 32px; } .crest { width: 36px; height: 36px; font-size: 18px; }
-  .hud-feed { display: none; } .hud-top .t { max-width: 22vw; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
@@ -250,14 +229,6 @@ button { font: inherit; color: inherit; }
 .lo-head:focus-visible { outline: 2px solid var(--gold); border-radius: 10px; }
 
 /* ── HUD Arène : 2 power-ups, équipe (changement de joueur) ── */
-.hud-pus { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 10px; }
-.hud-pus .hud-pu { position: relative; right: auto; bottom: auto; width: 96px; height: 96px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; padding: 10px; color: var(--pc); border: 0; cursor: pointer; background: radial-gradient(circle at 50% 40%, rgba(12,16,34,.92), rgba(5,8,20,.8)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.12); font: 800 11px var(--f-ui, sans-serif); }
-.hud-pus .hud-pu::before { content: ""; position: absolute; inset: 0; border-radius: 50%; padding: 3px; background: conic-gradient(var(--pc) calc(var(--pct) * 360deg), rgba(255,255,255,.08) 0); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
-.hud-pus .hud-pu.active { color: var(--lime); --pc: #B8FF00; animation: glow 1s infinite; }
-.hud-pus .hud-pu.ready { animation: glow 1.6s infinite; }
-.hud-pu-name { max-width: 76px; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: var(--white); }
-.hud-pu-state { font-size: 13px; }
-.hud-pu-key { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); font-size: 10px; padding: 1px 6px; }
 .hud-team { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 14px; background: rgba(5, 8, 20, .62); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(6px); }
 .hud-mate { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 0; padding: 2px; cursor: pointer; border-radius: 10px; }
 .hud-mate.cur { background: color-mix(in srgb, var(--pc) 22%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--pc) 50%, transparent); }
@@ -267,8 +238,6 @@ button { font: inherit; color: inherit; }
 .hud-mate-bar { width: 30px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.15); overflow: hidden; }
 .hud-mate-bar > span { display: block; height: 100%; background: var(--lime); }
 .hud-mate-ball { position: absolute; top: -6px; right: -4px; font-size: 12px; }
-.hud-team-hint { margin-left: 4px; white-space: nowrap; }
-@media (max-width: 760px) { .hud-team { bottom: auto; top: 64px; } .hud-team-hint { display: none; } .hud-pus .hud-pu { width: 76px; height: 76px; } }
 
 /* ── Réglages des contrôles ──────────────────────────── */
 .kb-visual { display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; }
