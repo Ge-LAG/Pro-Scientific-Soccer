@@ -7534,10 +7534,10 @@
       ],
       "kind": "work",
       "status": "review",
-      "sha256": "d567dbbb91c604b7527390ffee2ba3912fb4c485c09d7d006ef00c807e50437c",
-      "chars": 2105,
-      "size": 4800,
-      "mtime_ns": 1798507565196632725,
+      "sha256": "3f748e91a6c8e6dadba7240a3d1ea6ec8d033776de082445d8c6f91cce77c260",
+      "chars": 2557,
+      "size": 5318,
+      "mtime_ns": 1798509464588040532,
       "revision": 1,
       "owner": "Claude (agent)",
       "reviewed": "",
@@ -7636,20 +7636,21 @@
         },
         {
           "result": "pass",
-          "ref": "../../tests/client8.test.js",
-          "check": "npm test (185/185) ; npm run build",
+          "ref": "../evidence/W-052/smoke.txt",
+          "check": "npm test (185/185) ; npm run build ; scripts/smoke-*.mjs",
           "by": "Claude (agent)",
           "date": "2026-12-29",
           "waiver": "",
           "for": "A6",
-          "text": "Suite complète verte."
+          "text": "Suite complète verte. Parcours navigateur du projet adaptés aux nouveaux écrans : 34 étapes réussies sur 34. Vitesse d'affichage équivalente à la version précédente, sans carte graphique."
         }
       ],
-      "body_digest": "abd49fead3ef93610cdf4519339363ac753bab27b2f41b0ea5076eb5a07beede",
+      "body_digest": "775410534c9f8fbb3af1f5ea075f52e9affc76e231e66e4228c5c2a1a2f9a8f5",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
+        "../records/D-001.html#D-001",
         "W-044.html#W-044",
         "W-043.html#W-043",
         "../evidence/W-052/telephone-paysage-avant-apres.jpg",
@@ -7657,7 +7658,7 @@
         "../evidence/W-052/telephone-portrait.jpg",
         "../evidence/W-052/telephone-portrait.jpg",
         "../evidence/W-052/accueil-et-manette.jpg",
-        "../../tests/client8.test.js",
+        "../evidence/W-052/smoke.txt",
         "../docs/roadmap.html#roadmap"
       ],
       "anchors": [

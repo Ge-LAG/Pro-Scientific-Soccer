@@ -1,0 +1,45 @@
+Parcours navigateur du projet (scripts/smoke-*.mjs), Chromium sans interface, rendu logiciel (sans carte graphique), serveur de test 8791, 2026-12-29.
+Dernier résultat de chaque étape ; TD-004 passé seul avec SMOKE_SLOW=2.
+
+✔ Connexion des deux comptes (jeton de session)
+✔ Manager en ligne : salle privée, invitation par code, draft, composition
+✔ Manager en ligne : match synchronisé puis rapport avec XP et ELO
+✔ Revanche en ligne (Manager) : les deux votent, même nouvelle salle, mêmes côtés et clubs, draft relancée
+✔ Arène en ligne : deux humains dans la même partie, apparence visible de l'adversaire
+✔ Arène en ligne : avec un autre humain, le menu prévient que le match continue (pas de pause)
+✔ Revanche en ligne (Arène) : fin du match, les deux votent, même nouvelle salle, mêmes équipes
+✔ Accueil en français par défaut
+✔ Pages de contenu (scientifiques, fiche, power-ups, aide, club, classement)
+✔ Bascule en anglais
+✔ Manager contre un bot : draft auto, composition, match, rapport
+✔ Arène contre les bots : lobby, match 3D, déplacement
+✔ Réglages : contrôles (schéma, disposition, clavier visuel, réaffectation)
+✔ Vestiaire : apparence (mulet permanenté, tenue rockstar), aperçu 3D
+✔ Affichage mobile (390 px) sans défilement horizontal
+✔ W-033 FR tactile 390×844 : ☰ visible ≥44px sans chevauchement, pause réelle, reprise sans saut (16 s)
+✔ W-033 EN tablette 1024×768 : géométrie, aria « Open menu », pause solo (16 s)
+✔ W-033 : en salle publique en ligne, ☰ ouvre « Menu — le match continue » (pas de pause) (12 s)
+✔ TD-007 : témoin avec l'ancienne règle CSS (EN 886×620) — le recouvrement est bien détecté (14 s)
+✔ TD-007 : Vestiaire EN 886×620 (cas de la recette) (12 s)
+✔ TD-007 : Vestiaire FR 886×620 (12 s)
+✔ TD-007 : Vestiaire FR 390×844 (mobile) (13 s)
+✔ TD-007 : Vestiaire EN 768×1024 (tablette) (13 s)
+✔ TD-007 : Vestiaire FR 1366×768 (deux colonnes, aperçu collant) (13 s)
+✔ TD-008 : FAQ et tableau identiques (FR AZERTY, FR QWERTY, EN QWERTY, EN AZERTY + B, FR + B) ; synergies traduites (9 s)
+✔ TD-002 FR : Échap met le match solo en pause ≥ 30 s (temps, score, états, recharges figés), reprise sans saut (54 s)
+✔ TD-002 FR : pause à l'approche de la mi-temps puis d'un but (57 s)
+✔ TD-002 EN + TD-008 (aide en match) : pause, libellés anglais, appel de balle réaffecté sur B (26 s)
+✔ TD-003 FR + TD-006 FR (886×620) : préparation sans limite (≥ 62 s), puis coup d'envoi depuis le bas de page (77 s)
+✔ TD-003 EN + TD-006 EN (1366×768) : libellé anglais, coup d'envoi recadré (15 s)
+✔ TD-006 FR mobile (390×844) : coup d'envoi recadré (14 s)
+✔ TD-004 : qualité low — caméra traversante d'origine, obstacles estompés (2 tailles, 2 caméras, 4 positions) (110 s)
+✔ TD-004 : qualité medium — caméra traversante d'origine, obstacles estompés (2 tailles, 2 caméras, 4 positions) (162 s)
+✔ TD-004 : qualité high — caméra traversante d'origine, obstacles estompés (2 tailles, 2 caméras, 4 positions) (206 s)
+
+Défaut trouvé puis corrigé pendant ce contrôle : le coup d'envoi du Manager ne cadrait plus le score (TD-006), à cause d'un retour en haut de page ajouté dans W-052.
+TD-004 mesure la caméra d'origine (D-001) avec l'orientation automatique vers le but coupée (réglage ajouté par W-052, actif par défaut).
+
+Images par seconde, même scène de coup d'envoi, 886×620, sans carte graphique (avant = 85c1764, après = cette branche) :
+  basse   10,9 -> 10,4
+  moyenne  5,3 -> 5,6 (deux mesures : 5,57 et 5,72)
+  haute    3,9 -> 3,6
