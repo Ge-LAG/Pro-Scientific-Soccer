@@ -1,32 +1,36 @@
-# Scientific Football Manager 5v5 — Applications Mobile
+# Scientific Football Manager 5v5 — Mobile Applications
 
-Ce dossier contient la structure prête pour le portage de l'application sur Android et iOS.
+This directory contains the structure prepared for porting the application to Android and iOS.
 
 ## Architecture
 
 ```
 mobile_app/
-├── shared/          # Code Rust partagé (modèles, logique de jeu)
+├── shared/          # Shared Rust code (models, game logic)
 │   ├── src/
-│   │   ├── lib.rs   # Bibliothèque partagée
-│   │   └── ...      # Mêmes modèles que desktop_app/src/models/
-├── android/         # Application Android native
-│   ├── Cargo.toml   # Crate Android
+│   │   ├── lib.rs   # Shared library
+│   │   └── ...      # Same models as desktop_app/src/models/
+├── android/         # Native Android application
+│   ├── Cargo.toml   # Android crate
 │   └── app/
 │       └── src/main/
 │           ├── java/com/scientificfootball/
 │           │   └── MainActivity.java
 │           ├── res/
 │           └── assets/
-└── ios/             # Application iOS native
+└── ios/             # Native iOS application
     └── ScientificFootball/
         └── ContentView.swift
 ```
 
-## Stratégie de portage
+<a id="stratégie-de-portage"></a>
 
-### Option 1 : Bevy Mobile (Recommandée)
-Bevy supporte nativement Android et iOS. Il suffit d'ajouter les cibles :
+## Porting strategy
+
+<a id="option-1--bevy-mobile-recommandée"></a>
+
+### Option 1: Bevy Mobile (recommended)
+Bevy natively supports Android and iOS. You just need to add the targets:
 ```bash
 # Android
 rustup target add aarch64-linux-android
@@ -36,16 +40,22 @@ cargo install cargo-apk
 rustup target add aarch64-apple-ios
 ```
 
-### Option 2 : Flutter + Rust FFI
-Utiliser Flutter pour l'UI mobile et Rust (via FFI) pour la logique de jeu.
+<a id="option-2--flutter--rust-ffi"></a>
 
-### Modifications nécessaires pour mobile
-1. Adapter la taille des éléments UI (écrans tactiles)
-2. Ajouter la gestion des gestes (swipe, pinch, tap)
-3. Optimiser les performances pour mobile
-4. Adapter les résolutions (différentes densités)
+### Option 2: Flutter + Rust FFI
+Use Flutter for the mobile UI and Rust (via FFI) for the game logic.
 
-## Configuration Android (Cargo.toml)
+<a id="modifications-nécessaires-pour-mobile"></a>
+
+### Changes required for mobile
+1. Adapt the size of UI elements (touchscreens)
+2. Add gesture handling (swipe, pinch, tap)
+3. Optimize performance for mobile
+4. Adapt resolutions (different densities)
+
+<a id="configuration-android-cargotoml"></a>
+
+## Android configuration (Cargo.toml)
 
 ```toml
 [package]
@@ -58,10 +68,12 @@ crate-type = ["cdylib"]
 
 [dependencies]
 bevy = { version = "0.15", features = ["android-game-activity"] }
-# Désactiver dynamic_linking pour Android/iOS
+# Disable dynamic_linking for Android/iOS
 ```
 
-## Configuration iOS
+<a id="configuration-ios"></a>
+
+## iOS configuration
 
 ```toml
 [package]

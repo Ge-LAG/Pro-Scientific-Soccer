@@ -1,223 +1,240 @@
-# ⚽🧬 Pro Scientific Soccer (anciennement « Lab League »)
+# ⚽🧬 Pro Scientific Soccer (formerly “Lab League”)
 
-Jeu de football **5 contre 5 de scientifiques**, jouable **en ligne dans le navigateur**, « 2 en 1 » :
+A **5-a-side football game featuring scientists**, playable **online in your browser**, with two games in one:
 
-- **🧪 Le Labo Tactique (Manager 1v1)** — draft en serpentin des 16 scientifiques, composition, formation,
-  stratégie, puis match en direct (vue tactique 2D ou **vue Stade 3D**) : power-ups, remplacements, matrice tactique,
-  synergies de domaine, rapport complet. Contre un autre manager en ligne ou un manager virtuel (3 niveaux).
-- **🏟️ L'Arène (Action 5v5 à la 3ᵉ personne)** — incarne un scientifique dans une arène vitrée en 3D (Three.js) :
-  sprint, tir chargé, passes, lobs, tacles glissés, plongeons du gardien, power-up de domaine. Jusqu'à 10 humains,
-  **bots de complément**, entrée/sortie en cours de match.
+- **🧪 The Tactical Lab (1v1 Manager)** — snake draft of the 16 scientists, line-up, formation,
+  strategy, then a live match (2D tactical view or **3D Stadium view**): power-ups, substitutions, tactical matrix,
+  field synergies, comprehensive match report. Play another manager online or a virtual manager (3 difficulty levels).
+- **🏟️ The Arena (5v5 third-person action)** — play as a scientist in a 3D glass-walled arena (Three.js):
+  sprint, charged shots, passes, lobs, slide tackles, goalkeeper dives, field-based power-up. Up to 10 humans,
+  **bots to fill empty slots**, and drop-in/drop-out during matches.
 
-Points forts : matrice tactique pierre-feuille-ciseaux entre les 6 stratégies scientifiques, synergies de domaine,
-causerie de mi-temps, courbe xG, vue Stade 3D du match Manager ; dans l'Arène, ralenti automatique des buts,
-appel de balle (tes coéquipiers bots te servent), crochet, mini-carte, entraînement guidé ; commentaire vocal
-des buts, grades académiques, ELO, 18 « publications » (succès), récompenses cosmétiques de club.
+Highlights: rock-paper-scissors tactical matrix between the 6 scientific strategies, field synergies,
+half-time team talk, xG graph and 3D Stadium view for Manager matches; in the Arena, automatic slow-motion goal replays,
+call for the ball (your bot team-mates pass to you), cuts, mini-map and guided training; spoken goal commentary,
+academic grades, ELO, 18 “publications” (achievements) and cosmetic club rewards.
 
-**Nouveautés (vague premium)** :
+**New features (premium wave)**:
 
-- **64 power-ups** (4 par scientifique, liés à son domaine : celui du prototype + 3 nouveaux, 7 nouveaux effets d'Arène) ;
-  **2 emportés par match**, choisis avant le coup d'envoi (Manager et Arène).
-- **Vestiaire** : apparence détaillée façon RPG de chaque scientifique (morphologie, 22 coiffures dont 4 mulets, pilosité,
-  lunettes, couvre-chefs, 8 styles de tenue, accessoires, couleurs libres), enregistrée sur le compte et **visible de tous en ligne**.
-- **Caméras du match Manager en 3D** : réalisateur automatique, latérale, tribune, frontale, ballon, joueur suivi, caméra libre, plein écran.
-- **Contrôles** : flèches (main droite) + actions sous la main gauche, disposition AZERTY / QWERTY / QWERTZ (détection
-  automatique), réaffectation clavier et manette, souris optionnelle, manette USB (vibrations).
-- **Changement de joueur** en cours de match vers un coéquipier piloté par un bot (manuel ou automatique).
-- **Rendu premium** : post-traitements (bloom, anticrénelage, occlusion ambiante, étalonnage), qualité adaptative,
-  avatars cel-shading animés (machine à états, transitions, célébrations), stade vivant ; compteur F3 et banc d'essai `#/bench`.
+- **64 power-ups** (4 per scientist, linked to their field: the prototype power-up + 3 new ones, with 7 new Arena effects);
+  **2 taken into each match**, selected before kick-off (Manager and Arena).
+- **Locker room**: detailed RPG-style appearance customization for each scientist (body build, 22 hairstyles including 4 mullets,
+  facial hair, glasses, headwear, 8 outfit styles, accessories and freely selectable colours), saved to the account and
+  **visible to everyone online**.
+- **3D Manager match cameras**: automatic director, side, stand, front, ball, following a player, free camera, full screen.
+- **Controls**: arrow keys (right hand) + actions under the left hand, AZERTY / QWERTY / QWERTZ layouts (automatic detection),
+  remappable keyboard and gamepad controls, optional mouse, USB controller (vibration).
+- **Switch players** during a match to a bot-controlled team-mate (manually or automatically).
+- **Premium rendering**: post-processing (bloom, anti-aliasing, ambient occlusion, colour grading), adaptive quality,
+  animated cel-shaded avatars (state machine, transitions, celebrations), lively stadium; F3 counter and `#/bench` benchmark.
 
-**Vague 6 (gameplay et personnalisation)** :
+**Wave 6 (gameplay and customization)**:
 
-- **Caractéristiques libres** : même budget de 612 points pour chaque scientifique (25 à 95 par caractéristique),
-  réparti par le joueur dans le Vestiaire (préréglages par poste) ; profil par défaut = forme d'origine ramenée au budget ;
-  **archétype + poste idéal** à la place de la note « overall » ; **biographies adaptatives** (FR/EN, selon forces,
-  faiblesses et domaine scientifique ; bio d'origine pour le profil d'origine).
-- **Gestes techniques** (Geste + direction) : crochet, feinte de corps, roulette, passement de jambes, petit pont,
-  une-deux avec la paroi, appui mural — réussite selon le Dribble.
-- **Défense** : un seul tacle, sans étourdissement ; pressing maintenu ; fautes selon les caractéristiques défensives,
-  **coups francs et penaltys**, aucun carton (Arène et Manager). Chaque caractéristique a un effet mesurable (tests).
-- **Visages** : formes de visage, d'yeux, sourcils, nez ; têtes adultes ; coiffures réalistes (mulets dans la liste).
+- **Freely configurable attributes**: an equal budget of 612 points for each scientist (25 to 95 per attribute),
+  allocated by the player in the Locker room (position presets); default profile = original shape scaled to the budget;
+  **archetype + ideal position** instead of an overall rating; **adaptive biographies** (FR/EN, based on strengths,
+  weaknesses and scientific field; original bio for the original profile).
+- **Skill moves** (Skill + direction): cut, body feint, roulette, stepover, nutmeg,
+  one-two off the wall, wall push-off — success depends on Dribbling.
+- **Defending**: a single tackle without stun; hold to press; fouls based on defensive attributes,
+  **free kicks and penalties**, no cards (Arena and Manager). Each attribute has a measurable effect (tests).
+- **Faces**: face shapes, eye shapes, eyebrows, noses; adult heads; realistic hairstyles (mullets included).
 
-**Vague 7 (plaisir de jeu, carrière, téléphone)** :
+**Wave 7 (fun, career, phone)**:
 
-- **Corps humains** : avatars sculptés sur une base anatomique libre (MakeHuman, CC0), 4 morphologies, muscles, doigts,
-  visages modelés, tenues découpées sur le corps ; portraits 3D des 16 scientifiques dans toute l'interface.
-- **Frappe en zone verte** : la jauge a une zone verte, relâcher dedans donne une frappe parfaite ; frappe enroulée,
-  annulable (feinte de frappe) ; **têtes, volées et retournés** sur ballon aérien.
-- **13 gestes techniques** : aux 7 premiers s'ajoutent élastique, râteau, sombrero, arc-en-ciel, grand pont et feinte
-  de frappe ; ils s'enchaînent (combo) et remplissent la jauge **Eurêka**.
-- **16 frappes signatures** (une par scientifique : Double hélice, Réaction en chaîne, Boucle infinie…) quand la jauge
-  Eurêka est pleine : mise en scène, trajectoire et effets propres, geste à réussir au bon moment ; toujours arrêtables.
-- **Carrière** : maîtrise de chaque scientifique (10 niveaux), talents et crampons sous forme de **compromis** (jamais plus
-  fort, seulement différent), célébrations à débloquer, **3 missions par jour**, 5 **ateliers** d'entraînement avec médailles.
-- **Progression sauvegardée** sur le compte (pseudo + mot de passe), y compris en solo ; un invité garde la sienne dans son
-  navigateur, et elle est reprise s'il crée un compte.
-- **PC, manette et téléphone** (portrait et paysage) : boutons tactiles selon la situation, balayage = geste technique,
-  menus entièrement navigables à la manette, jeu installable sur l'écran d'accueil.
-- **Temps forts** : en fin de match d'Arène, revoir chaque but (8 au plus) au ralenti, avec buteur, geste et passeur.
-- **Tenue du club** : aperçu 3D sur la page Club (face, dos, écusson) ; en Arène privée ou solo, l'équipe de l'hôte porte
-  vraiment le nom, les couleurs et l'écusson de son club.
-- **Jeu sans réseau** : après une première visite, le solo (Arène, Manager, ateliers) s'ouvre sans connexion ; la
-  progression est envoyée au compte dès le retour du réseau ; un bandeau propose les nouvelles versions.
+- **Human bodies**: avatars sculpted from an openly available anatomical base (MakeHuman, CC0), 4 body builds, muscles, fingers,
+  modelled faces, outfits cut to fit the body; 3D portraits of all 16 scientists throughout the interface.
+- **Green-zone shots**: the gauge has a green zone; releasing within it produces a perfect shot; curled shots,
+  which can be cancelled (fake shot); **headers, volleys and bicycle kicks** for aerial balls.
+- **13 skill moves**: elastico, drag-back, sombrero, rainbow flick, knock-and-run and fake shot join the first 7;
+  chain them (combo) to fill the **Eureka** gauge.
+- **16 signature shots** (one per scientist: Double Helix, Chain Reaction, Infinite Loop...) when the
+  Eureka gauge is full: distinctive presentation, trajectory and effects, a timed move to execute correctly;
+  the shots can always be saved.
+- **Career**: mastery of each scientist (10 levels), perks and boots as **trade-offs** (never stronger,
+  just different), unlockable celebrations, **3 daily missions**, 5 training **drills** with medals.
+- **Saved progress** on the account (nickname + password), including solo play; guests keep their progress in the
+  browser, and it is carried over if they create an account.
+- **PC, gamepad and phone** (portrait and landscape): context-sensitive touch buttons, swipe = skill move,
+  fully gamepad-navigable menus, game installable on the home screen.
+- **Highlights**: at the end of an Arena match, watch each goal (up to 8) in slow motion, with scorer, move and assister.
+- **Club kit**: 3D preview on the Club page (front, back, crest); in a private or solo Arena match, the host's team
+  actually wears their club's name, colours and crest.
+- **Offline play**: after a first visit, solo modes (Arena, Manager, drills) open without a connection;
+  progress is sent to the account when the network returns; a banner offers new versions.
 
-### Commandes par défaut (schéma « flèches + main gauche »)
+<a id="commandes-par-défaut-schéma--flèches--main-gauche-"></a>
 
-| Action | Clavier (position physique, libellé AZERTY / QWERTY) | Manette |
+### Default controls (“arrows + left hand” layout)
+
+| Action | Keyboard (physical position, AZERTY / QWERTY key label) | Gamepad |
 | --- | --- | --- |
-| Se déplacer | Flèches | Stick gauche |
-| Sprint (maintenir) | Espace (pouce) / Maj | RT |
-| Tir (maintenir = charger, relâcher dans la zone verte) · ballon en l'air : tête, volée ou retourné · adversaire au ballon : tacle | D | B |
-| Passe · adversaire au ballon (maintenir) : pressing | S | A |
+| Move | Arrow keys | Left stick |
+| Sprint (hold) | Space (thumb) / Shift | RT |
+| Shoot (hold = charge, release in the green zone) · ball in the air: header, volley or bicycle kick · opponent has the ball: tackle | D | B |
+| Pass · opponent has the ball (hold): press | S | A |
 | Lob | Q / A | X |
-| Geste technique (+ direction ; pendant une frappe chargée : feinte de frappe) | F | Y, ou stick droit d'un coup sec |
-| Tacle (touche dédiée) · Pressing (maintenir) | X · W / Z | → · ← |
-| Changer de joueur | A / Q | LB |
-| Appel de balle | Z / W | ↑ |
-| Frappe signature (jauge Eurêka pleine), puis Tir au bon moment | G | R3 |
+| Skill move (+ direction; during a charged shot: fake shot) | F | Y, or flick the right stick |
+| Tackle (dedicated key) · Press (hold) | X · W / Z | → · ← |
+| Switch players | A / Q | LB |
+| Call for the ball | Z / W | ↑ |
+| Signature shot (full Eureka gauge), then Shoot at the right moment | G | R3 |
 | Power-up 1 / 2 | E / R | RB / LT |
-| Caméra · Tableau · Menu | C · Tab · Échap | View · ↓ · Menu |
+| Camera · Scoreboard · Menu | C · Tab · Esc | View · ↓ · Menu |
 
-**Sur téléphone** : pouce gauche n'importe où à gauche = joystick (pousser à fond = sprint) ; à droite, les boutons changent
-selon la situation (Tir / Passe avec le ballon, Tacle / Pressing sans) ; balayer l'écran à droite = geste technique dans
-cette direction ; bouton 💡 quand la jauge Eurêka est pleine.
+**On a phone**: left thumb anywhere on the left = joystick (push all the way = sprint); on the right, buttons change
+with the situation (Shoot / Pass with the ball, Tackle / Press without it); swipe on the right side of the screen =
+skill move in that direction; 💡 button when the Eureka gauge is full.
 
-Schéma « clavier + souris » (ZQSD / WASD, souris pour la caméra) disponible dans les réglages ; toutes les commandes sont réaffectables.
+A “keyboard + mouse” layout (ZQSD / WASD, mouse for camera) is available in settings; all controls are remappable.
 
-**Menu (Échap)** : en solo contre les bots, le match est réellement suspendu (chrono, bots, recharges) jusqu'à « Reprendre » ;
-en ligne avec d'autres humains, il continue et le menu le signale. **Manager contre un bot** : composition sans limite de
-temps (départ sur « Prêt, coup d'envoi ! ») ; en ligne, 60 s. Réglage **Effets réduits** (Réglages et menu de l'Arène) :
-ni secousses, ni flashs plein écran, ni lignes de vitesse (activé d'office si le système demande de réduire les animations).
+**Menu (Esc)**: in solo play against bots, the match really pauses (clock, bots, cooldowns) until “Resume”;
+online with other humans, it continues and the menu tells you so. **Manager against a bot**: no time limit for the
+line-up (starts on “Ready, kick-off!”); online, 60 s. **Reduced effects** setting (Settings and Arena menu):
+no screen shake, full-screen flashes or speed lines (enabled automatically if the system requests reduced motion).
 
-Les **16 personnages**, leurs caractéristiques, postes, slogans, biographies et power-ups sont repris à l'identique
-du prototype (`archive/prototype-react/app.jsx`) — vérifié par test automatique — et enrichis (Réflexes de gardien,
-apparence 3D, effets Arène, synergies). Interface **français / anglais** (français par défaut). Comptes **sans donnée
-personnelle** : pseudo + mot de passe.
+The **16 characters**, their attributes, positions, slogans, biographies and power-ups are carried over unchanged
+from the prototype (`archive/prototype-react/app.jsx`) — verified by automated tests — and expanded (goalkeeper Reflexes,
+3D appearance, Arena effects, synergies). **French / English** interface (French by default).
+Accounts **without personal data**: nickname + password.
 
-Vision produit : [`Vision/Vision.md`](Vision/Vision.md) · Suivi de projet (Méthode V6) : [`.method/index.html`](.method/index.html)
+Product vision: [`Vision/Vision.md`](Vision/Vision.md) · Project tracking (Method V6): [`.method/index.html`](.method/index.html)
 
-## Démarrage rapide
+<a id="démarrage-rapide"></a>
+
+## Quick start
 
 ```bash
 npm install
-npm run dev        # serveur (8787) + client Vite (5173) → http://localhost:5173
+npm run dev        # server (8787) + Vite client (5173) → http://localhost:5173
 ```
 
-Production locale :
+Local production:
 
 ```bash
 npm run build
 npm start          # http://localhost:8787 (site + API + WebSocket)
 ```
 
-## Vérifier
+<a id="vérifier"></a>
 
-Tests automatisés (données, i18n, moteurs, IA, comptes, progression, API, serveur temps réel) :
+## Verification
+
+Automated tests (data, i18n, engines, AI, accounts, progression, API, real-time server):
 
 ```bash
 npm test
 npm run build
 ```
 
-Tests de bout en bout dans un vrai navigateur (Chrome ou Edge sans interface, protocole DevTools).
-Ils visent un **serveur de test dédié** — jamais le serveur de recette ni le `data/` réel —
-lancé après `npm run build` avec son propre port et son propre fichier de données :
+End-to-end tests in a real browser (headless Chrome or Edge, DevTools protocol).
+They target a **dedicated test server** — never the acceptance-test server or the real `data/` —
+started after `npm run build` with its own port and data file:
 
 ```bash
-# terminal 1 : serveur de test (exemple sous Git Bash ; adapter DATA_FILE sous PowerShell)
+# terminal 1: test server (Git Bash example; adjust DATA_FILE in PowerShell)
 PORT=8791 DATA_FILE=$TMP/ll-smoke-data.json node server/index.js
 
-# terminal 2 : les trois parcours (captures dans smoke-out/ et smoke-uat2/)
-SMOKE_URL=http://localhost:8791 npm run smoke         # parcours mono-joueur
-SMOKE_URL=http://localhost:8791 npm run smoke:online  # deux joueurs en ligne
-SMOKE_URL=http://localhost:8791 npm run smoke:uat2    # retest des correctifs UAT-002
+# terminal 2: the three journeys (screenshots in smoke-out/ and smoke-uat2/)
+SMOKE_URL=http://localhost:8791 npm run smoke         # single-player journey
+SMOKE_URL=http://localhost:8791 npm run smoke:online  # two online players
+SMOKE_URL=http://localhost:8791 npm run smoke:uat2    # retest of UAT-002 fixes
 ```
 
-`npm run smoke`, `npm run smoke:online` et `npm run smoke:uat2` visent par défaut le serveur de test
-`http://localhost:8791` (jamais le port 8787 de `npm start`, souvent celui de la recette) ou l'adresse de **`SMOKE_URL`** ; pour un autre dossier de captures ou une
-sous-suite d'étapes, lancer le script `.mjs` directement avec ses arguments `[url] [dossier] [étapes]`.
+`npm run smoke`, `npm run smoke:online` and `npm run smoke:uat2` target the test server
+`http://localhost:8791` by default (never the `npm start` port 8787, often used for acceptance testing), or the
+address in **`SMOKE_URL`**; for another screenshot directory or a subset of steps, run the `.mjs` script
+directly with its arguments `[url] [dossier] [étapes]`.
 
-Machine lente (rendu logiciel, peu d'images par seconde) : la variable **`SMOKE_SLOW`** multiplie
-**toutes** les attentes des trois scripts (chargement de page : jusqu'à 60 s × facteur) —
-même verdict, plus de patience.
+Slow machine (software rendering, low frame rate): **`SMOKE_SLOW`** multiplies **all** waits in the three scripts
+(page load: up to 60 s × factor) — same verdict, more patience.
 
 ```bash
 SMOKE_SLOW=2 node scripts/smoke-uat2.mjs http://localhost:8791 smoke-uat2
 ```
 
-Le workflow GitHub **Smoke** (onglet *Actions*, déclenchement manuel `workflow_dispatch`) exécute
-le build, un serveur de test sur port dédié, le parcours mono-joueur et le retest UAT-002
-(hors TD-004, dont la validation reste visuelle dans Edge), puis publie les captures en artefact.
-GitHub ne propose le bouton *Run workflow* que pour les workflows présents sur la branche par défaut (`main`) :
-il apparaît après la fusion de la branche qui l'introduit ; on choisit alors la branche à tester.
+The GitHub **Smoke** workflow (*Actions* tab, manual `workflow_dispatch` trigger) runs the build, a dedicated-port
+test server, the single-player journey and the UAT-002 retest (except TD-004, which still requires visual validation
+in Edge), then publishes the screenshots as an artifact.
+GitHub only offers the *Run workflow* button for workflows on the default branch (`main`): it appears after the branch
+introducing the workflow is merged; you then choose which branch to test.
 
 ## Architecture
 
 ```
-shared/             code isomorphe (serveur ET navigateur)
-  data/             personnages, power-ups (64), caractéristiques (budget), textes de profil (bios adaptatives,
-                    archétypes), apparences, narration FR/EN, enrichissements, formations, stratégies
-  club.js           identité du club : contrôle des valeurs, couleurs portées en match
-  profile.js        apparences et sélections de power-ups d'un joueur (nettoyées)
-  manager/          moteur de match Manager v3 (déterministe) + manager virtuel
-  action/           simulation physique de l'Arène (30 Hz) + bots
-  rooms/            salles Manager / Arène (draft, composition, match, entrée en cours de partie)
-  lobby.js          salles, codes, partie rapide
-  progression.js    XP, grades académiques, ELO, publications (succès)
-  career.js         carrière : maîtrise par scientifique, missions du jour, ateliers, reprise de la progression d'invité
-server/             Node.js : HTTP statique + API REST + WebSocket (ws), comptes (scrypt), persistance JSON
-app.cjs             point d'entrée pour les hébergeurs qui chargent l'application eux-mêmes (Hostinger)
-src/                client React 19 + Vite
-  pages/            accueil, scientifiques, power-ups, club, compte, profil, classement, aide, réglages, Manager, Arène
-  render2d/         vue tactique canvas
-  three/            vue 3D : stade, avatars procéduraux animés, ballon, effets, caméras (cameraRig), contrôles
-                    (controls + input), pipeline de rendu et qualité adaptative (render/), adaptateur Manager → 3D
-  pwa/ · net/       jeu sans réseau (service worker, boîte d'envoi), API et temps réel
-  audio/            sons synthétisés (WebAudio)
-  i18n/             catalogues FR / EN
-scripts/            outils hors ligne : corps des avatars (avatar/), portraits et icônes (portraits/), parcours navigateur
+shared/             isomorphic code (server AND browser)
+  data/             characters, power-ups (64), attributes (budget), profile text (adaptive bios,
+                    archetypes), appearances, FR/EN narration, enhancements, formations, strategies
+  club.js           club identity: value validation, colours worn in matches
+  profile.js        player appearance and power-up selections (sanitized)
+  manager/          Manager v3 match engine (deterministic) + virtual manager
+  action/           Arena physics simulation (30 Hz) + bots
+  rooms/            Manager / Arena rooms (draft, line-up, match, drop-in)
+  lobby.js          rooms, codes, quick match
+  progression.js    XP, academic grades, ELO, publications (achievements)
+  career.js         career: scientist mastery, daily missions, drills, guest progress import
+server/             Node.js: static HTTP + REST API + WebSocket (ws), accounts (scrypt), JSON persistence
+app.cjs             entry point for hosts that load the application themselves (Hostinger)
+src/                React 19 + Vite client
+  pages/            home, scientists, power-ups, club, account, profile, leaderboard, help, settings, Manager, Arena
+  render2d/         canvas tactical view
+  three/            3D view: stadium, animated procedural avatars, ball, effects, cameras (cameraRig), controls
+                    (controls + input), rendering pipeline and adaptive quality (render/), Manager → 3D adapter
+  pwa/ · net/       offline play (service worker, outbox), API and real time
+  audio/            synthesized sounds (WebAudio)
+  i18n/             FR / EN catalogs
+scripts/            offline tools: avatar bodies (avatar/), portraits and icons (portraits/), browser journeys
 tests/              node:test
-deploy/             guide Hostinger
-archive/            ancien code Rust (desktop/mobile) et prototype React, conservés pour référence
+deploy/             Hostinger guide
+archive/            old Rust (desktop/mobile) code and React prototype, kept for reference
 ```
 
-Le **solo contre les bots** exécute le même code de salle directement dans le navigateur : il fonctionne même sans
-serveur. En ligne, le serveur fait autorité (anti-triche) ; le client interpole les instantanés et prédit le
-déplacement du joueur local.
+**Solo play against bots** runs the same room code directly in the browser: it works even without a server.
+Online, the server is authoritative (anti-cheat); the client interpolates snapshots and predicts local player movement.
 
-### Où est gardée la progression ?
+<a id="où-est-gardée-la-progression-"></a>
 
-Le navigateur envoie le résultat d'un match ou d'un atelier au serveur ; le serveur le vérifie, le borne, calcule lui-même
-l'expérience et l'écrit dans son fichier de données (`data/`, sauvegardé chaque jour dans `data/backups/`). Un match **en
-ligne** est arbitré par le serveur : ses résultats sont sûrs. Un match **solo** se joue dans le navigateur : il rapporte une
-part réduite, plafonnée par jour, et ne compte jamais pour le classement.
+### Where is progress stored?
 
-### Comment le jeu fonctionne sans réseau
+The browser sends the result of a match or drill to the server; the server validates it, caps it, calculates the XP
+itself and writes it to its data file (`data/`, backed up daily to `data/backups/`). An **online** match is adjudicated
+by the server: its results are reliable. A **solo** match takes place in the browser: it awards a reduced share, with
+a daily cap, and never counts towards the leaderboard.
 
-À la première visite, le navigateur installe un petit programme, `sw.js` (« service worker »), qui garde une copie des
-fichiers du jeu. Sans réseau, il les fournit à la place du serveur. La liste des fichiers est écrite à chaque
-`npm run build` par `scripts/pwa-plugin.mjs`, avec un numéro de version : si elle change, l'ancienne copie est effacée.
-Rien de ce qui passe par `/api` ou `/ws` n'est gardé. Les résultats obtenus hors ligne attendent dans une « boîte
-d'envoi » du navigateur (`src/net/outbox.js`), une par compte, puis partent au retour du réseau.
-En développement (`npm run dev`), ce mécanisme est désactivé.
+<a id="comment-le-jeu-fonctionne-sans-réseau"></a>
 
-| Route | Rôle |
+### How offline play works
+
+On the first visit, the browser installs a small program, `sw.js` (“service worker”), that keeps a copy of the
+game files. When offline, it serves them instead of the server. The file list is written on every `npm run build` by
+`scripts/pwa-plugin.mjs`, with a version number: when it changes, the old copy is removed.
+Nothing that passes through `/api` or `/ws` is cached. Results obtained offline wait in a browser “outbox”
+(`src/net/outbox.js`), one per account, and are sent when the network returns.
+In development (`npm run dev`), this mechanism is disabled.
+
+| Route | Purpose |
 | --- | --- |
-| `POST /api/auth/register` · `/login` · `/logout` | créer un compte, se connecter, se déconnecter |
-| `GET` / `PATCH` / `DELETE /api/me` | lire son profil, enregistrer préparation et réglages, supprimer son compte |
-| `POST /api/me/solo` · `/drill` | enregistrer un match solo, un score d'atelier |
-| `POST /api/me/import` | reprendre la progression d'invité, une seule fois |
+| `POST /api/auth/register` · `/login` · `/logout` | create an account, sign in, sign out |
+| `GET` / `PATCH` / `DELETE /api/me` | read the profile, save preparation and settings, delete the account |
+| `POST /api/me/solo` · `/drill` | record a solo match, a drill score |
+| `POST /api/me/import` | import guest progress, once only |
 
-### Refaire les portraits ou les corps (facultatif)
+<a id="refaire-les-portraits-ou-les-corps-facultatif"></a>
 
-`scripts/portraits/render.mjs` photographie les avatars 3D (Playwright requis) ; `icons.mjs` fabrique les icônes de
-l'application ; `scripts/avatar/build_anatomy.py` reconstruit le corps à partir des fichiers MakeHuman. Le jeu n'exécute
-jamais ces scripts : leurs résultats sont déjà dans le dépôt.
+### Rebuild the portraits or bodies (optional)
 
-## Crédits
+`scripts/portraits/render.mjs` photographs the 3D avatars (requires Playwright); `icons.mjs` generates the application
+icons; `scripts/avatar/build_anatomy.py` rebuilds the body from the MakeHuman files. The game never runs these
+scripts: their output is already in the repository.
 
-Voir [`NOTICE.md`](NOTICE.md) : corps MakeHuman / MPFB2 (CC0), polices Barlow Condensed, Inter et Orbitron (licence OFL).
+<a id="crédits"></a>
 
-## Déploiement
+## Credits
 
-Voir [`deploy/HOSTINGER.md`](deploy/HOSTINGER.md) (Hostinger Cloud Node.js ou VPS + PM2 + Nginx).
+See [`NOTICE.md`](NOTICE.md): MakeHuman / MPFB2 bodies (CC0), Barlow Condensed, Inter and Orbitron fonts (OFL licence).
+
+<a id="déploiement"></a>
+
+## Deployment
+
+See [`deploy/HOSTINGER.md`](deploy/HOSTINGER.md) (Hostinger Cloud Node.js or VPS + PM2 + Nginx).

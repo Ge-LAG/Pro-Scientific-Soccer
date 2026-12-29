@@ -1,12 +1,12 @@
 # Archive
 
-Contenu historique conservé pour référence, **non utilisé** par l'application Lab League v3.
+Historical content kept for reference, **not used** by the Lab League v3 application.
 
-| Dossier | Contenu | Raison |
+| Directory | Content | Reason |
 | --- | --- | --- |
-| `rust/desktop_app` | Application desktop Rust + Bevy | Plus alignée avec l'objectif (jeu en ligne JavaScript dans le navigateur). |
-| `rust/mobile_app` | Code partagé Rust + squelettes Android/iOS | Idem. |
-| `rust/tests-python` | Tests Python ciblant le code Rust | Idem. |
-| `rust/Scientific_Football_Manager_5v5_prototype.md` | Journal de génération du prototype Rust | Historique. |
-| `rust/DEV_GUIDE.md` | Guide de développement Rust | Historique. |
-| `prototype-react/app.jsx` | Prototype React « Lab League v2 » | **Modèle de référence** : personnages, stats, descriptions et power-ups repris à l'identique dans `shared/data/`. |
+| `rust/desktop_app` | Rust + Bevy desktop application | No longer aligned with the goal (online JavaScript game in the browser). |
+| `rust/mobile_app` | Shared Rust code + Android/iOS skeletons | Same reason. |
+| `rust/tests-python` | Python tests targeting Rust code | Same reason. |
+| `rust/Scientific_Football_Manager_5v5_prototype.md` | Rust prototype generation log | Historical. |
+| `rust/DEV_GUIDE.md` | Rust development guide | Historical. |
+| `prototype-react/app.jsx` | “Lab League v2” React prototype | **Reference model**: characters, stats, descriptions and power-ups were carried over unchanged into `shared/data/`. |

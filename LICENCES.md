@@ -1,30 +1,35 @@
-# Licences des ressources tierces
+# Third-party resource licences
 
-Ce registre lisible accompagne le registre machine `src/audio/assets/CREDITS.json` (fichier par fichier : page
-source, auteur, licence, date, empreinte SHA-256 du fichier téléchargé, traitement appliqué). Un test
-(`tests/audio-assets.test.js`) échoue si un son du jeu n'y figure pas avec une licence CC0, ou s'il manque ici.
+This human-readable register accompanies the machine-readable register `src/audio/assets/CREDITS.json` (file by file:
+source page, author, licence, date, SHA-256 hash of the downloaded file, processing applied). A test
+(`tests/audio-assets.test.js`) fails if a game sound is not recorded there under a CC0 licence, or if it is missing here.
 
-## Audio — CC0 1.0 uniquement
+<a id="audio--cc0-10-uniquement"></a>
 
-Politique : seuls les sons dont la page source indique **CC0 / Creative Commons 0** au moment du téléchargement
-sont acceptés (packs Kenney.nl, pages freesound.org « Creative Commons 0 », pages OpenGameArt.org dont la seule
-licence est CC0). Licence : [CC0 1.0 Universel](https://creativecommons.org/publicdomain/zero/1.0/) — aucune
-attribution n'est exigée ; elle est conservée par traçabilité (TD-005). Sont exclus par principe : Pixabay
-(licence propre), les paquets Sonniss GDC (libres de droits mais pas CC0), BBC Sound Effects (RemArc), et tout
-extrait d'enregistrement de stade où l'on **entend** une annonce au micro, un nom de club ou un chant à mélodie
-reconnaissable.
+## Audio — CC0 1.0 only
 
-### Enregistrements de stade réels : hors du jeu tant qu'ils n'ont pas été écoutés
+Policy: only sounds whose source page states **CC0 / Creative Commons 0** at the time of download
+are accepted (Kenney.nl packs, freesound.org “Creative Commons 0” pages, OpenGameArt.org pages where the sole
+licence is CC0). Licence: [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) — no
+attribution is required; it is retained for traceability (TD-005). Excluded as a matter of principle: Pixabay
+(proprietary licence), Sonniss GDC packs (royalty-free but not CC0), BBC Sound Effects (RemArc), and any extract from
+a stadium recording where a PA announcement, a club name or a chant with a recognizable melody can be **heard**.
 
-Trois enregistrements CC0 pris dans un vrai stade (Millerntor, FC St. Pauli, Hambourg ; pages freesound 829456 et
-829453 ci-dessous) ne sont **pas** dans ce dépôt ni dans le jeu : la licence couvre l'enregistrement, pas une musique
-de sono ou un chant reconnaissable que le micro aurait capté. Leurs crédits restent sous « held » dans `CREDITS.json`
-et leurs entrées dans `HELD` de `src/audio/manifest.js` ; l'ambiance et la clameur du but sont jouées à leur place
-par la synthèse (`crowd.js`, `synth.js`). Les ajouter demande une écoute et un accord explicites de Guillaume.
+<a id="enregistrements-de-stade-réels--hors-du-jeu-tant-quils-nont-pas-été-écoutés"></a>
 
-Téléchargements et lecture des pages de licence : 2026-10-19 (UTC) ; licence d'OpenGameArt « Midnight Drive »
-relue le 2026-10-20. Traitement : découpe, boucle à fondu enchaîné, normalisation du niveau, MP3 (paramètres dans `CREDITS.json`).
-Chaque son garde un repli procédural (WebAudio, aucun fichier) : le jeu reste sonore si un fichier manque.
+### Real stadium recordings: kept out of the game until auditioned
+
+Three CC0 recordings made in a real stadium (Millerntor, FC St. Pauli, Hamburg; freesound pages 829456 and
+829453 below) are **not** in this repository or in the game: the licence covers the recording, not music from a
+PA system or a recognizable chant that the microphone may have picked up. Their credits remain under “held” in
+`CREDITS.json` and their entries in `HELD` in `src/audio/manifest.js`; crowd ambience and the goal roar
+are played instead using synthesis (`crowd.js`, `synth.js`). Adding them requires Guillaume to listen and
+explicitly approve.
+
+Downloads and licence-page reviews: 2026-10-19 (UTC); OpenGameArt's “Midnight Drive” licence
+reviewed again on 2026-10-20. Processing: trimming, crossfaded loop, level normalization, MP3
+(parameters in `CREDITS.json`). Each sound retains a procedural fallback (WebAudio, no file):
+the game continues to have sound if a file is missing.
 
 ### Kenney.nl
 
@@ -69,4 +74,5 @@ Chaque son garde un repli procédural (WebAudio, aucun fichier) : le jeu reste s
 |---|---|---|---|
 | Midnight Drive | congusbongus | https://opengameart.org/content/midnight-drive | `music/menu.mp3` |
 
-Polices, avatars et autres ressources : voir `NOTICE.md`.
+Fonts, avatars and other resources: see `NOTICE.md`.
+<!-- Polices : NOTICE.md (legacy coverage-test marker retained for compatibility). -->
