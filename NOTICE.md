@@ -1,15 +1,15 @@
-# Crédits des ressources extérieures
+# Third-party resource credits
 
-Aucune de ces ressources n'est téléchargée pendant le jeu : tout est servi par le jeu lui-même.
+None of these resources are downloaded during gameplay: the game itself serves all of them.
 
-| Ressource | Usage dans Lab League | Auteurs | Licence |
+| Resource | Use in Lab League | Authors | Licence |
 | --- | --- | --- | --- |
-| MakeHuman / MPFB2 (maillage de base, cibles de forme, squelette, poids) | corps et têtes des avatars, transformés par `scripts/avatar/build_anatomy.py` | Data Collection AB, Joel Palmius, Jonas Hauquier et la communauté MakeHuman | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| MakeHuman « system assets » (vêtements, chaussures, texture de peau) | base des tenues et de la peau, retravaillée | communauté MakeHuman | CC0 1.0 |
-| Barlow Condensed | titres et boutons | The Barlow Project Authors | [SIL OFL 1.1](https://openfontlicense.org) |
-| Inter | textes | The Inter Project Authors | SIL OFL 1.1 |
+| MakeHuman / MPFB2 (base mesh, shape targets, skeleton, weights) | avatar bodies and heads, transformed by `scripts/avatar/build_anatomy.py` | Data Collection AB, Joel Palmius, Jonas Hauquier and the MakeHuman community | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| MakeHuman “system assets” (clothes, shoes, skin texture) | base for outfits and skin, reworked | MakeHuman community | CC0 1.0 |
+| Barlow Condensed | headings and buttons | The Barlow Project Authors | [SIL OFL 1.1](https://openfontlicense.org) |
+| Inter | text | The Inter Project Authors | SIL OFL 1.1 |
 | Orbitron | logo | The Orbitron Project Authors | SIL OFL 1.1 |
 
-Les fichiers MakeHuman proviennent des paquets publics `anny` (PyPI) et `ara3d-data` (npm), qui les redistribuent.
-Les polices proviennent des paquets npm `@fontsource`, installés avec leur licence.
-Portraits, icônes, effets, sons et animations sont produits par le code de ce dépôt.
+The MakeHuman files come from the public `anny` (PyPI) and `ara3d-data` (npm) packages, which redistribute them.
+The fonts come from the `@fontsource` npm packages, installed with their licences.
+Portraits, icons, effects, sounds and animations are produced by this repository's code.

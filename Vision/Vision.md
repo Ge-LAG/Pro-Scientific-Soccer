@@ -1,173 +1,183 @@
-# Vision produit — Lab League · Scientific Football Manager 5v5
+# Product vision — Lab League · Scientific Football Manager 5v5
 
-> Document de vision rédigé du point de vue Product Owner, sans jargon technique.
-> Il s'appuie sur le prototype existant (`app.jsx`) et fixe le cap du jeu en ligne.
+> Vision document written from the Product Owner's perspective, without technical jargon.
+> It builds on the existing prototype (`app.jsx`) and sets the direction for the online game.
 
 ---
 
-## 1. En une phrase
+<a id="1-en-une-phrase"></a>
 
-**Lab League est un jeu de football à 5 contre 5, jouable dans le navigateur, où des scientifiques
-transforment leur domaine d'expertise en super-pouvoirs sur le terrain — et où l'on peut, au choix,
-diriger son équipe comme un entraîneur ou incarner soi-même un joueur.**
+## 1. In one sentence
 
-## 2. Ce que le prototype nous apprend
+**Lab League is a 5-a-side football game playable in your browser, where scientists turn their field of expertise into
+superpowers on the pitch — and where you can choose to manage your team like a coach or play as a player yourself.**
 
-Le prototype `app.jsx` a posé l'âme du jeu. On garde tout ce qui fait son identité :
+<a id="2-ce-que-le-prototype-nous-apprend"></a>
 
-- **16 consultants scientifiques** (Roland, Loïc, David, Thibault, Henry, Romain, Théo, Franck,
-  Aurélien, Lucien, Joffrey, Yacine, Djilani, Médéric, Guillaume, Patrice), chacun avec son domaine
-  (Informatique, Chimie, Cybersécurité, Agroalimentaire, Business…), son poste, son slogan, sa
-  biographie pleine d'humour et **8 caractéristiques** (Finition, Tacle, Dribble, Endurance, Force,
-  Vitesse, Vision, Sang-froid).
-- **Un power-up par scientifique**, directement tiré de son métier : « Hotfix de Production »,
-  « Édition d'ADN », « Pare-feu Total », « Board Call »… Ils boostent certaines qualités et en
-  affaiblissent d'autres : chaque pouvoir a un prix.
-- **Des stratégies d'équipe au nom scientifique** : Équilibre Thermodynamique, Pression Osmotique,
-  Réaction en Chaîne, Réplication d'ADN, Fission Nucléaire, Effet Faraday.
-- **Un commentateur qui parle la langue de chaque domaine** : un but de l'informaticien est un
-  « commit validé », celui du chimiste une « réaction exothermique ».
-- **Une ambiance néon « labo futuriste »** : fond sombre, couleurs cyan / magenta / citron vert,
-  cartes en verre dépoli.
+## 2. What the prototype teaches us
 
-Ce que le prototype ne permettait pas encore : jouer réellement **en ligne** (il ne fonctionnait
-qu'entre deux onglets du même ordinateur), **prendre le contrôle d'un joueur**, garder une trace de
-sa progression, ni jouer quand on est seul face à peu d'adversaires humains.
+The `app.jsx` prototype laid the foundation for the game's identity. We keep everything that gives it its character:
 
-## 3. La promesse : un jeu « 2 en 1 »
+- **16 scientific consultants** (Roland, Loïc, David, Thibault, Henry, Romain, Théo, Franck,
+  Aurélien, Lucien, Joffrey, Yacine, Djilani, Médéric, Guillaume, Patrice), each with their field
+  (IT, Chemistry, Cybersecurity, Food Science, Business...), position, slogan, humorous biography
+  and **8 attributes** (Finishing, Tackling, Dribbling, Stamina, Strength, Speed, Vision,
+  Composure).
+- **One power-up per scientist**, drawn directly from their profession: “Production Hotfix”,
+  “DNA Editing”, “Total Firewall”, “Board Call”... They boost certain abilities and weaken others: every power
+  comes at a cost.
+- **Team strategies with scientific names**: Thermodynamic Equilibrium, Osmotic Pressure,
+  Chain Reaction, DNA Replication, Nuclear Fission, Faraday Effect.
+- **A commentator who speaks the language of each field**: an IT specialist's goal is a “commit accepted”,
+  a chemist's an “exothermic reaction”.
+- **A neon futuristic lab atmosphere**: dark background, cyan / magenta / lime green colours,
+  frosted-glass cards.
 
-### Mode 1 — Le Labo Tactique (Manager, 1 contre 1)
+What the prototype did not yet allow: actual **online** play (it only worked between two tabs on the same
+computer), **taking control of a player**, keeping track of progress, or playing alone when few human opponents
+are available.
 
-*Pour les stratèges.* Je crée mon club (nom, couleurs, écusson), je recrute mes 5 titulaires et
-mes remplaçants parmi les 16 scientifiques, je choisis ma formation et ma stratégie. Pendant le
-match, que je regarde se dérouler en direct, je réagis : je change de stratégie, je déclenche les
-power-ups au bon moment, je fais entrer un remplaçant frais quand un joueur s'épuise.
+<a id="3-la-promesse--un-jeu--2-en-1-"></a>
 
-- **En ligne contre un autre manager** : chacun choisit ses joueurs lors d'une *draft* (tour par
-  tour, un scientifique ne peut appartenir qu'à une seule équipe), puis le match se joue en direct.
-- **Contre un manager virtuel** si personne n'est disponible, avec trois niveaux : *Stagiaire*,
-  *Chercheur*, *Prix Nobel*.
-- **Un vrai rapport d'après-match** : score, statistiques, notes des joueurs, homme du match,
-  conseils du coach, temps forts.
-- **Regarder son match en 3D comme à la télé** : je bascule de la vue tactique au stade 3D et je
-  choisis ma caméra — réalisateur automatique, latérale, tribune, derrière le but, sur le ballon,
-  sur un joueur précis, ou caméra libre que je pilote moi-même.
+## 3. The promise: two games in one
 
-### Mode 2 — L'Arène (Action, 5 contre 5 à la troisième personne)
+<a id="mode-1--le-labo-tactique-manager-1-contre-1"></a>
 
-*Pour les joueurs.* J'incarne **un** scientifique et je le dirige moi-même, caméra derrière
-l'épaule, dans une arène futuriste fermée par des parois vitrées (le ballon rebondit dessus, le jeu
-ne s'arrête jamais). Je cours, je sprinte, je passe, je tire, je tacle — et j'active le power-up de
-mon personnage au moment décisif.
+### Mode 1 — The Tactical Lab (1v1 Manager)
 
-- **Jusqu'à 10 humains** dans un même match ; **les places vides sont tenues par des joueurs
-  virtuels** qui s'effacent dès qu'un humain rejoint la partie.
-- Les caractéristiques comptent vraiment : Médéric est une fusée, Franck frappe comme un canon mais
-  court lentement, Djilani est un mur, Patrice voit tout le terrain.
-- Parties courtes (2 × 3 minutes par défaut) pour enchaîner les matchs entre amis.
-- **Prise en main naturelle au clavier** : je me déplace avec les flèches (main droite) et toutes
-  les actions tombent sous la main gauche (passe, tir, lob, crochet, changer de joueur, power-ups,
-  sprint au pouce). AZERTY ou QWERTY : je choisis dans les réglages, et je peux réaffecter chaque
-  touche. La souris et la **manette USB** restent possibles.
-- **Des gestes techniques** (roulette, feinte de corps, crochet, petit pont, une-deux avec la paroi,
-  appui sur la paroi) dont la réussite dépend du dribble ; **en défense**, un tacle (sans
-  étourdissement) et un pressing plus sûr mais moins efficace ; les fautes donnent **coups francs et
-  penaltys**, sans cartons (dans les deux modes).
-- **Frapper au bon moment** : la jauge de tir a une zone verte ; relâcher dedans donne une frappe parfaite. Ballon en
-  l'air : tête, volée ou retourné.
-- **Une frappe signature par scientifique** : enchaîner gestes, passes et récupérations remplit la jauge **Eurêka** ; pleine,
-  elle déclenche une frappe spectaculaire tirée du métier du personnage. Le gardien peut toujours l'arrêter.
-- **Sur ordinateur (clavier, souris, manette) comme sur téléphone**, en portrait ou en paysage.
-- **Changer de joueur en cours de match** quand mon équipe n'est pas complète en humains : je prends
-  le contrôle du coéquipier le mieux placé (jamais celui d'un autre humain), à la demande ou
-  automatiquement quand je fais une passe.
+*For strategists.* I create my club (name, colours, crest), recruit my 5 starting players and
+substitutes from the 16 scientists, choose my formation and strategy. During the match, which I watch
+unfold live, I react: I change strategy, trigger power-ups at the right moment and bring on a fresh substitute
+when a player gets tired.
 
-### Dans les deux modes
+- **Online against another manager**: each chooses their players in a *draft* (taking turns, each scientist
+  can belong to only one team), then the match is played live.
+- **Against a virtual manager** if no one is available, with three levels: *Intern*, *Researcher*, *Nobel Prize*.
+- **A full post-match report**: score, statistics, player ratings, player of the match,
+  coaching tips and highlights.
+- **Watch my match in 3D like on TV**: I switch from the tactical view to the 3D stadium and
+  choose my camera — automatic director, side, stand, behind the goal, on the ball,
+  on a particular player, or a free camera I control myself.
 
-- **4 power-ups par scientifique**, tous liés à son domaine (celui du prototype + 3 nouveaux) :
-  avant chaque match, je choisis **les 2** que chacun emporte. De quoi varier les plans de jeu.
-- **Mes scientifiques, mon style** : dans le *Vestiaire*, je personnalise leur apparence comme dans
-  un jeu de rôle — morphologie, coiffure (dont quatre mulets : moderne, rasé sur les côtés,
-  permanenté années 80, classique), barbe, lunettes, couvre-chef, tenue (footballeur, scientifique,
-  rockstar, médiéval, Renaissance, futuriste, décalé, marrant) et accessoires. **Tout le monde voit
-  mon style en ligne**, et la couleur de l'équipe reste toujours lisible.
-- **Un rendu de jeu « premium »** : style cartoon néon soigné, lumières et effets, animations
-  fluides (course, frappe, tacle glissé, plongeon, célébrations), qualité qui s'adapte à l'ordinateur.
-- **Mes scientifiques, mes réglages** : je répartis librement les points de caractéristiques de
-  chacun (même budget pour tous) ; leur biographie, leur **archétype** (Buteur, Meneur de jeu,
-  Muraille…) et leur **poste idéal** s'adaptent automatiquement. Chaque caractéristique a un effet
-  réel sur le jeu (vitesse, tirs, passes, tacles, gestes techniques, arrêts…).
-- **Jouer tout de suite, même seul** : les joueurs virtuels comblent toujours les places vides.
-- **Salons privés avec un code à partager** pour jouer entre amis, ou **partie rapide** pour être
-  placé automatiquement.
-- **Français et anglais**, le français par défaut.
+<a id="mode-2--larène-action-5-contre-5-à-la-troisième-personne"></a>
 
-## 4. Pour qui ?
+### Mode 2 — The Arena (5v5 third-person action)
 
-| Profil | Ce qu'il cherche | Ce que Lab League lui offre |
+*For players.* I play as **one** scientist and control them myself, with an over-the-shoulder camera,
+in a futuristic arena enclosed by glass walls (the ball bounces off them, so play never stops).
+I run, sprint, pass, shoot, tackle — and activate my character's power-up at the decisive moment.
+
+- **Up to 10 humans** in a single match; **empty slots are filled by virtual players**
+  who make way as soon as a human joins.
+- Attributes really matter: Médéric is a rocket, Franck shoots like a cannon but runs slowly,
+  Djilani is a wall and Patrice sees the whole pitch.
+- Short matches (2 × 3 minutes by default) for playing one match after another with friends.
+- **Natural keyboard controls**: I move with the arrow keys (right hand) and all the actions are under my left hand
+  (pass, shoot, lob, cut, switch player, power-ups, sprint with the thumb). AZERTY or QWERTY: I choose in settings
+  and can remap every key. A mouse and **USB controller** are also options.
+- **Skill moves** (roulette, body feint, cut, nutmeg, one-two off the wall, wall push-off) whose success depends on
+  dribbling; **in defence**, a tackle (without stun) and safer but less effective pressing; fouls lead to
+  **free kicks and penalties**, without cards (in both modes).
+- **Shoot at the right time**: the shot gauge has a green zone; releasing within it produces a perfect shot.
+  Ball in the air: header, volley or bicycle kick.
+- **One signature shot per scientist**: chaining skill moves, passes and ball recoveries fills the **Eureka** gauge;
+  when full, it triggers a spectacular shot based on the character's profession. The goalkeeper can always save it.
+- **On a computer (keyboard, mouse, gamepad) or a phone**, in portrait or landscape.
+- **Switch players during the match** when my team isn't full of humans: I take control of the best-positioned
+  team-mate (never another human's player), on demand or automatically when I pass.
+
+<a id="dans-les-deux-modes"></a>
+
+### In both modes
+
+- **4 power-ups per scientist**, all linked to their field (the prototype one + 3 new ones):
+  before each match I choose **the 2** each scientist takes along. That makes for varied game plans.
+- **My scientists, my style**: in the *Locker room*, I customize their appearance as in a role-playing game —
+  build, hairstyle (including four mullets: modern, shaved sides, 80s perm, classic), beard, glasses, headwear,
+  outfit (footballer, scientist, rock star, medieval, Renaissance, futuristic, quirky, funny) and accessories.
+  **Everyone sees my style online**, and team colours always remain clear.
+- **Premium game rendering**: polished neon cartoon style, lighting and effects, smooth animations
+  (running, shooting, slide tackles, dives, celebrations), quality that adapts to the computer.
+- **My scientists, my settings**: I freely allocate each one's attribute points (the same budget for everyone);
+  their biography, **archetype** (Goalscorer, Playmaker, Wall...) and **ideal position** adapt automatically.
+  Every attribute has a real effect on play (speed, shots, passes, tackles, skill moves, saves...).
+- **Play straight away, even alone**: virtual players always fill empty slots.
+- **Private rooms with a shareable code** to play with friends, or **quick match** to be placed automatically.
+- **French and English**, with French as the default.
+
+<a id="4-pour-qui-"></a>
+
+## 4. Who is it for?
+
+| Profile | What they're looking for | What Lab League offers them |
 | --- | --- | --- |
-| Le collègue scientifique | Se reconnaître, rire des clins d'œil à son métier | Des personnages et commentaires issus de son domaine |
-| Le fan de jeux de gestion | Réfléchir, optimiser, battre un rival | Mode Manager, draft, stratégies, synergies |
-| Le joueur « manette en main » | De l'action rapide entre amis | Mode Arène 5v5 en ligne à la 3ᵉ personne |
-| Le joueur occasionnel | Jouer 5 minutes sans contrainte | Parties rapides, bots, aucune installation |
+| The scientific colleague | Recognize themselves, laugh at nods to their profession | Characters and commentary drawn from their field |
+| The management-game fan | Think, optimize, beat a rival | Manager mode, draft, strategies, synergies |
+| The gamepad player | Fast action with friends | Third-person 5v5 online Arena mode |
+| The casual player | Play for 5 minutes without commitments | Quick matches, bots, no installation |
 
-## 5. Compte joueur : simple et respectueux
+<a id="5-compte-joueur--simple-et-respectueux"></a>
 
-- On crée un compte avec **un pseudo et un mot de passe. Rien d'autre** : ni adresse e-mail, ni nom
-  réel, ni date de naissance. Aucune donnée personnelle.
-- On peut **jouer en invité** contre les bots sans compte ; le compte sert à jouer en ligne et à
-  garder sa progression.
-- Le joueur peut **supprimer son compte** à tout moment.
+## 5. Player account: simple and respectful
 
-## 6. Progression et rejouabilité
+- Create an account with **a nickname and a password. Nothing else**: no email address,
+  real name or date of birth. No personal data.
+- You can **play as a guest** against bots without an account; an account lets you play online and keep your progress.
+- Players can **delete their account** at any time.
 
-- **Grade académique** qui monte avec l'expérience : Stagiaire → Doctorant → Post-doc →
-  Maître de conférences → Professeur → Directeur de recherche → Prix Nobel.
-- **Maîtrise de chaque scientifique** : plus je le joue, plus je débloque de talents, de crampons et de célébrations. Chaque
-  choix a un avantage **et** un inconvénient : la progression apporte des styles, jamais de la puissance.
-- **Missions du jour** et **ateliers** d'entraînement avec médailles, en solo comme en ligne.
-- **Classement** des managers (points gagnés ou perdus contre d'autres humains) et des joueurs de
-  l'Arène (victoires, buts, passes décisives).
-- **Publications** (succès à débloquer) : « Premier article publié » (premier but), « Revue par les
-  pairs » (10 victoires), « Facteur d'impact » (triplé)…
-- **Championnat du Labo** : une saison solo de 5 journées contre des clubs virtuels de plus en plus forts,
-  avec classement et titre à conquérir.
-- **Récompenses de club** : écussons et couleurs supplémentaires débloqués en montant en grade.
-- **Synergies de labo** : associer des scientifiques de domaines proches (deux informaticiens,
-  deux « bancaires », la famille chimie…) donne de petits bonus d'équipe — une raison de plus
-  d'expérimenter des compositions.
+<a id="6-progression-et-rejouabilité"></a>
 
-## 7. Ce qui ne change pas (engagement PO)
+## 6. Progression and replayability
 
-1. Les 16 personnages, leurs noms, postes, slogans, biographies et domaines.
-2. Leurs caractéristiques d'origine servent de **profil de départ** : depuis la vague 6, **c'est le
-   joueur qui répartit les points** de chaque scientifique (même budget pour tous, aucun n'est
-   « meilleur » qu'un autre) ; seuls leurs power-ups les distinguent. La biographie s'adapte à la
-   répartition choisie (celle d'origine est conservée pour le profil d'origine).
-3. Le principe : **des footballeurs scientifiques qui utilisent des power-ups liés à leur domaine
-   d'étude**.
-4. L'humour et l'univers « labo néon ».
+- **Academic grade** that rises with experience: Intern → PhD Student → Postdoc →
+  Lecturer → Professor → Research Director → Nobel Prize.
+- **Mastery of each scientist**: the more I play them, the more perks, boots and celebrations I unlock.
+  Each choice has an advantage **and** a disadvantage: progression brings styles, never power.
+- **Daily missions** and training **drills** with medals, in solo play and online alike.
+- **Leaderboard** for managers (points gained or lost against other humans) and Arena players (wins, goals, assists).
+- **Publications** (unlockable achievements): “First published paper” (first goal), “Peer review” (10 wins),
+  “Impact factor” (hat-trick)...
+- **Lab Championship**: a solo season of 5 rounds against increasingly strong virtual clubs,
+  with a league table and a title to win.
+- **Club rewards**: additional crests and colours unlocked by rising through the grades.
+- **Lab synergies**: combining scientists from closely related fields (two IT specialists, two banking specialists,
+  the chemistry family...) gives small team bonuses — another reason to experiment with line-ups.
 
-## 8. Critères de réussite
+<a id="7-ce-qui-ne-change-pas-engagement-po"></a>
 
-- Un nouveau venu lance une partie (contre des bots) **en moins d'une minute** après l'arrivée sur
-  le site, sans compte.
-- Deux amis sur deux ordinateurs différents jouent ensemble **via un simple code de salon**.
-- Un match de l'Arène reste **fluide** sur un ordinateur portable ordinaire.
-- Chaque scientifique se **ressent différemment** manette en main.
-- Le jeu fonctionne **dans le navigateur**, sans installation, et s'héberge sur une offre de type
-  Hostinger Cloud.
+## 7. What stays the same (PO commitment)
 
-## 9. Hors périmètre pour cette version
+1. The 16 characters, their names, positions, slogans, biographies and fields.
+2. Their original attributes serve as the **starting profile**: since Wave 6, **the player allocates each scientist's
+   points** (the same budget for everyone; no scientist is “better” than another); only their power-ups set them apart.
+   The biography adapts to the chosen allocation (the original is retained for the original profile).
+3. The principle: **scientist footballers using power-ups linked to their field of study**.
+4. The humour and neon lab universe.
 
-- Application mobile native (le jeu reste jouable dans un navigateur récent).
-- Achats, monnaie, publicité.
-- Tournois programmés, ligues saisonnières, chat vocal (pistes pour la suite).
+<a id="8-critères-de-réussite"></a>
 
-## 10. Pistes pour la suite
+## 8. Success criteria
 
-- Tournois et championnats saisonniers entre clubs.
-- Nouveaux scientifiques et nouveaux domaines (astrophysique, neurosciences…).
-- Mode spectateur avec commentaires en direct.
-- À terme, une **plateforme commune** hébergeant plusieurs jeux, dont SliceX Tennis et Lab League, avec un seul compte
-  (orientation donnée par Guillaume le 29/12/2026 ; pas encore lancée).
+- A newcomer starts a match against bots **in under a minute** after arriving on the site, without an account.
+- Two friends on two different computers play together **through a simple room code**.
+- An Arena match stays **smooth** on an ordinary laptop.
+- Each scientist **feels different** with a gamepad in hand.
+- The game works **in the browser**, without installation, and can be hosted on a service such as Hostinger Cloud.
+
+<a id="9-hors-périmètre-pour-cette-version"></a>
+
+## 9. Out of scope for this version
+
+- Native mobile application (the game remains playable in a recent browser).
+- Purchases, currency, advertising.
+- Scheduled tournaments, seasonal leagues, voice chat (possible future additions).
+
+<a id="10-pistes-pour-la-suite"></a>
+
+## 10. Future directions
+
+- Seasonal tournaments and championships between clubs.
+- New scientists and new fields (astrophysics, neuroscience...).
+- Spectator mode with live commentary.
+- In the longer term, a **shared platform** hosting several games, including SliceX Tennis and Lab League, with a single
+  account (direction set by Guillaume on 29/12/2026; not yet launched).

@@ -1,46 +1,54 @@
-# Scientific Football Manager 5v5 - Guide de Developpement
+# Scientific Football Manager 5v5 - Development Guide
 
-## Prerequis
+<a id="prerequis"></a>
 
-### Outils necessaires
+## Prerequisites
 
-| Outil | Version | Installation |
+<a id="outils-necessaires"></a>
+
+### Required tools
+
+| Tool | Version | Installation |
 |-------|---------|-------------|
 | Rust | 1.75+ | `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \| sh` |
-| Cargo | (inclus avec Rust) | - |
-| Python 3 | 3.8+ | Pour les tests uniquement |
+| Cargo | (included with Rust) | - |
+| Python 3 | 3.8+ | For tests only |
 | Git | 2.x | - |
 
-### Verification de l'installation
+<a id="verification-de-linstallation"></a>
+
+### Verify the installation
 
 ```bash
-rustc --version    # Doit afficher >= 1.75.0
+rustc --version    # Should display >= 1.75.0
 cargo --version
-python3 --version  # >= 3.8 (pour les tests)
+python3 --version  # >= 3.8 (for tests)
 ```
 
 ---
 
-## Structure du Projet
+<a id="structure-du-projet"></a>
+
+## Project structure
 
 ```
 Scientific_Football_Manager_5v5/
-|-- desktop_app/              # Application desktop (Rust + Bevy 0.15)
+|-- desktop_app/              # Desktop application (Rust + Bevy 0.15)
 |   |-- Cargo.toml
 |   |-- src/
-|   |   |-- main.rs           # Point d'entree
-|   |   |-- game_state.rs     # Etat global du jeu, ecrans, ressources
+|   |   |-- main.rs           # Entry point
+|   |   |-- game_state.rs     # Global game state, screens, resources
 |   |   |-- models/
-|   |   |   |-- mod.rs         # Re-exports des modeles
-|   |   |   |-- player.rs     # Joueurs, stats, capacites speciales
-|   |   |   |-- team.rs       # Equipes, formations, chimie
-|   |   |   |-- match_engine.rs  # Moteur de simulation de match
-|   |   |   |-- power_up.rs   # Power-ups scientifiques
-|   |   |   |-- scientific_domain.rs  # Domaines scientifiques
+|   |   |   |-- mod.rs         # Model re-exports
+|   |   |   |-- player.rs     # Players, stats, special abilities
+|   |   |   |-- team.rs       # Teams, formations, chemistry
+|   |   |   |-- match_engine.rs  # Match simulation engine
+|   |   |   |-- power_up.rs   # Scientific power-ups
+|   |   |   |-- scientific_domain.rs  # Scientific fields
 |   |   |-- ui/
-|   |       |-- mod.rs         # Plugins UI
-|   |       |-- styles.rs     # Constantes de style (couleurs, etc.)
-|   |       |-- components.rs # Composants UI partages
+|   |       |-- mod.rs         # UI plugins
+|   |       |-- styles.rs     # Style constants (colours, etc.)
+|   |       |-- components.rs # Shared UI components
 |   |       |-- menu_principal.rs
 |   |       |-- gestion_equipe.rs
 |   |       |-- preparation_match.rs
@@ -49,21 +57,21 @@ Scientific_Football_Manager_5v5/
 |   |       |-- classement.rs
 |   |       |-- fiches_joueurs.rs
 |
-|-- mobile_app/               # Applications mobiles
-|   |-- shared/               # Code Rust partage (sans Bevy)
+|-- mobile_app/               # Mobile applications
+|   |-- shared/               # Shared Rust code (without Bevy)
 |   |   |-- Cargo.toml
 |   |   |-- src/
-|   |       |-- lib.rs        # Bibliotheque + FFI
-|   |       |-- models/       # Memes modeles que desktop
-|   |-- android/              # Application Android
+|   |       |-- lib.rs        # Library + FFI
+|   |       |-- models/       # Same models as desktop
+|   |-- android/              # Android application
 |   |   |-- Cargo.toml
 |   |   |-- app/
-|   |-- ios/                  # Application iOS
+|   |-- ios/                  # iOS application
 |       |-- ScientificFootball/
 |           |-- ContentView.swift
 |
-|-- tests/                    # Tests Python
-|   |-- run_all_tests.py      # Runner principal
+|-- tests/                    # Python tests
+|   |-- run_all_tests.py      # Main runner
 |   |-- test_player_stats.py
 |   |-- test_team_management.py
 |   |-- test_match_engine.py
@@ -75,69 +83,83 @@ Scientific_Football_Manager_5v5/
 
 ---
 
-## Lancer l'Application en Mode Dev
+<a id="lancer-lapplication-en-mode-dev"></a>
 
-### Desktop (Recommande pour le developpement)
+## Run the application in development mode
+
+<a id="desktop-recommande-pour-le-developpement"></a>
+
+### Desktop (recommended for development)
 
 ```bash
 cd desktop_app
 
-# Mode dev avec compilation rapide (dynamic linking)
+# Development mode with fast compilation (dynamic linking)
 cargo run --features dev
 
-# Mode release (optimise, pour tester les performances)
+# Release mode (optimized, for performance testing)
 cargo run --release
 
-# Build uniquement (sans executer)
+# Build only (without running)
 cargo build --features dev
 ```
 
-> **Note** : Le feature `dev` active `bevy/dynamic_linking` qui accelere
-> considerablement la recompilation incrementale (de ~30s a ~2s).
-> Ne JAMAIS utiliser `--features dev` pour un build de production.
+> **Note**: The `dev` feature enables `bevy/dynamic_linking`, which significantly speeds up
+> incremental recompilation (from ~30s to ~2s).
+> NEVER use `--features dev` for a production build.
 
-### Build de Production
+<a id="build-de-production"></a>
+
+### Production build
 
 ```bash
 cd desktop_app
 
-# Build de production optimise
+# Optimized production build
 cargo build --release
 
-# L'executable se trouve dans :
+# The executable is located in:
 # target/release/scientific_football_manager
 ```
 
 ---
 
-## Lancer les Tests
+<a id="lancer-les-tests"></a>
 
-### Tests Python (logique metier)
+## Run the tests
+
+<a id="tests-python-logique-metier"></a>
+
+### Python tests (business logic)
 
 ```bash
-# Depuis la racine du projet
+# From the project root
 python3 tests/run_all_tests.py
 
-# Ou un test specifique
+# Or a specific test
 python3 tests/test_player_stats.py
 python3 tests/test_match_engine.py
 python3 tests/test_game_balance.py
 ```
 
-### Tests Rust integres
+<a id="tests-rust-integres"></a>
+
+### Built-in Rust tests
 
 ```bash
 cd desktop_app
 cargo test
 
-# Tests avec output visible
+# Tests with visible output
 cargo test -- --nocapture
 
-# Test specifique
+# Specific test
 cargo test test_creation_tous_joueurs -- --nocapture
 ```
 
-### Tests de la bibliotheque mobile partagee
+<a id="tests-de-la-bibliotheque-mobile-partagee"></a>
+
+### Shared mobile library tests
 
 ```bash
 cd mobile_app/shared
@@ -146,49 +168,59 @@ cargo test
 
 ---
 
-## Suites de Tests Disponibles
+<a id="suites-de-tests-disponibles"></a>
 
-| Suite | Fichier | Description |
+## Available test suites
+
+| Suite | File | Description |
 |-------|---------|-------------|
-| Stats Joueurs | `test_player_stats.py` | Statistiques, bonus de domaine, stamina, notes |
-| Gestion Equipe | `test_team_management.py` | Formations, chimie, selection auto, gardien |
-| Moteur Match | `test_match_engine.py` | Simulation, periodes, scores, pause/reprise |
-| Power-Ups | `test_power_ups.py` | Durees, raretes, modificateurs, inventaire |
-| Domaines | `test_scientific_domains.py` | Bonus, compatibilites, couleurs, equilibrage |
-| Equilibrage | `test_game_balance.py` | Monte Carlo 1000 saisons, variete scores |
-| Parite Mobile | `test_mobile_parity.py` | Coherence desktop/mobile, FFI, Cargo.toml |
+| Player stats | `test_player_stats.py` | Statistics, field bonuses, stamina, ratings |
+| Team management | `test_team_management.py` | Formations, chemistry, automatic selection, goalkeeper |
+| Match engine | `test_match_engine.py` | Simulation, periods, scores, pause/resume |
+| Power-ups | `test_power_ups.py` | Durations, rarities, modifiers, inventory |
+| Fields | `test_scientific_domains.py` | Bonuses, compatibilities, colours, balancing |
+| Balance | `test_game_balance.py` | Monte Carlo 1000 seasons, score variety |
+| Mobile parity | `test_mobile_parity.py` | Desktop/mobile consistency, FFI, Cargo.toml |
 
 ---
 
-## Architecture Technique
+<a id="architecture-technique"></a>
 
-### Moteur de jeu : Bevy 0.15
+## Technical architecture
 
-L'application utilise l'ECS (Entity Component System) de Bevy :
+<a id="moteur-de-jeu--bevy-015"></a>
 
-- **Etats** : `EcranJeu` (enum) gere les ecrans via `States`
-- **Systemes** : Chaque ecran a ses systemes `OnEnter`, `OnExit`, `Update`
-- **Ressources** : `EtatJeu` (Resource) contient tout l'etat du jeu
-- **Composants** : Marqueurs d'ecran (`EcranMenuPrincipal`, etc.) pour le nettoyage
+### Game engine: Bevy 0.15
 
-### Flux de jeu
+The application uses Bevy's ECS (Entity Component System):
+
+- **States**: `EcranJeu` (enum) manages screens via `States`
+- **Systems**: Each screen has its `OnEnter`, `OnExit`, `Update` systems
+- **Resources**: `EtatJeu` (Resource) contains the entire game state
+- **Components**: Screen markers (`EcranMenuPrincipal`, etc.) for cleanup
+
+<a id="flux-de-jeu"></a>
+
+### Game flow
 
 ```
 MenuPrincipal
-    |-- Init Demo --> Cree 2 equipes avec 15 joueurs
-    |-- Jouer --> SelectionEquipe --> MatchEnCours --> ResultatMatch
-    |-- Gestion Equipes --> Selection titulaires, entrainement
-    |-- Classement --> Tableau des points
-    |-- Fiches Joueurs --> Details par joueur
+    |-- Initialize demo --> Create 2 teams with 15 players
+    |-- Play --> SelectionEquipe --> MatchEnCours --> ResultatMatch
+    |-- Team management --> Select starting players, training
+    |-- Leaderboard --> Points table
+    |-- Player profiles --> Details by player
 ```
 
-### Modele de donnees
+<a id="modele-de-donnees"></a>
 
-- **15 joueurs** reels avec stats personnalisees
-- **13 domaines scientifiques** avec bonus/malus uniques
+### Data model
+
+- **15 real players** with customized stats
+- **13 scientific fields** with unique bonuses and penalties
 - **4 formations** (1-2-1, 1-1-2, 2-1-1, 1-1-1-1)
-- **15 power-ups** de 5 raretes differentes
-- **Chimie d'equipe** basee sur les compatibilites de domaines
+- **15 power-ups** of 5 different rarities
+- **Team chemistry** based on field compatibility
 
 ---
 
@@ -197,7 +229,7 @@ MenuPrincipal
 ### Android
 
 ```bash
-# Prerequis
+# Prerequisites
 rustup target add aarch64-linux-android
 cargo install cargo-apk
 
@@ -209,38 +241,44 @@ cargo apk build --release
 ### iOS
 
 ```bash
-# Prerequis
+# Prerequisites
 rustup target add aarch64-apple-ios
 
-# Build la lib statique
+# Build the static library
 cd mobile_app/shared
 cargo build --target aarch64-apple-ios --release
 
-# Integrer le .a dans le projet Xcode
+# Integrate the .a file into the Xcode project
 ```
 
 ---
 
-## Corrections de Production Appliquees
+<a id="corrections-de-production-appliquees"></a>
 
-### Bugs Critiques Corriges
+## Production fixes applied
 
-1. **`dynamic_linking` en production** : Deplace dans un feature `dev` optionnel
-2. **Gardien jamais assigne** : L'auto-selection choisit maintenant le meilleur
-   joueur defensif comme gardien (score = defense * 0.6 + jeu_de_tete * 0.4)
-3. **`position_actuelle` non mise a jour** : Chaque joueur titulaire a maintenant
-   sa `position_actuelle` correctement definie lors de la selection auto
-4. **Query conflicts Bevy** : Les 4 queries mutables sur `BackgroundColor` dans
-   `gerer_controles_match` ont ete fusionnees en une seule query avec `Option<>`
-5. **Limite d'effectif** : Corrigee de 10 a 15 joueurs (coherent avec `team.rs`)
-6. **Commentaire Bevy** : Corrige "0.13" en "0.15" dans `main.rs`
-7. **Import inutile** : `use crate::ui::gestion_equipe::*` retire de `preparation_match.rs`
+<a id="bugs-critiques-corriges"></a>
+
+### Critical bugs fixed
+
+1. **`dynamic_linking` in production**: Moved to an optional `dev` feature
+2. **Goalkeeper never assigned**: Automatic selection now chooses the best defensive
+   player as goalkeeper (score = defense * 0.6 + jeu_de_tete * 0.4)
+3. **`position_actuelle` not updated**: Every starting player now has their
+   `position_actuelle` set correctly when automatic selection takes place
+4. **Bevy query conflicts**: The 4 mutable queries on `BackgroundColor` in
+   `gerer_controles_match` were merged into a single query with `Option<>`
+5. **Squad size limit**: Corrected from 10 to 15 players (consistent with `team.rs`)
+6. **Bevy comment**: Corrected "0.13" to "0.15" in `main.rs`
+7. **Unnecessary import**: `use crate::ui::gestion_equipe::*` removed from `preparation_match.rs`
 
 ---
 
-## Conventions de Code
+<a id="conventions-de-code"></a>
 
-- Noms en francais pour la logique metier (joueur, equipe, match, etc.)
-- Noms en anglais pour les aspects techniques (Plugin, Component, Resource)
-- Documentation des fonctions publiques
-- Tests unitaires dans les modules (`#[cfg(test)]`)
+## Code conventions
+
+- French names for business logic (joueur, equipe, match, etc.)
+- English names for technical aspects (Plugin, Component, Resource)
+- Documentation for public functions
+- Unit tests within modules (`#[cfg(test)]`)
