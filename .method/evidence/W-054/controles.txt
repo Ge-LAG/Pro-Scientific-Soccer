@@ -8,12 +8,22 @@ W-054 — contrôles du 29 décembre 2026
 2. Relève entre deux vrais serveurs (compte créé juste avant l'arrivée du second), six essais
    ancien code : 0 compte conservé sur 6 ; nouveau code : 6 sur 6, second serveur prêt en 1 s environ.
 
-3. Limites par adresse sur le site publié, 13 connexions refusées de suite dans une même connexion réseau
-   TRUST_PROXY=2 : blocage après 9 ou 10 essais, adresse falsifiée ou non.
-   TRUST_PROXY=3 : aucun blocage avec une adresse falsifiée (réglage à ne pas utiliser). Cet essai changeait aussi de connexion
-   à chaque requête ; il ne prouve donc pas à lui seul que 3 est mauvais, contrairement à la réussite de 2.
+3. Adresse des joueurs sur le site publié (une lettre par adresse différente, aucune adresse écrite)
+   requête normale : « a a a » ; requête avec une adresse falsifiée : « a b a b b » (a = fausse, b = vraie).
+   La dernière position est toujours la vraie : TRUST_PROXY=1, la valeur par défaut, est le bon réglage.
+   13 connexions refusées de suite : blocage après 10 essais, adresse falsifiée ou non.
+   Avec TRUST_PROXY=3, la fausse adresse serait prise pour la vraie.
 
 4. Réglage changé hors ligne puis changé à nouveau en ligne avec un réseau ralenti (navigateur réel)
    le dernier choix reste à l'écran et sur le compte ; boîte d'envoi vide.
 
 5. npm audit : 0 faille (3 avant : ws, vite, source-map-js) ; npm test : 213/213 ; npm run build : réussi.
+
+6. Mise à jour réelle du site (fusion de la PR n° 4) : republication automatique en 25 s environ ; le compte créé avant
+   existe toujours et sa session reste ouverte.
+
+7. Partie en ligne laissée ouverte 6 min 37 sur le site publié : aucune coupure (l'hébergeur met en veille après 5 min
+   sans requête ; la page ouverte le garde éveillé).
+
+8. Pseudo affiché au-dessus d'un joueur humain, largeur à l'écran selon la distance à la caméra (12 m / 9 m / 4 m / 1,5 m)
+   avant : PC 7 / 9 / 20 / 53 %, téléphone 18 / 24 / 52 / 139 % ; après : PC 7 / 9 / 9 % / masqué, téléphone 18 / 24 / 23 % / masqué.

@@ -391,7 +391,11 @@ export function createArenaView(container, options) {
     });
     // étiquettes de nom : masquées près de la caméra (caméras joueur / proche) et au-dessus de son propre joueur
     for (const av of avatars) {
-      const vis = av.group.position.distanceTo(camera.position) > 6.5 && !(interactive && av.slot === mySlot);
+      const dist = av.group.position.distanceTo(camera.position), vis = dist > 6.5 && !(interactive && av.slot === mySlot);
+      if (av.tag) { // pseudo : ne grossit plus en dessous de 9 m, disparaît contre la caméra
+        const g = av.group.position, d = Math.hypot(g.x - camera.position.x, g.y + av.tag.position.y - camera.position.y, g.z - camera.position.z), k = Math.min(1, d / 9);
+        av.tag.visible = d > 2; av.tag.scale.set(1.6 * k, 0.3 * k, 1);
+      }
       if (av.lblVis !== vis) { av.lblVis = vis; av.setLabelVisible?.(vis); }
     }
     stadium.update(dt, nowS, ballPos, camera.position);
