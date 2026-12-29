@@ -7920,11 +7920,11 @@
       ],
       "kind": "work",
       "status": "review",
-      "sha256": "5f0aef19e8ce285c661883f0bd134b038827d0971bb14046526bc3b003b09d6a",
-      "chars": 2058,
-      "size": 4581,
-      "mtime_ns": 1798551880545216380,
-      "revision": 1,
+      "sha256": "733d12167b444cf9af6587545d8dfe5e8985cc9f6ddd72c2a4646cccc686d87b",
+      "chars": 2208,
+      "size": 4746,
+      "mtime_ns": 1798552571089861441,
+      "revision": 2,
       "owner": "Claude (agent)",
       "reviewed": "",
       "review_by": "",
@@ -7975,7 +7975,7 @@
           "date": "2026-12-29",
           "waiver": "",
           "for": "A1",
-          "text": "Première publication (fusion de la PR n° 3)."
+          "text": "Refait après la PR n° 4 ; partie laissée ouverte 6 min 37 sans coupure."
         },
         {
           "result": "pass",
@@ -7985,7 +7985,7 @@
           "date": "2026-12-29",
           "waiver": "",
           "for": "A2",
-          "text": "Ancien code : 0 compte conservé sur 6. Nouveau code : 6 sur 6."
+          "text": "Ancien code : 0 compte conservé sur 6. Nouveau code : 6 sur 6. Vérifié aussi sur le site réel, mis à jour par la PR n° 4."
         },
         {
           "result": "pass",
@@ -8005,7 +8005,7 @@
           "date": "2026-12-29",
           "waiver": "",
           "for": "A4",
-          "text": "Bloqué au dixième essai environ avec TRUST_PROXY=2 ."
+          "text": "Bloqué après dix essais. Réglage par défaut TRUST_PROXY=1 : la première version de cette fiche recommandait 2 à tort."
         },
         {
           "result": "pass",
@@ -8018,7 +8018,7 @@
           "text": "Suite complète verte."
         }
       ],
-      "body_digest": "39a7b2e978662b0f1ac1929c425203c1f7ddff3e49d25890cc7abd111451b8fe",
+      "body_digest": "44077e4662ab631d7ada35c5463ce93adbfe8e9e6fccedc7b16d0c800e4604af",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",

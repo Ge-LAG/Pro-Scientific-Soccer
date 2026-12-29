@@ -42,7 +42,6 @@ Gérer → Avancé → Git*).
 | Fichier d'entrée | **`app.cjs`** | Le lanceur de Hostinger charge l'application avec `require()` ; ce fichier démarre `server/index.js` |
 | Dossier de sortie | vide | L'entrée est à la racine |
 | Variable `DATA_DIR` | un dossier **hors du site**, par ex. `/home/<compte>/lableague-data` | Chaque mise à jour remplace le dossier du site : des comptes rangés dedans seraient effacés |
-| Variable `TRUST_PROXY` | `2` | Hostinger annonce trois adresses, la dernière étant celle de son propre relais. Avec `1`, tous les joueurs auraient la même adresse et partageraient les mêmes limites (8 connexions) ; avec `2`, falsifier la sienne ne sert à rien |
 
 À savoir sur ces offres :
 
@@ -51,6 +50,8 @@ Gérer → Avancé → Git*).
 - **Mise à jour** : chaque fusion dans `main` republie le site. Les matchs en ligne en cours sont interrompus. La nouvelle
   version se signale (`lableague.json.next`), l'ancienne enregistre tout, s'arrête et rend la main (elle supprime
   `lableague.json.owner`), puis la nouvelle lit les comptes : environ une seconde, 5 au plus. Une seule instance à la fois.
+- **Adresse des joueurs** : Hostinger annonce trois adresses identiques (`a a a` dans le journal), celle du joueur. La
+  valeur par défaut `TRUST_PROXY=1` convient : c'est l'adresse écrite par le dernier relais, impossible à falsifier.
 - **Vérification** : `https://votre-domaine/api/health` répond `{"ok":true,…}`.
 
 ## Option B — VPS Hostinger (Ubuntu) avec PM2 et Nginx
