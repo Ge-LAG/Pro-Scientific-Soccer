@@ -142,8 +142,9 @@ if (run("td002")) {
   await step("TD-002 EN + TD-008 (aide en match) : pause, libellés anglais, appel de balle réaffecté sur B", async () => {
     await prefs({ lang: "en", settings: { controls: { layout: "qwerty", keys: { call: ["KeyB"] } } } });
     await startArena("en");
+    await key("F1"); // l'aide complète est masquée par défaut : seules les touches utiles à l'instant sont affichées
     await waitFor(`!!document.querySelector(".hud-help")`, 8000);
-    const row = await evaluate(`[...document.querySelectorAll(".hud-help > div")].find(d => d.textContent.includes(${JSON.stringify(LBL.en.callLabel)}))?.querySelector(".kbd")?.textContent`);
+    const row = await evaluate(`[...document.querySelectorAll(".hud-help .hl > div")].find(d => d.textContent.includes(${JSON.stringify(LBL.en.callLabel)}))?.querySelector("kbd")?.textContent`);
     if (row !== "B") throw new Error("aide en match : appel de balle = " + row);
     await shot("td008-en-aide-match");
     await key("Escape"); await waitFor(has(LBL.en.paused), 5000);
@@ -393,7 +394,7 @@ if (run("td004")) {
   };
   for (const q of ["low", "medium", "high"]) {
     await step(`TD-004 : qualité ${q} — caméra traversante d'origine, obstacles estompés (2 tailles, 2 caméras, 4 positions)`, async () => {
-      await size(1366, 768); await prefs({ lang: "fr", settings: { quality: q, adaptiveQuality: false, camera: "near" } });
+      await size(1366, 768); await prefs({ lang: "fr", settings: { quality: q, adaptiveQuality: false, camera: "near", controls: { camAssist: false } } }); // plan de D-001 mesuré sans l'orientation automatique vers le but (W-052, réglable)
       await startArena("fr");
       const out = [];
       for (const [w, h] of [[886, 620], [1366, 768]]) {

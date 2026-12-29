@@ -20,7 +20,7 @@ export default function ManagerRoomPage({ navigate }) {
   useEffect(() => {
     if (room?.mode === "manager" && room.phase === "lobby" && room.you.seat !== "spec" && sentClub.current !== room.code) { sentClub.current = room.code; game.send({ t: "m.club", club }); }
   }, [room, club]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { window.scrollTo(0, 0); }, [room?.phase]); // chaque étape (draft, composition, match) commence en haut de page
+  useEffect(() => { if (room?.phase === "draft" || room?.phase === "setup") window.scrollTo(0, 0); }, [room?.phase]); // draft et composition commencent en haut de page ; le match cadre lui-même le score (TD-006)
   useEffect(() => { if (!game.joined && !room && !game.pending) navigate("/manager"); }, [game.joined, room, game.pending]); // eslint-disable-line react-hooks/exhaustive-deps
   // championnat solo : on enregistre le résultat une seule fois pour la journée jouée
   const recorded = useRef(null);
