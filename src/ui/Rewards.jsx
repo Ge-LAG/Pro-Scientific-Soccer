@@ -40,7 +40,8 @@ export function Rewards({ r, solo }) {
         {c.missions?.length > 0 && <div><small className="kicker">{t("missions.title")}{c.missionXp ? ` · +${c.missionXp} XP` : ""}</small>{c.missions.map(x => <MissionRow key={x.id} m={x} />)}</div>}
       </div>
       {r.guest && <p className="tiny muted center">{t("rewards.guest")}</p>}
-      {solo && !r.guest && <p className="tiny muted center">{t("rewards.solo")}</p>}
+      {r.queued && <p className="tiny center" style={{ color: "var(--gold)" }}>📴 {t("rewards.queued")}</p>}
+      {solo && !r.guest && !r.queued && <p className="tiny muted center">{t("rewards.solo")}</p>}
     </div>
   );
 }

@@ -685,10 +685,10 @@
       ],
       "kind": "project",
       "status": "active",
-      "sha256": "1525ccbd150c3994435ea50ff648d0881a2fd139f823b60477286691679ecbd2",
-      "chars": 7224,
-      "size": 9579,
-      "mtime_ns": 1798507565197125141,
+      "sha256": "c435d33d0fe0e4d3d3acb82b91a54cd909568d0a1b1a4294b41a818de6fb8594",
+      "chars": 7314,
+      "size": 9685,
+      "mtime_ns": 1798544818014353205,
       "revision": 8,
       "owner": "CTO",
       "reviewed": "",
@@ -706,7 +706,7 @@
       "evidence_digest": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "480d4897d3fbb5d7591ae526230b168f07e1710e45ec4dde69419335464ba514",
+      "body_digest": "e3db979f34fd61c434f4a2729349e7318647d36dd652347f6765662e61eebc6a",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
@@ -768,7 +768,8 @@
         "../work/W-049.html#W-049",
         "../work/W-050.html#W-050",
         "../work/W-051.html#W-051",
-        "../work/W-052.html#W-052"
+        "../work/W-052.html#W-052",
+        "../work/W-053.html#W-053"
       ],
       "anchors": [
         "roadmap"
@@ -6367,10 +6368,10 @@
       ],
       "kind": "work",
       "status": "ready",
-      "sha256": "3662d8dc12560e66b3e9b2983c23a64fc598ddbc1a37a335bf4ddcecf01b847a",
-      "chars": 1991,
-      "size": 3265,
-      "mtime_ns": 1798501594199729316,
+      "sha256": "5753d8681d53ff43e91674c2aa1bdd92cb31d8e5363d8e531a0273ee700516b5",
+      "chars": 2171,
+      "size": 3475,
+      "mtime_ns": 1798544818013941903,
       "revision": 1,
       "owner": "SWE-2 (agent)",
       "reviewed": "",
@@ -6409,11 +6410,12 @@
         }
       ],
       "evidence": [],
-      "body_digest": "bc0ec23641ae5f3bff1b50f1548ad7d35edb50ae972266fb3b322ab63eb9cd6e",
+      "body_digest": "b3020ff1ccb4a2850d9425f3096b5258474cfec3d083cd369abe4beb5f6d822d",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
+        "W-051.html#W-051",
         "../docs/roadmap.html#roadmap"
       ],
       "anchors": [
@@ -6515,12 +6517,12 @@
         "spectacle"
       ],
       "kind": "work",
-      "status": "ready",
-      "sha256": "25b1c394a926bdac9e5cc62316a5197877235ce9be8b18a1a0a70a4c532842fe",
-      "chars": 1772,
-      "size": 3106,
-      "mtime_ns": 1798501594199729316,
-      "revision": 1,
+      "status": "review",
+      "sha256": "0d3b8fd5c366dc91968c7f45c178ba702d006acfe2f1ff3ddca5ff332c4b70d0",
+      "chars": 2308,
+      "size": 4479,
+      "mtime_ns": 1798545232817178719,
+      "revision": 2,
       "owner": "SWE-2 (agent)",
       "reviewed": "",
       "review_by": "",
@@ -6557,12 +6559,57 @@
           "text": "Fonctionne aussi pour un spectateur ; textes FR/EN ; npm test et build verts."
         }
       ],
-      "evidence": [],
-      "body_digest": "16262b73f1e759d731de45c5c8aa3e3147f4a2a429e56a62b81e1c05c4f87d76",
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/W-040/temps-forts.jpg",
+          "check": "match solo, deux buts provoqués, écran de fin",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A1",
+          "text": "Bouton « Temps forts (2) » présent ; absent sans but et en atelier."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-040/temps-forts.jpg",
+          "check": "lecture, but suivant, arrêt, au clavier et au doigt",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A2",
+          "text": "Légende : buteur, geste (volée, retourné…), passeur ou « contre son camp », score. Retour au résumé à la fin ou à l'arrêt."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/highlights.test.js",
+          "check": "tests/highlights.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A3",
+          "text": "8 buts au plus. Fenêtre : 4 s avant, 1 s après ; plus courte si le jeu a repris moins de 4 s avant le but."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-040/controles.txt",
+          "check": "spectateur en ligne ; npm test (207/207) ; npm run build",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A4",
+          "text": "Un second navigateur, spectateur d'une salle en ligne, ouvre les temps forts sans erreur."
+        }
+      ],
+      "body_digest": "b25376035ef2fa5353b042e630860ef07f1e492c882b61cc586d6d8acb63723f",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
+        "../evidence/W-040/temps-forts.jpg",
+        "../evidence/W-040/temps-forts.jpg",
+        "../../tests/highlights.test.js",
+        "../evidence/W-040/controles.txt",
         "../docs/roadmap.html#roadmap"
       ],
       "anchors": [
@@ -6727,12 +6774,12 @@
         "solo"
       ],
       "kind": "work",
-      "status": "ready",
-      "sha256": "89df530c25896a56aecd26f09361f7e7a426b87bb8d45fd981885d6aa769b0b0",
-      "chars": 2301,
-      "size": 3708,
-      "mtime_ns": 1798501594199729316,
-      "revision": 1,
+      "status": "review",
+      "sha256": "7fe78bf24b2e1d4f088931176bc8dc2398a57fbaab8fed6bec9fb2096c71b6da",
+      "chars": 3147,
+      "size": 5693,
+      "mtime_ns": 1798545232817563346,
+      "revision": 2,
       "owner": "SWE-2 (agent)",
       "reviewed": "",
       "review_by": "",
@@ -6773,12 +6820,69 @@
           "text": "/api/ et WebSocket jamais en cache ; textes FR/EN ; npm test et build verts."
         }
       ],
-      "evidence": [],
-      "body_digest": "00782cd5322f7653dea1c759106332857168b4c1f1b4102faacc3bd2972d7372",
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/W-043/controles.txt",
+          "check": "version précédente construite, réseau coupé, rechargement",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A1",
+          "text": "Constat avant modification : page d'erreur du navigateur ( net::ERR_INTERNET_DISCONNECTED ). L'annonce « Fonctionne même hors ligne » du Manager était donc fausse."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-043/sans-reseau.jpg",
+          "check": "première visite, réseau coupé, rechargement",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A2",
+          "text": "Accueil avec le compte affiché, match d'Arène joué jusqu'au bout, Manager contre l'IA lancé."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-043/controles.txt",
+          "check": "ouverture d'une salle en ligne sans réseau",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A3",
+          "text": "Message « Tu es hors ligne… », retour à l'accueil, aucune exception. Pastille « Hors ligne » dans l'en-tête."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-043/sans-reseau.jpg",
+          "check": "construction d'une seconde version, puis rechargement",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A4",
+          "text": "Bandeau « nouvelle version » puis fichiers neufs, ancienne copie effacée. Manifeste et icônes : livrés avec W-052 ."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/offline.test.js",
+          "check": "tests/offline.test.js ; npm test (207/207) ; npm run build",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A5",
+          "text": "/api et /ws jamais gardés. En plus du lot : la progression obtenue sans réseau est mise en attente puis envoyée au compte."
+        }
+      ],
+      "body_digest": "3949bb106fb825292dc484c99a26ff17097a59be7d616bd0807b0824fe4538a2",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
+        "../evidence/W-043/controles.txt",
+        "../evidence/W-043/sans-reseau.jpg",
+        "../evidence/W-043/controles.txt",
+        "../evidence/W-043/sans-reseau.jpg",
+        "W-052.html#W-052",
+        "../../tests/offline.test.js",
         "../docs/roadmap.html#roadmap"
       ],
       "anchors": [
@@ -7534,10 +7638,10 @@
       ],
       "kind": "work",
       "status": "review",
-      "sha256": "3f748e91a6c8e6dadba7240a3d1ea6ec8d033776de082445d8c6f91cce77c260",
-      "chars": 2557,
-      "size": 5318,
-      "mtime_ns": 1798509464588040532,
+      "sha256": "47bdf30d3abe5d8cadfb4c9fc8bc078350ed8f9ec945e1a2c57ddb30e33b94f4",
+      "chars": 2586,
+      "size": 5347,
+      "mtime_ns": 1798544818010396145,
       "revision": 1,
       "owner": "Claude (agent)",
       "reviewed": "",
@@ -7645,7 +7749,7 @@
           "text": "Suite complète verte. Parcours navigateur du projet adaptés aux nouveaux écrans : 34 étapes réussies sur 34. Vitesse d'affichage équivalente à la version précédente, sans carte graphique."
         }
       ],
-      "body_digest": "775410534c9f8fbb3af1f5ea075f52e9affc76e231e66e4228c5c2a1a2f9a8f5",
+      "body_digest": "2382240a78d920ada5cdbe91255ad4329831ff95bf43b7c82a61efdf6ebfc942",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
@@ -7663,6 +7767,138 @@
       ],
       "anchors": [
         "W-052"
+      ]
+    },
+    {
+      "id": "W-053",
+      "path": "work/W-053.html",
+      "title": "Tenue du club portée en match et aperçu 3D",
+      "summary": "L'équipe de l'hôte porte son club en Arène privée ou solo ; la page Club montre la vraie tenue en 3D.",
+      "tags": [
+        "club",
+        "maillot",
+        "tenue",
+        "ecusson",
+        "couleurs",
+        "apercu",
+        "3d",
+        "arene",
+        "horloge"
+      ],
+      "kind": "work",
+      "status": "review",
+      "sha256": "11859bc244bcdd18b31f2863d71c252ebe81cb402502b8267ed9cd451503128f",
+      "chars": 2192,
+      "size": 4495,
+      "mtime_ns": 1798545232817826005,
+      "revision": 1,
+      "owner": "Claude (agent)",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [
+        "ui",
+        "arena-render",
+        "rooms",
+        "i18n"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "Aperçu 3D sur la page Club : face, dos, choix du scientifique, couleurs et écusson mis à jour aussitôt."
+        },
+        {
+          "id": "A2",
+          "text": "En Arène privée ou solo, l'équipe de l'hôte porte le nom, les deux couleurs et l'écusson de son club ; en partie rapide publique, couleurs neutres."
+        },
+        {
+          "id": "A3",
+          "text": "L'adversaire garde une couleur nettement différente, quelle que soit celle du club."
+        },
+        {
+          "id": "A4",
+          "text": "Le match garde sa vitesse réelle sur un appareil lent, sans bond après une coupure ni une pause."
+        },
+        {
+          "id": "A5",
+          "text": "Textes FR et EN ; npm test et build verts."
+        }
+      ],
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/W-053/tenue-du-club.jpg",
+          "check": "page Club en 1280×860 et 390×844",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A1",
+          "text": "Aucun débordement ni erreur de console."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-053/tenue-du-club.jpg",
+          "check": "tests/club-kit.test.js ; match lancé depuis l'accueil",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A2",
+          "text": "Nom et couleurs visibles au tableau d'affichage, sur la mini-carte et sur les maillots."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/club-kit.test.js",
+          "check": "tests/club-kit.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A3",
+          "text": "Toutes les couleurs proposées par le jeu, plus noir, blanc et un rose proche de l'adversaire."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/club-kit.test.js",
+          "check": "tests/club-kit.test.js ; mesure dans le navigateur",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A4",
+          "text": "Ancienne et nouvelle version comparées sur la même machine, à la même cadence d'affichage."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-040/controles.txt",
+          "check": "npm test (207/207) ; npm run build",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A5",
+          "text": "Suite complète verte."
+        }
+      ],
+      "body_digest": "bf42b183c293e775c4f0ecb193d4a403bdc0083301647bb6e5c43059449ca882",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "../evidence/W-053/tenue-du-club.jpg",
+        "../evidence/W-053/tenue-du-club.jpg",
+        "../../tests/club-kit.test.js",
+        "../../tests/club-kit.test.js",
+        "../evidence/W-040/controles.txt",
+        "../docs/roadmap.html#roadmap"
+      ],
+      "anchors": [
+        "W-053"
       ]
     }
   ]

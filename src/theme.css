@@ -70,3 +70,10 @@ label.row { flex-wrap: nowrap; } label.row input[type=checkbox] { flex: none; wi
 @media (max-height: 480px) and (orientation: landscape) { .hh { min-height: 300px; } .play { margin: 12px 0 8px; } .hh-copy h1 { font-size: 46px; } }
 .pd-art img { height: 330px; margin: -14px 0 0; filter: drop-shadow(0 16px 18px rgba(0, 0, 0, .5)); } .pd-art { background: radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--pc) 45%, transparent), transparent 68%); }
 .prep-line { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .05); padding: 10px 12px; margin: 10px 0; cursor: pointer; font: 600 16px/1.2 var(--f-ui); } .prep-line:hover { background: rgba(255, 255, 255, .1); }
+
+/* hors ligne et nouvelle version */
+.off-chip { color: var(--gold); white-space: nowrap; } @media (max-width: 620px) { .off-chip > span { display: none; } }
+.update-bar { position: fixed; z-index: 60; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 24px); padding: 10px 14px; border-radius: 14px; background: #101733; border: 1px solid var(--lime); box-shadow: 0 10px 30px rgba(0, 0, 0, .55); font-weight: 600; }
+
+/* aperçu 3D de la tenue du club */
+.kit { width: 100%; display: grid; gap: 10px; } .kit-stage { position: relative; height: clamp(300px, 46vh, 420px); display: grid; place-items: center; border-radius: 16px; background: radial-gradient(60% 50% at 50% 42%, rgba(90, 120, 220, .22), transparent 75%); } .kit-stage canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }

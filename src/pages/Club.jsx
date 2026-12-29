@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useI18n } from "../i18n/index.jsx";
 import { useSession } from "../store/session.jsx";
 import { Card, Kicker, Crest, useToast } from "../ui/components.jsx";
+import { KitPreview } from "../ui/KitPreview.jsx";
 import { CLUB_COLORS, CREST_ICONS, CREST_UNLOCKS, COLOR_UNLOCKS, FORMATIONS, STRATEGIES } from "../../shared/data/content.js";
 import { gradeOf, GRADES } from "../../shared/progression.js";
 
@@ -38,13 +39,12 @@ export default function Club() {
           <button className="btn lime block mt24" onClick={save}>💾 {t("club.save")}</button>
           {!user && <p className="tiny muted mt8">{t("club.localNote")}</p>}
         </Card>
-        <Card elevated className="center" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, borderColor: c.colors[0] + "88" }}>
+        <Card elevated className="center" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, borderColor: c.colors[0] + "88" }}>
           <Kicker>{t("club.preview")}</Kicker>
-          <Crest club={c} size={120} />
+          <Crest club={c} size={76} />
           <div className="h1" style={{ color: c.colors[0], fontSize: 30 }}>{c.name || "—"}</div>
           <div className="muted">{FORMATIONS[c.formation].label[lang]} · {STRATEGIES.find(s => s.id === c.strategy)?.nom[lang]}</div>
-          <div style={{ width: "80%", height: 90, borderRadius: 14, background: `linear-gradient(135deg, ${c.colors[0]}, ${c.colors[1]})`, boxShadow: `0 0 40px ${c.colors[0]}55`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--f-title)", fontSize: 28, fontWeight: 800, color: "#fff", textShadow: "0 2px 8px #000" }}>10</div>
-          <div className="tiny muted">{t("club.kit")}</div>
+          <KitPreview club={c} />
         </Card>
       </div>
     </div>

@@ -13,6 +13,7 @@ import { reducedFxOn } from "../../ui/reducedFx.js";
 import { suspendPadNav } from "../../ui/padNav.js";
 import { TouchControls, buzz } from "./TouchControls.jsx";
 import { EndScreen } from "./EndScreen.jsx";
+import { HighlightBar } from "./HighlightBar.jsx";
 import { ContextKeys, DrillBug, HelpList, LiveGauges, MiniMap, PlayerPanel, Popups, ScoreBug, SignatureBanner, Training } from "./Hud.jsx";
 import "./arena.css";
 
@@ -26,7 +27,7 @@ export function ArenaGame({ room, init, end, onLeave }) {
   const { t, lang } = useI18n(); const { conn, settings, setSettings } = useSession(); const game = useGame();
   const hostRef = useRef(null); const viewRef = useRef(null);
   const [hud, setHud] = useState(null); const [feed, setFeed] = useState([]); const [banner, setBanner] = useState(null); const [emote, setEmote] = useState(null);
-  const [pops, setPops] = useState([]); const [sig, setSig] = useState(null); const [drillScore, setDrillScore] = useState(0);
+  const [pops, setPops] = useState([]); const [sig, setSig] = useState(null); const [drillScore, setDrillScore] = useState(0); const [tape, setTape] = useState(null); // tape : temps fort affiché
   const [goals, setGoals] = useState({}); // entraînement guidé : objectifs atteints
   const done = k => setGoals(g => (g[k] ? g : { ...g, [k]: true }));
   const slots = room.slots; const mySlot = room.you.slot; const slotsRef = useRef(slots); slotsRef.current = slots;
@@ -59,6 +60,7 @@ export function ArenaGame({ room, init, end, onLeave }) {
   useEffect(() => {
     const v = createArenaView(hostRef.current, {
       slots: init.slots, teams: init.teams, mySlot, settings: { ...settings, specCam }, interactive: !spectator,
+      highlights: !room.opts.drill, onTape: setTape,
       onInput: m => conn?.send({ t: "a.in", ...m }),
       onSwitch: to => conn?.send({ t: "a.switch", to }),
       onMenu: open => conn?.send({ t: "a.pause", on: open }), // le serveur ne suspend qu'en solo contre les bots
@@ -123,7 +125,7 @@ export function ArenaGame({ room, init, end, onLeave }) {
   const again = () => { const kind = game.joined?.kind, o = room.opts; onLeave(); if (kind === "local") setTimeout(() => game.create("local", "arena", o.drill ? { drill: o.drill, charId: o.charId } : { botLevel: o.botLevel, halfSeconds: o.halfSeconds, training: o.training, autostart: o.autostart, charId: slots[mySlot]?.charId }), 50); };
 
   return (
-    <div className={"arena-root" + (isTouch ? " is-touch" : "") + (hud?.replay ? " in-replay" : "") + (sig?.mine || (hud?.sg && hud.sg.p === mySlot) ? " in-sig" : "")}>
+    <div className={"arena-root" + (isTouch ? " is-touch" : "") + (hud?.replay || tape ? " in-replay" : "") + (tape ? " in-tape" : "") + (sig?.mine || (hud?.sg && hud.sg.p === mySlot) ? " in-sig" : "")}>
       <div ref={hostRef} className="arena-view" />
       <div className="hud">
         {hud && <MiniMap hud={hud} slots={slots} teams={T} mySlot={mySlot} />}
@@ -152,7 +154,7 @@ export function ArenaGame({ room, init, end, onLeave }) {
         {live && mySlot != null && <LiveGauges viewRef={viewRef} mySlot={mySlot} prompt={isTouch ? t("touch.now") : one("shoot").split(" / ")[0]} />}
         <Popups list={pops} />
         <SignatureBanner sig={sig} lang={lang} />
-        {hud?.replay && <div className="replay-badge">▶ {t("arena.replay")} {!isTouch && <span className="tiny">{t("arena.replaySkip", { pass: one("pass"), menu: one("menu") })}</span>}</div>}
+        {hud?.replay && !tape && !ended && <div className="replay-badge">▶ {t("arena.replay")} {!isTouch && <span className="tiny">{t("arena.replaySkip", { pass: one("pass"), menu: one("menu") })}</span>}</div>}
         {hud?.phase === "setpiece" && hud.sp && !hud.replay && (
           <div className="setpiece-banner" style={{ borderColor: T[hud.sp.tm].color }}>
             <div className="h2" style={{ margin: 0, color: hud.sp.k === "penalty" ? "var(--coral)" : "var(--gold)" }}>{hud.sp.k === "penalty" ? "🎯 " + t("arena.penalty") : "🚩 " + t("arena.freekick")}</div>
@@ -168,9 +170,10 @@ export function ArenaGame({ room, init, end, onLeave }) {
         {hud?.board && <Scoreboard slots={slots} hud={hud} teams={T} keyBoard={one("board")} />}
         {isTouch && viewRef.current && hud && live && !spectator && <TouchControls touch={viewRef.current.touch} hud={hud} t={t} lang={lang} keeper={keeper} canSwitch={canSwitch} vibrate={vibrate} hint={calm} onMenu={() => viewRef.current?.setMenu(true)} />}
         {isTouch && spectator && !ended && <button type="button" className="tc-menu" aria-label={t("touch.menu")} onClick={() => viewRef.current?.setMenu(true)}>☰</button>}
-        {(menu || ended) && (
+        {tape && <HighlightBar tape={tape} teams={T} onNext={() => (tape.i + 1 < tape.n ? viewRef.current?.playHighlight(tape.i + 1) : viewRef.current?.stopHighlights())} onStop={() => viewRef.current?.stopHighlights()} />}
+        {(menu || ended) && !tape && (
           <div className="hud-menu">
-            {ended && end ? <EndScreen end={end} slots={slots} mySlot={mySlot} local={game.joined?.kind === "local"} training={room.opts.training} onLeave={onLeave} again={again} rematch={game.joined?.kind === "online" ? room.rematch : null} onRematch={() => game.send({ t: "a.rematch" })} onJoinRematch={code => game.send({ t: "room.join", code })} />
+            {ended && end ? <EndScreen end={end} clips={hud?.clips || 0} onHighlights={() => viewRef.current?.playHighlight(0)} slots={slots} mySlot={mySlot} local={game.joined?.kind === "local"} training={room.opts.training} onLeave={onLeave} again={again} rematch={game.joined?.kind === "online" ? room.rematch : null} onRematch={() => game.send({ t: "a.rematch" })} onJoinRematch={code => game.send({ t: "room.join", code })} />
               : ended ? <Card elevated><p>{t("common.loading")}</p></Card> : (
               <Card elevated className="pause">
                 <div className="h2">{room.canPause ? "⏸ " + t("arena.menu") : "☰ " + t("arena.menuLive")}</div>

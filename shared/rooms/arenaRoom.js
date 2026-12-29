@@ -10,9 +10,11 @@ import { DRILL_BY_ID, DRILL_SECONDS } from "../data/drills.js";
 import { Drill } from "../action/drills.js";
 import { ROLE_SCORE } from "../manager/ai.js";
 import { makeRng, randomSeed } from "../rng.js";
+import { sanitizeClub, kitOf, rivalColor } from "../club.js";
 
 // bits des boutons envoyés par le client
 export const BTN = { sprint: 1, shoot: 2, pass: 4, lob: 8, tackle: 16, pu: 32, aimFace: 64, call: 128, skill: 256, pu2: 512, press: 1024, ult: 2048 };
+const MAX_CATCH_UP = 5, EARLY_MS = 4; // pas rattrapés au plus par réveil ; tolérance d'un réveil un peu en avance
 const EDGE = BTN.pass | BTN.lob | BTN.tackle | BTN.pu | BTN.call | BTN.skill | BTN.pu2 | BTN.ult; // press est maintenu
 const STAT_KEYS = ["goals", "assists", "saves", "tackles", "shots", "steals", "perfect", "aerial", "skills", "signatures", "sigGoals", "aerialGoals"];
 const AERIAL = new Set(["header", "volley", "bicycle"]);
@@ -37,6 +39,8 @@ export class ArenaRoom extends BaseRoom {
     this.acc = Object.create(null);
     this.touchBy = new Array(10).fill(null); this.lastSeen = -1;
     this.teams = [{ name: "Labo Alpha", color: "#00F0FF" }, { name: "Labo Oméga", color: "#FF00E5" }];
+    this.kitTeam = null; // équipe qui porte le club de l'hôte
+    this.ownKit = false; // équipes déjà réglées (club de l'hôte, choix au salon ou revanche)
     this.sim = null; this.brain = null; this.evSent = 0; this.inputs = {}; this.startAt = null;
     this.paused = false;
   }
@@ -44,7 +48,14 @@ export class ArenaRoom extends BaseRoom {
   autoLocal(o) { return !!o.opts?.autostart && !this.lobby?.onResults; }
 
   // revanche : mêmes noms et couleurs d'équipes que le match terminé (réglés par l'hôte au salon)
-  rematchPrepare(room) { room.teams = this.teams.map(t => ({ ...t })); }
+  rematchPrepare(room) { room.teams = this.teams.map(t => ({ ...t })); room.ownKit = true; }
+
+  // partie privée ou solo : l'équipe de l'hôte porte son club (nom, couleurs, écusson) ; en public, couleurs neutres
+  wearClub(s, client) {
+    if (this.ownKit || this.opts.public || !client.club || client.id !== this.hostId) return;
+    this.ownKit = true; const club = sanitizeClub(client.club, { name: this.teams[s.team].name, colors: [this.teams[s.team].color, "#0a0a12"], crest: "" }), o = this.teams[1 - s.team];
+    this.teams[s.team] = kitOf(club); o.color = rivalColor(club.colors[0], o.color); this.kitTeam = s.team;
+  }
 
   isPublicJoinable() { return this.opts.public && this.phase !== "ended" && this.humanCount() < 10; }
   humanCount() { return this.slots.filter(s => s.memberId).length; }
@@ -68,7 +79,7 @@ export class ArenaRoom extends BaseRoom {
     // revanche : le votant retrouve sa place (même équipe) si elle est libre
     if (!s && this.rematchSeats?.has(id)) { const i = this.rematchSeats.get(id); if (Number.isInteger(i) && this.slots[i] && !this.slots[i].memberId) s = this.slots[i]; }
     if (!s) s = this.freeSlot();
-    if (s) this.occupy(s, client, id);
+    if (s) { this.occupy(s, client, id); if (this.phase === "lobby") this.wearClub(s, client); }
     this.broadcastState();
     if (this.phase === "playing" || this.phase === "ended") this.send(client.id, { t: "a.init", slots: this.slotInfo(), teams: this.teams, events: this.sim.events.slice(-20) });
     if (this.results) this.send(client.id, { t: "a.end", ...this.results });
@@ -224,6 +235,7 @@ export class ArenaRoom extends BaseRoom {
     const keepChar = cur?.charId, keepLoadout = cur?.loadout;
     if (cur) Object.assign(cur, { memberId: null, identity: null, pseudo: null, userId: null, charId: null, loadout: null, look: null, stats: null, build: null, level: 1 });
     this.occupy(target, m.client, BaseRoom.identity(m.client));
+    if (cur && clientId === this.hostId && this.kitTeam === cur.team && target.team !== cur.team) { this.teams.reverse(); this.kitTeam = target.team; } // le club suit l'hôte dans l'autre équipe
     if (keepChar && !this.slots.some(o => o !== target && o.charId === keepChar)) { target.charId = keepChar; this.applyProfile(target, m.client); if (keepLoadout) target.loadout = keepLoadout; }
     this.broadcastState();
   }
@@ -255,7 +267,17 @@ export class ArenaRoom extends BaseRoom {
     this.evSent = 0; this.snapCount = 0;
     this.broadcast({ t: "a.init", slots: this.slotInfo(), teams: this.teams, events: [] });
     this.broadcastState();
-    this.every(1000 / TICK_HZ, () => this.step());
+    this.clockAt = performance.now();
+    this.every(1000 / TICK_HZ, () => this.pump(performance.now()));
+  }
+
+  // Horloge du match : un appareil lent réveille la salle en retard. On joue alors les pas manqués (5 au plus d'un coup),
+  // sinon tout le match passerait au ralenti ; un retard plus long est abandonné pour éviter un bond en avant.
+  pump(now) {
+    if (this.phase !== "playing" || this.paused) { this.clockAt = now; return; }
+    const dt = 1000 / TICK_HZ, late = Math.floor((now - this.clockAt + EARLY_MS) / dt), n = Math.min(MAX_CATCH_UP, late);
+    this.clockAt = late > MAX_CATCH_UP ? now : this.clockAt + n * dt;
+    for (let i = 0; i < n && this.phase === "playing" && !this.paused; i++) this.step();
   }
 
   step() {

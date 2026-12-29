@@ -55,13 +55,13 @@ export function buildAccessory(ctx, type, info) {
     }
     case "stethoscope": {
       put(S("tube", () => {
-        const side = s => [onTorso(M, 1.2, s * 0.28, fo + 0.01).p, onTorso(M, 1.33, s * 0.4, fo + 0.01).p, V3(s * 0.1, 1.46, 0.03), V3(s * 0.08, 1.49, -0.07)];
-        const L = side(1), R = side(-1);
-        const pts = [...L, V3(0, 1.5, -0.1), ...R.reverse()];
+        // le tube suit le buste, puis fait le tour du cou au-dessus du col (sans traverser les épaules)
+        const side = s => [...[[1.2, 0.27], [1.27, 0.25], [1.33, 0.24], [1.385, 0.26], [1.42, 0.32]].map(([y, a]) => onTorso(M, y, s * a, fo + 0.014).p), ...[0.8, 1.35, 2, 2.6].map(a => V3(s * Math.sin(a) * 0.108, 1.468 + 0.01 * Math.cos(a), -0.012 + Math.cos(a) * 0.1))];
+        const pts = [...side(1), V3(0, 1.458, -0.112), ...side(-1).reverse()];
         return bake([[sweep(pts, 0.009, sg(6, d)), M.skinW]]);
       }), "#23232b");
       put(S("metal", () => {
-        const a = onTorso(M, 1.18, 0.28, fo + 0.012).p, b = onTorso(M, 1.18, -0.28, fo + 0.012).p;
+        const a = onTorso(M, 1.18, 0.27, fo + 0.014).p, b = onTorso(M, 1.18, -0.27, fo + 0.014).p;
         return bake([[new THREE.CylinderGeometry(0.03, 0.03, 0.014, sg(16, d)).rotateX(Math.PI / 2).translate(a.x, a.y - 0.02, a.z + 0.006), M.skinW], [ell(0.014, 0.014, 0.014, d, 8, 6).translate(b.x, b.y - 0.01, b.z + 0.004), M.skinW]]);
       }), METAL, 0.15);
       break;

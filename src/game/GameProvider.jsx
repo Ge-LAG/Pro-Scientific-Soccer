@@ -1,5 +1,5 @@
 // Partie en cours : salle rejointe, état diffusé par la salle, actions (créer, rejoindre, partie rapide, quitter).
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useSession, useConnMessages } from "../store/session.jsx";
 import { useI18n } from "../i18n/index.jsx";
 import { useToast } from "../ui/components.jsx";
@@ -12,7 +12,7 @@ const store = {
 };
 
 export function GameProvider({ children, navigate }) {
-  const { conn, openConnection, closeConnection } = useSession();
+  const { conn, openConnection, closeConnection, serverUp } = useSession();
   const { t } = useI18n(); const toast = useToast();
   const [room, setRoom] = useState(null);       // dernier room.state
   const [joined, setJoined] = useState(null);   // { code, mode, seat, kind }
@@ -39,7 +39,12 @@ export function GameProvider({ children, navigate }) {
   // reprise après rechargement de la page : on rejoint la dernière salle en ligne (le serveur retrouve notre place)
   useEffect(() => { const last = store.get(); if (last && Date.now() - last.at < 30 * 60 * 1000) start("online", { t: "room.join", code: last.code }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const start = useCallback((kind, msg) => { const c = openConnection(kind); setRoom(null); setCache({}); setPending(true); c.send(msg); }, [openConnection]);
+  const upRef = useRef(serverUp); upRef.current = serverUp;
+  const start = useCallback((kind, msg) => {
+    // sans réseau : on le dit tout de suite au lieu d'attendre une connexion impossible
+    if (kind === "online" && (navigator.onLine === false || upRef.current === false)) { toast(t("error.OFFLINE"), "var(--coral)"); if (location.hash.startsWith("#/join")) navigate("/"); return; }
+    const c = openConnection(kind); setRoom(null); setCache({}); setPending(true); c.send(msg);
+  }, [openConnection, t, toast, navigate]);
   const api = useMemo(() => ({
     room, joined, status, cache, pending,
     create: (kind, mode, opts) => start(kind, { t: "room.create", mode, opts }),

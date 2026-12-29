@@ -11,6 +11,7 @@ import { createSignatureVisuals } from "./signatureVisuals.js";
 import { getSignature, SIG_WINDUP } from "../../shared/data/signatures.js";
 import { modsOf } from "../../shared/data/builds.js";
 import { createCameraRig } from "./cameraRig.js";
+import { createHighlights } from "./highlights.js";
 import { createPipeline } from "./render/pipeline.js";
 import { createQualityManager, detectInitialQuality, normLevel } from "./render/quality.js";
 import { createPerfOverlay } from "./render/perfOverlay.js";
@@ -85,7 +86,7 @@ export function createArenaView(container, options) {
   const lookKey = s => JSON.stringify(s.look || null);
   function makeAvatar(s) {
     const p = getPlayer(s.charId); const team = teams[s.team];
-    const a = createAvatar(p, { teamColor: team.color, teamColor2: "#10131f", isKeeper: s.slot % 5 === 0, quality, appearance: s.look || undefined });
+    const a = createAvatar(p, { teamColor: team.color, teamColor2: team.color2 || "#10131f", crest: team.crest || "", isKeeper: s.slot % 5 === 0, quality, appearance: s.look || undefined });
     Object.assign(a, { slot: s.slot, charId: s.charId, team: s.team, lookKey: lookKey(s), tagKey: "" });
     refreshTag(a, s); scene.add(a.group);
     return a;
@@ -122,11 +123,21 @@ export function createArenaView(container, options) {
   const seen = new Set();
 
   let replay = null; // { start, end, beginAt (horloge locale), team }
+  // temps forts : buts gardés pendant le match, revus à la fin (tape = lecture en cours : { i, clip, beginAt, boom })
+  const highlights = options.highlights ? createHighlights() : null; let tape = null;
+  function playClip(i) {
+    const clip = highlights?.finish(buffer)[i]; if (!clip) return stopTape();
+    tape = { i, clip, beginAt: performance.now() / 1000 + 0.1, boom: false }; replay = null; sigRun = null; sigVis.clear(); lastSig = clip.sig ? { ...clip.sig, replayed: false } : null;
+    lastGoalTeam = clip.team; lastGoalSlot = clip.own ? -1 : clip.slot; rig.cutNext();
+    options.onTape?.({ i, n: highlights.clips.length, slot: clip.slot, assist: clip.assist, own: clip.own, team: clip.team, score: clip.score, how: clip.how, who: clip.who, helper: clip.helper });
+  }
+  function stopTape() { if (!tape) return; tape = null; lastGoalTeam = -1; sigVis.clear(); rig.cutNext(); options.onTape?.(null); }
   let passFollow = null; // changement automatique après une passe : { until }
   function pushSnapshot(snap, events) {
     buffer.push(snap); while (buffer.length > 2 && buffer[0].t < snap.t - 8) buffer.shift();
     latest = snap; lastRecvLocal = performance.now() / 1000; lastSnapT = snap.t;
     for (const ev of events || []) handleEvent(ev);
+    highlights?.push(buffer);
   }
 
   const posOf = slot => { const P = latest?.p?.[slot]; return P ? new THREE.Vector3(P[0], 0.2, P[1]) : null; };
@@ -144,6 +155,9 @@ export function createArenaView(container, options) {
         if (mySlot != null && slots[mySlot].team === ev.team) input.rumble?.(0.8, 0.6, 450);
         if (options.replays !== false) replay = { start: ev.t - REPLAY.before, end: ev.t + REPLAY.after, beginAt: performance.now() / 1000 + REPLAY.delay, team: ev.team, gx };
         rig.onGoal(ev.slot, ev.team);
+        // noms retenus au moment du but (un joueur en ligne peut changer de scientifique ou partir ensuite)
+        const nameAt = i => (i >= 0 && slots[i] ? { charId: slots[i].charId, pseudo: slots[i].human ? slots[i].pseudo : null } : null);
+        highlights?.goal({ t: ev.t, team: ev.team, slot: ev.slot, assist: ev.assist ?? -1, own: !!ev.own, score: ev.score, how: ev.how || null, gx, who: nameAt(ev.slot), helper: nameAt(ev.assist ?? -1), sig: ev.how === "signature" && lastSig ? { sig: lastSig.sig, f: lastSig.f, at: lastSig.at, perfect: lastSig.perfect } : null });
         break;
       }
       case "SHOT": effects.kickSpark(pos, ev.timing === "perfect" ? "#B8FF00" : "#ffffff"); sfx.kick(Math.min(1, (ev.power || 20) / 30));
@@ -186,12 +200,12 @@ export function createArenaView(container, options) {
   }
 
   // état interpolé au temps de rendu (ou au temps du ralenti)
-  function sample(rtOverride) {
-    if (!buffer.length) return null;
+  function sample(rtOverride, frames = buffer) {
+    if (!frames.length) return null;
     const now = performance.now() / 1000;
     const rt = rtOverride ?? (pausedRt ?? lastSnapT + (now - lastRecvLocal) - INTERP_DELAY);
-    let a = buffer[0], b = buffer[buffer.length - 1];
-    for (let i = buffer.length - 1; i > 0; i--) if (buffer[i - 1].t <= rt) { a = buffer[i - 1]; b = buffer[i]; break; }
+    let a = frames[0], b = frames[Math.min(1, frames.length - 1)]; if (frames === buffer) b = frames[frames.length - 1];
+    for (let i = frames.length - 1; i > 0; i--) if (frames[i - 1].t <= rt) { a = frames[i - 1]; b = frames[i]; break; }
     const k = b.t > a.t ? Math.max(0, Math.min(1.2, (rt - a.t) / (b.t - a.t))) : 1;
     return { a, b, k, rt };
   }
@@ -234,8 +248,13 @@ export function createArenaView(container, options) {
       replayRt = replay.start + (nowS - replay.beginAt) * REPLAY.speed;
       if (replayRt > replay.end || (latest && latest.ph !== "goal")) { replay = null; replayRt = null; }
     }
-    const S = sample(replayRt ?? undefined);
-    const inp = input.read(dt);
+    if (tape) { // temps forts : un but après l'autre, puis retour au résumé du match
+      replayRt = tape.clip.start + Math.max(0, nowS - tape.beginAt) * REPLAY.speed;
+      if (replayRt > tape.clip.end) { if (tape.i + 1 < highlights.clips.length) playClip(tape.i + 1); else stopTape(); replayRt = tape ? tape.clip.start : null; }
+    }
+    if (tape && !tape.boom && replayRt >= tape.clip.t) { tape.boom = true; const c = teams[tape.clip.team].color, p = new THREE.Vector3(tape.clip.gx, 1.1, 0); if (sigVis.phase === "flight") sigVis.end(p, true); effects.goalExplosion(p, c); stadium.netImpact?.(Math.sign(tape.clip.gx), p); if (!reducedFx) stadium.flash(c, { side: tape.clip.gx > 0 ? 1 : -1 }); sfx.goal(); }
+    const S = sample(replayRt ?? undefined, tape?.clip.frames);
+    const inp = input.read(dt); if (tape) inp.edges = new Set(); // les touches pilotent la lecture (interface), pas le jeu
     if (replayRt != null && (inp.edges.has("pass") || inp.edges.has("shootPress") || inp.edges.has("menu"))) { replay = null; replayRt = null; } // passer le ralenti
     if (inp.edges.has("cam")) rig.cycle();
     if (inp.edges.has("menu")) setMenuOpen(!menuOpen);
@@ -300,7 +319,7 @@ export function createArenaView(container, options) {
     }
 
     // ── Entrées → serveur (30 Hz) ──
-    if (mySlot != null && interactive) {
+    if (mySlot != null && interactive && !tape) {
       for (const e of inp.edges) pendingEdges.add(e);
       input.state.hasBall = hasBall;
       if (inp.swipe) { const w = inp.swipe; swipeDir = Math.atan2(w.y * dz + w.x * dx, w.y * dx - w.x * dz); } // direction à l'écran → terrain
@@ -343,7 +362,7 @@ export function createArenaView(container, options) {
 
     // indicateur de passe : le coéquipier le mieux aligné avec la visée quand on a le ballon
     passRing.visible = false;
-    if (S && hasBall) {
+    if (S && hasBall && !tape) {
       const me = avatars[mySlot].group.position; const aimYaw = input.state.locked || input.state.usingPad ? yaw : (Math.hypot(mx, mz) > 0.1 ? Math.atan2(mz, mx) : yaw);
       let best = null;
       for (const av of avatars) {
@@ -354,7 +373,7 @@ export function createArenaView(container, options) {
       }
       if (best) { passRing.visible = true; passRing.position.x = best.q.x; passRing.position.z = best.q.z; passRing.scale.setScalar(1 + Math.sin(nowMs / 150) * 0.08); }
     }
-    meRing.visible = mySlot != null && interactive && !!avatars[mySlot];
+    meRing.visible = mySlot != null && interactive && !tape && !!avatars[mySlot];
     if (meRing.visible) { const q = avatars[mySlot].group.position; meRing.position.set(q.x, 0.035, q.z); meRing.material.color.set(teams[slots[mySlot].team].color); meRing.scale.setScalar(1 + Math.sin(nowMs / 220) * 0.05); }
 
     // frappe signature de son joueur : caméra cinéma (désactivée en effets réduits)
@@ -366,7 +385,7 @@ export function createArenaView(container, options) {
     }
     rig.update(dt, {
       cine,
-      replay: replayRt != null && replay ? { gx: replay.gx, t: nowS - replay.beginAt } : null,
+      replay: tape ? { gx: tape.clip.gx, t: nowS - tape.beginAt - 2, side: tape.i % 2 ? -1 : 1 } : replayRt != null && replay ? { gx: replay.gx, t: nowS - replay.beginAt } : null,
       yaw, pitch: input.state.pitch, zoom: input.state.zoom, me: mySlot != null && interactive ? avatars[mySlot]?.group : null,
       ball: ballPos, ballVel, owner: latest ? latest.b[6] : -1, avatars, phase: latest?.ph,
     });
@@ -383,7 +402,7 @@ export function createArenaView(container, options) {
     const bs = Math.round((1 - 0.45 * THREE.MathUtils.smoothstep(tanDown, 1.0, 2.6)) * 20) / 20;
     if (bs !== bloomScale) { bloomScale = bs; pipeline.setGrade({ bloomScale: bs }); }
     // lignes de vitesse quand son joueur sprinte vite
-    if (mySlot != null && interactive && latest) { const P = latest.p[mySlot]; const sp = Math.hypot(P[2], P[3]); effects.setSpeedLines?.(P[6] & 1 && !reducedFx ? Math.min(1, Math.max(0, (sp - 6) / 3)) * 0.6 : 0, teams[slots[mySlot].team].color); }
+    if (tape) effects.setSpeedLines?.(0, "#ffffff"); else if (mySlot != null && interactive && latest) { const P = latest.p[mySlot]; const sp = Math.hypot(P[2], P[3]); effects.setSpeedLines?.(P[6] & 1 && !reducedFx ? Math.min(1, Math.max(0, (sp - 6) / 3)) * 0.6 : 0, teams[slots[mySlot].team].color); }
     effects.update(dt, camera);
     if (latest) { const ex = 0.3 + Math.min(0.5, Math.abs(latest.b[0]) / 40); sfx.crowd(ex); stadium.setCrowdExcitement?.(ex); }
     pipeline.render(dt);
@@ -452,11 +471,11 @@ export function createArenaView(container, options) {
     const o = L.b[6], poss = mySlot == null ? null : o === mySlot ? "me" : o < 0 ? "free" : slots[o].team === slots[mySlot].team ? "mate" : "opp";
     const goal = me ? Math.hypot((slots[mySlot].team === 0 ? FIELD.HX : -FIELD.HX) - me[0], me[1]) : 99;
     return {
-      poss, ballHigh: L.b[1] > 0.7, device: input.state.device, sg: L.sg || null, setpieceMine: !!L.sp && L.sp.p === mySlot, sigDist: goal,
+      poss, clips: L.ph === "ended" && highlights ? highlights.finish(buffer).length : 0, ballHigh: L.b[1] > 0.7, device: input.state.device, sg: L.sg || null, setpieceMine: !!L.sp && L.sp.p === mySlot, sigDist: goal,
       score: L.s, clock: L.c, half: L.h, phase: L.ph, mySlot, sp: L.sp || null,
       me: me && { stamina: me[5], charging: !!(me[6] & 16), charge: me[7], puActive: !!(me[6] & 8), puCd: me[9], eureka: me[13] || 0, combo: me[14] || 0, sweet: me[6] & 16 ? [me[15], me[16]] : null, hasBall: L.b[6] === mySlot,
         pus: lo.map((id, k) => ({ id, cd: k === 0 ? me[9] : me[11] || 0, active: !!((me[12] || 0) & (1 << k)) })) },
-      fps: lastFps, quality: qm.level, replay: !!replay && performance.now() / 1000 >= replay.beginAt, locked: input.state.locked, menu: menuOpen, paused: pausedRt != null, board: boardOpen, cam: rig.mode, follow: rig.follow, usingPad: input.state.usingPad,
+      fps: lastFps, quality: qm.level, replay: !!tape || (!!replay && performance.now() / 1000 >= replay.beginAt), locked: input.state.locked, menu: menuOpen, paused: pausedRt != null, board: boardOpen, cam: rig.mode, follow: rig.follow, usingPad: input.state.usingPad,
       players: L.p.map(p => ({ stamina: p[5], flags: p[6], x: p[0], z: p[1] })), ball: [L.b[0], L.b[2]], owner: L.b[6],
     };
   }
@@ -490,6 +509,7 @@ export function createArenaView(container, options) {
     zoomCam(d) { rig.setZoom(rig.zoom + d * 0.34); },
     switchTo: to => requestSwitch(to),
     setSettings(s) { applyFx(s); sfx.setVolume(s.volume ?? 0.7); input.setSensitivity(s.sensitivity, s.invertY); controls = controlsOf(s); input.setControls?.(controls); qm.lock(s.adaptiveQuality === false ? qm.level : null); },
+    playHighlight: i => playClip(i), stopHighlights: () => stopTape(),
     toggleStats: () => overlay.toggle(),
     unlockAudio: () => sfx.unlock(),
     touch: input.touch,
@@ -500,7 +520,7 @@ export function createArenaView(container, options) {
     live() {
       if (!latest || mySlot == null) return null; const P = latest.p[mySlot], ahead = pausedRt != null ? 0 : Math.min(0.3, performance.now() / 1000 - lastRecvLocal + (options.getRtt?.() || 0));
       const sg = latest.sg && latest.sg.p === mySlot ? { e: latest.sg.e + ahead, w: latest.sg.w, r: latest.sg.r } : null;
-      return { charging: !!(P[6] & 16), charge: P[6] & 16 ? Math.min(1, P[7] + ahead / CHARGE_TIME) : 0, sweet: P[6] & 16 ? [P[15], P[16]] : null, sg, combo: P[14] || 0, eureka: P[13] || 0, replay: !!replay && performance.now() / 1000 >= replay.beginAt };
+      return { charging: !!(P[6] & 16), charge: P[6] & 16 ? Math.min(1, P[7] + ahead / CHARGE_TIME) : 0, sweet: P[6] & 16 ? [P[15], P[16]] : null, sg, combo: P[14] || 0, eureka: P[13] || 0, replay: !!tape || (!!replay && performance.now() / 1000 >= replay.beginAt) };
     },
     // position à l'écran d'un joueur (jauges flottantes de l'interface)
     screenOf(slot, h = 1) { const g = avatars[slot]?.group; if (!g) return null; _proj.set(g.position.x, h, g.position.z).project(camera); return _proj.z > 1 ? null : { x: (_proj.x + 1) / 2, y: (1 - _proj.y) / 2 }; },

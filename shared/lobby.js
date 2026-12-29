@@ -1,4 +1,5 @@
 // Lobby : clients, salles, codes, partie rapide. Isomorphe (serveur Node et navigateur pour le solo).
+import { sanitizeClub } from "./club.js";
 import { ManagerRoom } from "./rooms/managerRoom.js";
 import { ArenaRoom } from "./rooms/arenaRoom.js";
 import { makeCode } from "./rooms/base.js";
@@ -8,6 +9,7 @@ const ROOM_TYPES = new Map([["manager", ManagerRoom], ["arena", ArenaRoom]]);
 const MAX_FAILED_JOINS = 20; // codes erronés par connexion
 const MAX_ROOMS = 500;
 
+const GUEST_CLUB = { name: "Labo Alpha", colors: ["#00F0FF", "#0A0A12"], crest: "🧬" }; // un invité n'a pas de compte : il annonce lui-même son club
 export class Lobby {
   /** @param {{ onResults?: (entries)=>Promise<any[]>, closeDelayMs?: number }} o */
   constructor(o = {}) {
@@ -50,7 +52,7 @@ export class Lobby {
       case "room.list": reply({ t: "room.list", rooms: this.publicRooms() }); break;
       case "ping": reply({ t: "pong", c: Number(msg.c) || 0 }); break;
       case "profile": { // apparences et power-ups de SES scientifiques (nettoyés) ; au plus 2 fois par seconde, le dernier gagne
-        const apply = m => { Object.assign(c.client, sanitizeProfile(m)); c.room?.onProfile?.(clientId); };
+        const apply = m => { Object.assign(c.client, sanitizeProfile(m)); if (!c.client.userId && m.club) c.client.club = sanitizeClub(m.club, GUEST_CLUB); c.room?.onProfile?.(clientId); };
         const now = Date.now(), wait = 500 - (now - (c.lastProfile || 0));
         if (wait <= 0) { c.lastProfile = now; apply(msg); break; }
         c.pendingProfile = msg;

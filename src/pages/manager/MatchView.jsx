@@ -1,3 +1,4 @@
+import { kitOf } from "../../../shared/club.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../../i18n/index.jsx";
 import { useSession, useConnMessages } from "../../store/session.jsx";
@@ -77,7 +78,7 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
     Promise.all([import("../../three/arenaView.js"), import("../../three/managerAdapter.js")]).catch(reloadOnChunkError).then(([{ createArenaView }, { createManagerAdapter }]) => {
       if (cancelled || !box3dRef.current) return;
       adapterRef.current = createManagerAdapter(setup);
-      const teams = [{ name: setup.home.name, color: setup.home.colors[0] }, { name: setup.away.name, color: setup.away.colors[0] }];
+      const teams = [setup.home, setup.away].map(c => kitOf({ name: c.name, colors: c.colors, crest: c.crest || "" }));
       const side = i => (i < 5 ? "home" : "away");
       const slots = [...setup.home.lineup, ...setup.away.lineup].map((charId, i) => ({ slot: i, team: i < 5 ? 0 : 1, charId, look: setup[side(i)].looks?.[charId] || null, loadout: setup[side(i)].loadouts?.[charId] || null }));
       setSlots3d(slots);

@@ -22,6 +22,7 @@ import TrainingHub from "./pages/TrainingHub.jsx";
 import { NAV } from "./ui/shell.js";
 import { reloadOnChunkError } from "./net/reload.js";
 import { startPadNav } from "./ui/padNav.js";
+import { UpdateBanner } from "./ui/UpdateBanner.jsx";
 // Three.js chargé à la demande ; si les fichiers ont changé (nouvelle version déployée), on recharge la page une fois.
 const ArenaRoomPage = lazy(() => import("./pages/arena/ArenaRoomPage.jsx").catch(reloadOnChunkError));
 const LookEditor = lazy(() => import("./pages/LookEditor.jsx").catch(reloadOnChunkError));
@@ -38,7 +39,7 @@ function useHashRoute() {
 
 function Shell({ path, navigate }) {
   const { t, lang, setLang } = useI18n();
-  const { user } = useSession();
+  const { user, serverUp } = useSession();
   const game = useGame();
   const seg = path.split("/").filter(Boolean);
   useEffect(() => { if (seg[0] === "join" && seg[1]) game.join(seg[1].toUpperCase()); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -69,11 +70,13 @@ function Shell({ path, navigate }) {
 
   return (
     <div className="app">
+      {!path.includes("/play") && <UpdateBanner />}
       {!fullscreenGame && (
         <header className="header">
           <div className="brand" onClick={() => navigate("/")} role="link" tabIndex={0} onKeyDown={e => e.key === "Enter" && navigate("/")}>🧬 LAB LEAGUE <small>5v5</small></div>
           <nav className="nav" aria-label={t("nav.label")}>{NAV.map(n => <button key={n.to} className={n.match(path) ? "active" : ""} aria-current={n.match(path) ? "page" : undefined} onClick={() => navigate(n.to)}>{t(n.key)}</button>)}</nav>
           <div className="header-right">
+            {serverUp === false && <span className="chip off-chip" role="status" title={t("net.offlineNote")}>📴 <span>{t("net.offline")}</span></span>}
             {game.joined && !path.includes("/play") && <button className="btn small magenta" onClick={() => navigate(game.joined.mode === "manager" ? "/manager/play" : "/arena/play")}>● {t("nav.backToMatch")}</button>}
             <select className="select" style={{ width: "auto", padding: "6px 8px", fontSize: 13 }} value={lang} onChange={e => setLang(e.target.value)} aria-label={t("settings.language")}>{LANGS.map(l => <option key={l.id} value={l.id}>{l.id.toUpperCase()}</option>)}</select>
             <button className="btn small ghost" onClick={() => navigate(user ? "/profile" : "/account")}>{user ? `👤 ${user.pseudo}` : t("nav.login")}</button>

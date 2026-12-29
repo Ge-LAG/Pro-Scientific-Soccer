@@ -168,5 +168,6 @@ mon personnage au moment décisif.
 
 - Tournois et championnats saisonniers entre clubs.
 - Nouveaux scientifiques et nouveaux domaines (astrophysique, neurosciences…).
-- Mode spectateur avec commentaires en direct, rediffusions des plus beaux buts.
-- Jouer sans réseau après une première visite ; catalogue commun avec SliceX Tennis.
+- Mode spectateur avec commentaires en direct.
+- À terme, une **plateforme commune** hébergeant plusieurs jeux, dont SliceX Tennis et Lab League, avec un seul compte
+  (orientation donnée par Guillaume le 29/12/2026 ; pas encore lancée).

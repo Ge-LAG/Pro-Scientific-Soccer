@@ -52,10 +52,11 @@ function readBody(req) {
 }
 
 // Adresse du client : l'entrée la plus à droite de X-Forwarded-For est celle ajoutée par notre proxy
-// (les entrées de gauche sont fournies par le client et falsifiables). TRUST_PROXY=0 : on l'ignore.
+// (les entrées de gauche sont fournies par le client et falsifiables). TRUST_PROXY = nombre de relais placés devant
+// l'application : 0 = aucun (en-tête ignoré), 1 = un proxy (défaut), 2 = un réseau de diffusion (CDN) puis un proxy.
 export function clientIp(req) {
-  const xff = req.headers['x-forwarded-for'];
-  if (process.env.TRUST_PROXY !== '0' && typeof xff === 'string' && xff.trim()) { const parts = xff.split(',').map(s => s.trim()).filter(Boolean); if (parts.length) return parts[parts.length - 1]; }
+  const xff = req.headers['x-forwarded-for'], raw = Number(process.env.TRUST_PROXY ?? 1), hops = Number.isInteger(raw) && raw >= 0 ? raw : 1;
+  if (hops && typeof xff === 'string' && xff.trim()) { const parts = xff.split(',').map(s => s.trim()).filter(Boolean); if (parts.length) return parts[Math.max(0, parts.length - hops)]; }
   return req.socket?.remoteAddress || 'unknown';
 }
 

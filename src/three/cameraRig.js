@@ -146,7 +146,7 @@ export function createCameraRig(camera, canvas, { interactive = true, mode } = {
     } else if (ctx.replay) {
       // ralenti : caméra cinéma basse, près du but, qui suit le ballon en travelling
       const side = Math.sign(ctx.replay.gx); const t = ctx.replay.t; const B = ctx.ball;
-      dPos.set(ctx.replay.gx - side * (9 - t * 0.6), 2.6 + t * 0.25, 7 + Math.sin(t * 0.5) * 3); dLook.set(B.x, Math.max(0.6, B.y), B.z);
+      dPos.set(ctx.replay.gx - side * (9 - t * 0.6), 2.6 + t * 0.25, (7 + Math.sin(t * 0.5) * 3) * (ctx.replay.side || 1)); dLook.set(B.x, Math.max(0.6, B.y), B.z);
       speed = 6; fov = FOV.replay;
     } else {
       let m = cur;
@@ -175,6 +175,7 @@ export function createCameraRig(camera, canvas, { interactive = true, mode } = {
     setFollow(slot) { follow = Number.isInteger(slot) ? slot : -1; if (follow >= 0 && !interactive && cur !== "player") cur = "player"; },
     shake(v) { if (shakeOn) shakeAmt = Math.max(shakeAmt, v); },
     setShake(on) { shakeOn = !!on; if (!on) shakeAmt = 0; },
+    cutNext() { cut = true; }, // changement de plan net à la prochaine image
     onGoal(slot) { if (cur === "auto" && slot >= 0) { dir.focus = slot; dir.celebrateUntil = now() + 3.2; dir.until = now() + 3.2; cut = true; } },
     onShot() { /* le réalisateur reste sur son plan : pas de coupe pendant une frappe */ if (cur === "auto") dir.until = Math.max(dir.until, now() + 1.2); },
     dispose() {

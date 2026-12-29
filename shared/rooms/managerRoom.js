@@ -1,5 +1,6 @@
 // Salle « Le Labo Tactique » : Manager 1 contre 1 (humain ou manager virtuel).
 // Déroulé : lobby → draft en serpentin (8 scientifiques chacun) → composition → match → rapport.
+import { sanitizeClub } from "../club.js";
 import { BaseRoom } from "./base.js";
 import { ManagerEngine, DEFAULT_HALF_TICKS } from "../manager/engine.js";
 import { BotManager, pickForDraft, autoLineup, teamValue, DIFFICULTIES } from "../manager/ai.js";
@@ -266,14 +267,6 @@ export class ManagerRoom extends BaseRoom {
   }
   broadcastState() { for (const id of this.members.keys()) this.send(id, this.stateFor(id)); }
   close() { super.close(); if (this.loop) clearInterval(this.loop); }
-}
-
-export function sanitizeClub(c, fallback) {
-  if (!c || typeof c !== "object") return fallback;
-  const hex = v => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : null);
-  const name = typeof c.name === "string" ? c.name.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 24) : "";
-  const colors = Array.isArray(c.colors) ? c.colors.map(hex) : [];
-  return { name: name || fallback.name, colors: [colors[0] || fallback.colors[0], colors[1] || fallback.colors[1]], crest: typeof c.crest === "string" ? [...c.crest].slice(0, 2).join("") : fallback.crest };
 }
 
 function sanitizeCmd(c) {

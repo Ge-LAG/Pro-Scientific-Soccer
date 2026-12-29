@@ -74,8 +74,10 @@ const G = {
 };
 const markerTex = blob => cached(`av:marker:${blob ? 1 : 0}`, () => { const c = makeCanvas(128, 128); drawMarker(c, blob); return canvasTexture(c); });
 
-// Dossard enroulé sur le dos (ou la cape), skinné comme le tronc
-function decalGeometry(M, backOff, cape) {
+// Dossard enroulé sur le dos (ou la cape), skinné comme le tronc ; écusson du club sur le cœur (même maillage : pas de
+// dessin supplémentaire). Texture : dossard en haut (256 × 256), écusson dans la bande du bas (64 × 64).
+const DECAL_H = 320;
+function decalGeometry(M, backOff, cape, frontOff = null) {
   const nu = 8, nv = 6, pos = [], nor = [], uv = [], si = [], sw = [], idx = [];
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
     const u = i / nu, v = j / nv;
@@ -87,13 +89,23 @@ function decalGeometry(M, backOff, cape) {
       const y = lerp(1.41, 1.12, v), r = M.shell(y, Math.PI).r + backOff, q = onTorso(M, y, Math.PI - lerp(0.135, -0.135, u) / r, backOff + 0.004);
       p = q.p; n = q.n; w = M.skinW(p.x, p.y, p.z);
     }
-    pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); uv.push(u, 1 - v);
+    pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); uv.push(u, 1 - v * 256 / DECAL_H); skin(w);
+  }
+  function skin(w) {
     const ws = w.filter(e => e[1] > 1e-4).slice(0, 4), tot = ws.reduce((a, e) => a + e[1], 0) || 1;
     for (let k = 0; k < 4; k++) { si.push(ws[k] ? ws[k][0] : 0); sw.push(ws[k] ? ws[k][1] / tot : 0); }
   }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
     const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1;
     idx.push(a, c, b, b, c, d);
+  }
+  if (frontOff != null) {
+    const n0 = pos.length / 3, N = 4, half = 0.046, yc = 1.33, ac = 0.42;
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const u = i / N, v = j / N, y = yc + half - v * half * 2, q = onTorso(M, y, ac + lerp(-half, half, u) / (M.shell(y, ac).r + frontOff), frontOff + 0.004), p = q.p;
+      pos.push(p.x, p.y, p.z); nor.push(q.n.x, q.n.y, q.n.z); uv.push(u * 64 / 256, (1 - v) * 64 / DECAL_H); skin(M.skinW(p.x, p.y, p.z));
+    }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = n0 + j * (N + 1) + i, c = a + N + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
@@ -108,12 +120,12 @@ function decalGeometry(M, backOff, cape) {
 // ───────────────────────── Avatar ─────────────────────────
 
 export function createAvatar(player, {
-  teamColor = NEON.cyan, teamColor2 = "#111111", isKeeper = false, quality = "high", appearance, teamMarker = true,
+  teamColor = NEON.cyan, teamColor2 = "#111111", isKeeper = false, quality = "high", appearance, teamMarker = true, crest = "",
 } = {}) {
   const q = normQuality(quality), low = q === "low", d = DETAIL[q], shadows = q === "high";
   const accent = player.color || NEON.cyan;
   let app = appearance ? sanitizeAppearance(appearance, player.id) : defaultAppearance(player.id);
-  let keeper = !!isKeeper, team1 = teamColor, team2 = teamColor2;
+  let keeper = !!isKeeper, team1 = teamColor, team2 = teamColor2, badge = crest;
 
   const root = new THREE.Group();
   root.name = `avatar:${player.id}`;
@@ -171,16 +183,16 @@ export function createAvatar(player, {
   rig.add(body);
 
   // dossard (nom + numéro)
-  const decalCanvas = makeCanvas(256, 256);
+  const decalCanvas = makeCanvas(256, DECAL_H);
   const decalTex = canvasTexture(decalCanvas);
   const decalMat = new THREE.MeshLambertMaterial({ map: decalTex, transparent: true, alphaTest: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const decal = mkSkinned(decalGeometry(vis.M, vis.info.backOff, app.accessory === "cape"), decalMat);
+  const decal = mkSkinned(decalGeometry(vis.M, vis.info.backOff, app.accessory === "cape", badge ? vis.info.frontOff : null), decalMat);
   decal.castShadow = false;
   decal.renderOrder = 1;
   rig.add(decal);
   function refreshDecal() {
     const back = app.accessory === "cape" ? vis.col.teamRaw : C3(vis.info.backColor || vis.col.team);
-    drawDecal(decalCanvas, player.nom || player.id, player.numero ?? "", "#" + back.getHexString(), "#" + vis.col.trim.getHexString());
+    drawDecal(decalCanvas, player.nom || player.id, player.numero ?? "", "#" + back.getHexString(), "#" + vis.col.trim.getHexString(), badge && { icon: badge, bg: "#" + vis.col.team2.getHexString(), rim: "#" + vis.col.teamDk.getHexString() });
     decalTex.needsUpdate = true;
   }
 
@@ -275,7 +287,7 @@ export function createAvatar(player, {
     vis = buildVisual();
     setRest(vis.M, vis.headInfo.pivots, vis.headInfo.face);
     body.geometry = vis.geo;
-    decal.geometry = decalGeometry(vis.M, vis.info.backOff, app.accessory === "cape");
+    decal.geometry = decalGeometry(vis.M, vis.info.backOff, app.accessory === "cape", badge ? vis.info.frontOff : null);
     for (const g of old) g?.dispose();
     buildLenses();
     placeLabel();
@@ -329,9 +341,10 @@ export function createAvatar(player, {
     app = sanitizeAppearance(a, player.id);
     rebuild();
   }
-  function setTeamColors(c1, c2) {
+  function setTeamColors(c1, c2, icon) {
     if (c1) team1 = c1;
     if (c2) team2 = c2;
+    if (icon !== undefined) badge = icon;
     rebuild();
   }
   function setLookAt(v) { anim.setTarget(v && v.isVector3 ? v : null); }

@@ -3,23 +3,30 @@ import { luminance } from "../util.js";
 
 const FONT = `"Segoe UI", "Helvetica Neue", Arial, sans-serif`;
 
-export function drawDecal(canvas, name, num, backHex, accent) {
+export function drawDecal(canvas, name, num, backHex, accent, crest = null) {
   const g = canvas.getContext("2d"), W = canvas.width;
-  g.clearRect(0, 0, W, W);
+  g.clearRect(0, 0, W, canvas.height);
   const dark = luminance(backHex) > 0.55;
   const fill = dark ? "#0b0b12" : "#ffffff";
   g.textAlign = "center"; g.textBaseline = "middle";
-  let fs = 34;
+  let fs = 40;
   const label = String(name).toUpperCase();
-  do { g.font = `900 ${fs}px ${FONT}`; fs -= 2; } while (g.measureText(label).width > W * 0.86 && fs > 14);
-  g.fillStyle = fill; g.fillText(label, W / 2, 34);
+  if ("letterSpacing" in g) g.letterSpacing = "2px"; // lettres un peu écartées : lisibles de loin
+  do { g.font = `900 ${fs}px ${FONT}`; fs -= 2; } while (g.measureText(label).width > W * 0.66 && fs > 14);
+  g.fillStyle = fill; g.fillText(label, W / 2, 46);
+  if ("letterSpacing" in g) g.letterSpacing = "0px";
   g.font = `900 158px ${FONT}`;
   g.lineJoin = "round";
   g.shadowColor = accent; g.shadowBlur = 14;
   g.strokeStyle = accent; g.lineWidth = 10;
-  g.strokeText(String(num), W / 2, 150);
+  g.strokeText(String(num), W / 2, 158);
   g.shadowBlur = 0;
-  g.fillStyle = fill; g.fillText(String(num), W / 2, 150);
+  g.fillStyle = fill; g.fillText(String(num), W / 2, 158);
+  if (!crest) return;
+  // écusson : blason dans la bande du bas de la texture
+  g.save(); g.translate(0, canvas.height - 64); g.beginPath(); g.moveTo(6, 5); g.lineTo(58, 5); g.lineTo(58, 36); g.quadraticCurveTo(56, 54, 32, 62); g.quadraticCurveTo(8, 54, 6, 36); g.closePath();
+  g.fillStyle = crest.bg; g.fill(); g.lineWidth = 5; g.strokeStyle = crest.rim; g.stroke(); g.lineWidth = 2; g.strokeStyle = "#ffffff"; g.stroke();
+  g.font = `34px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", ${FONT}`; g.fillStyle = "#ffffff"; g.fillText(crest.icon, 32, 32); g.restore();
 }
 
 export function drawLabel(canvas, name, num, accent) {

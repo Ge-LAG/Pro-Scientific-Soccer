@@ -4,6 +4,7 @@ import { createLocalConnection, createWsConnection } from "../net/connection.js"
 import { cleanCareer, cleanSoloEntry, hasProgress } from "../../shared/career.js";
 import { applySoloResult, applyDrillResult, defaultStats } from "../../shared/progression.js";
 import { masteryLevel, sanitizeBuild } from "../../shared/data/builds.js";
+import { createOutbox, isOffline } from "../net/outbox.js";
 
 const SessionCtx = createContext(null);
 const ls = {
@@ -11,6 +12,7 @@ const ls = {
   set: (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage indisponible */ } },
 };
 
+const outbox = createOutbox(ls); // actions faites sans réseau par un joueur connecté
 export const DEFAULT_CLUB = { name: "Labo Alpha", colors: ["#00f0ff", "#0a0a12"], crest: "🧬", formation: "2-2", strategy: "equilibre" };
 export const DEFAULT_SETTINGS = { volume: 0.7, quality: "auto", adaptiveQuality: true, sensitivity: 1, invertY: false, camera: "near", showHelp: true, voice: true, hints: true };
 
@@ -26,7 +28,9 @@ const loadGuest = () => { const g = ls.get("ll.guest") || {}; return { xp: Numbe
 
 export function SessionProvider({ children }) {
   const [token, setToken] = useState(() => ls.get("ll.token"));
-  const [user, setUser] = useState(null);
+  // dernier état connu du compte : gardé pour jouer sans réseau
+  const [user, setUserState] = useState(() => (ls.get("ll.token") ? ls.get("ll.user") : null)); const userRef = useRef(user);
+  const setUser = useCallback(u => { userRef.current = typeof u === "function" ? u(userRef.current) : u; ls.set("ll.user", userRef.current); setUserState(userRef.current); }, []);
   const [club, setClubState] = useState(() => ls.get("ll.club", DEFAULT_CLUB));
   const [settings, setSettingsState] = useState(() => ({ ...DEFAULT_SETTINGS, ...ls.get("ll.settings", {}) }));
   const [guestName, setGuestNameState] = useState(() => ls.get("ll.guestName", ""));
@@ -47,12 +51,27 @@ export function SessionProvider({ children }) {
   const [online, setOnline] = useState(null);
   useEffect(() => {
     const f = () => api("/api/health").then(h => { setServerUp(true); setOnline(h.online ?? null); }, () => setServerUp(false));
-    f(); const h = setInterval(f, 30000); return () => clearInterval(h);
+    const off = () => setServerUp(false); window.addEventListener("online", f); window.addEventListener("offline", off);
+    f(); const h = setInterval(f, 30000); return () => { clearInterval(h); window.removeEventListener("online", f); window.removeEventListener("offline", off); };
   }, []);
-  useEffect(() => {
-    if (!token) { setUser(null); return; }
-    api("/api/me", { token }).then(d => { setUser(d.user); if (d.user.club) setClubState(c => ({ ...c, ...d.user.club })); adoptProfile(d.user, token); }, e => { if (e.status === 401) { setToken(null); ls.set("ll.token", null); } });
-  }, [token]);
+  // compte : envoie d'abord ce qui a été fait sans réseau, puis relit l'état du serveur (qui fait foi)
+  const synced = useRef(null), retry = useRef(null), syncing = useRef(null);
+  const syncAccount = useCallback(async tk => {
+    if (syncing.current === tk) return; syncing.current = tk; clearTimeout(retry.current); const uid = userRef.current?.id; let wait = 0;
+    const again = ms => { if (tokenRef.current === tk) retry.current = setTimeout(() => syncAccount(tk), ms); };
+    try {
+      if (uid && outbox.size(uid)) ({ wait } = await outbox.flush(uid, (kind, x) => (kind === "patch" ? api("/api/me", { method: "PATCH", token: tk, body: x }) : api("/api/me/" + kind, { method: "POST", token: tk, body: kind === "solo" ? { entry: x.entry } : { id: x.id, score: x.score } }))));
+      if (tokenRef.current !== tk) return; if (wait) return again(wait);
+      const d = await api("/api/me", { token: tk }); if (tokenRef.current !== tk) return;
+      synced.current = tk; setUser(d.user); if (d.user.club) setClubState(c => ({ ...c, ...d.user.club })); adoptProfile(d.user, tk);
+    } catch (e) { if (e.status === 401 && tokenRef.current === tk) { setToken(null); ls.set("ll.token", null); } else again(30000); }
+    finally { syncing.current = null; }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const tokenRef = useRef(token); tokenRef.current = token;
+  useEffect(() => { if (!token) { setUser(null); return; } syncAccount(token); return () => clearTimeout(retry.current); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (serverUp && token && (synced.current !== token || (userRef.current && outbox.size(userRef.current.id)))) syncAccount(token); }, [serverUp]); // eslint-disable-line react-hooks/exhaustive-deps
+  // modification du compte : gardée pour plus tard si le réseau manque
+  const patchMe = useCallback(body => api("/api/me", { method: "PATCH", token: tokenRef.current, body }).catch(e => { if (isOffline(e) && userRef.current) outbox.addPatch(userRef.current.id, body); }), []);
 
   const login = useCallback(async (pseudo, password, register = false) => {
     const d = await api(register ? "/api/auth/register" : "/api/auth/login", { method: "POST", body: { pseudo, password } });
@@ -64,16 +83,16 @@ export function SessionProvider({ children }) {
     return d.user;
   }, []);
   const logout = useCallback(async () => { try { await api("/api/auth/logout", { method: "POST", token }); } catch { /* hors ligne */ } ls.set("ll.token", null); setToken(null); setUser(null); dropConn(); }, [token]);
-  const deleteAccount = useCallback(async password => { await api("/api/me", { method: "DELETE", token, body: { password } }); ls.set("ll.token", null); setToken(null); setUser(null); dropConn(); }, [token]);
+  const deleteAccount = useCallback(async password => { await api("/api/me", { method: "DELETE", token, body: { password } }); if (userRef.current) outbox.clear(userRef.current.id); ls.set("ll.token", null); setToken(null); setUser(null); dropConn(); }, [token]);
   const changePassword = useCallback(async (oldPassword, newPassword) => { const d = await api("/api/me/password", { method: "POST", token, body: { oldPassword, newPassword } }); if (d?.token) { ls.set("ll.token", d.token); setToken(d.token); } return d; }, [token]);
   const refreshUser = useCallback(() => token && api("/api/me", { token }).then(d => setUser(d.user)).catch(() => {}), [token]);
 
-  const setClub = useCallback(c => { setClubState(c); ls.set("ll.club", c); if (token) api("/api/me", { method: "PATCH", token, body: { club: toServerClub(c) } }).catch(() => {}); }, [token]);
+  const setClub = useCallback(c => { setClubState(c); ls.set("ll.club", c); if (token) patchMe({ club: toServerClub(c) }); }, [token]);
   // réglages : enregistrés dans le navigateur, et sur le compte (retrouvés sur un autre appareil)
   const setTimer = useRef(null);
   const setSettings = useCallback(patch => setSettingsState(s => {
     const n = { ...s, ...patch }; ls.set("ll.settings", n); clearTimeout(setTimer.current);
-    if (token) setTimer.current = setTimeout(() => api("/api/me", { method: "PATCH", token, body: { settings: n } }).catch(() => {}), 900);
+    if (token) setTimer.current = setTimeout(() => patchMe({ settings: n }), 900);
     return n;
   }), [token]);
   const setGuestName = useCallback(n => { setGuestNameState(n); ls.set("ll.guestName", n); }, []);
@@ -96,7 +115,7 @@ export function SessionProvider({ children }) {
   const pushProfile = useCallback(() => {
     clearTimeout(wsTimer.current); clearTimeout(apiTimer.current);
     wsTimer.current = setTimeout(() => connRef.current?.send({ t: "profile", ...profileRef.current, builds: careerRef.current.builds }), 300);
-    if (token) apiTimer.current = setTimeout(() => api("/api/me", { method: "PATCH", token, body: profileRef.current }).catch(() => {}), 800);
+    if (token) apiTimer.current = setTimeout(() => patchMe(profileRef.current), 800);
   }, [token]);
   const setLook = useCallback((charId, look) => {
     const n = { ...profileRef.current.looks }; if (look) n[charId] = look; else delete n[charId];
@@ -120,20 +139,28 @@ export function SessionProvider({ children }) {
   const setBuild = useCallback((charId, patch) => {
     const c = careerRef.current, b = sanitizeBuild({ ...c.builds[charId], ...patch }, masteryLevel(c.mastery[charId] || 0)); const builds = { ...c.builds, [charId]: b };
     careerRef.current = { ...c, builds };
-    if (token) { setUser(u => (u ? { ...u, career: { ...u.career, builds } } : u)); clearTimeout(buildTimer.current); buildTimer.current = setTimeout(() => api("/api/me", { method: "PATCH", token, body: { builds: careerRef.current.builds } }).catch(() => {}), 500); }
+    if (token) { setUser(u => (u ? { ...u, career: { ...u.career, builds } } : u)); clearTimeout(buildTimer.current); buildTimer.current = setTimeout(() => patchMe({ builds: careerRef.current.builds }), 500); }
     else { const g = loadGuest(); g.career.builds = builds; saveGuest(g); }
     connRef.current?.send({ ...profileMsg(), builds }); return b;
   }, [token]);
-  // renvoie la récompense (XP, maîtrise, missions, succès) ; en cas de panne réseau, le match reste joué mais non compté
+  // sans réseau : la récompense est calculée ici avec les mêmes règles, et le résultat attend dans la boîte d'envoi
+  const later = (run, apply) => { const u = structuredClone(userRef.current), r = apply(u); if (!r) return null; outbox.addRun(u.id, run); setUser(u); setServerUp(false); return { ...r, queued: true }; };
+  // renvoie la récompense (XP, maîtrise, missions, succès)
   const reportSolo = useCallback(async entry => {
-    if (token) { const r = await api("/api/me/solo", { method: "POST", token, body: { entry } }); setUser(r.user); return r; }
+    if (token) {
+      try { const r = await api("/api/me/solo", { method: "POST", token, body: { entry } }); setUser(r.user); return r; }
+      catch (e) { const c = cleanSoloEntry(entry); if (!isOffline(e) || !userRef.current || !c) throw e; return later({ kind: "solo", entry }, u => applySoloResult(u, c)); }
+    }
     const g = loadGuest(), e = cleanSoloEntry(entry); if (!e) return null; const r = applySoloResult(g, e); saveGuest(g); return { ...r, guest: true };
   }, [token]);
   const reportDrill = useCallback(async (id, score) => {
-    if (token) { const r = await api("/api/me/drill", { method: "POST", token, body: { id, score } }); setUser(r.user); return r; }
+    if (token) {
+      try { const r = await api("/api/me/drill", { method: "POST", token, body: { id, score } }); setUser(r.user); return r; }
+      catch (e) { if (!isOffline(e) || !userRef.current) throw e; return later({ kind: "drill", id, score }, u => applyDrillResult(u, id, score)); }
+    }
     const g = loadGuest(), r = applyDrillResult(g, id, score); if (r) saveGuest(g); return r && { ...r, guest: true };
   }, [token]);
-  const saveLang = useCallback(lang => { if (token) api("/api/me", { method: "PATCH", token, body: { lang } }).catch(() => {}); }, [token]);
+  const saveLang = useCallback(lang => { if (token) patchMe({ lang }); }, [token]);
 
   function dropConn() { connRef.current?.close(); connRef.current = null; setConn(null); }
   // Connexion de jeu : locale (solo) ou en ligne ; une seule active à la fois.
@@ -142,7 +169,7 @@ export function SessionProvider({ children }) {
     if (cur && cur.kind === kind && cur.status !== "closed") return cur;
     cur?.close();
     const pseudo = user?.pseudo || guestName || "Manager";
-    const getProfile = () => ({ ...profileRef.current, builds: careerRef.current.builds });
+    const getProfile = () => ({ ...profileRef.current, builds: careerRef.current.builds, ...(!user && club ? { club } : {}) });
     const levelOf = id => masteryLevel(careerRef.current.mastery[id] || 0);
     const c = kind === "local" ? createLocalConnection({ pseudo, club, getProfile, levelOf }) : createWsConnection({ token, guestId: readGuestId(), name: guestName, getProfile });
     connRef.current = c; setConn(c);

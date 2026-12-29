@@ -55,6 +55,11 @@ des buts, grades académiques, ELO, 18 « publications » (succès), récompense
   navigateur, et elle est reprise s'il crée un compte.
 - **PC, manette et téléphone** (portrait et paysage) : boutons tactiles selon la situation, balayage = geste technique,
   menus entièrement navigables à la manette, jeu installable sur l'écran d'accueil.
+- **Temps forts** : en fin de match d'Arène, revoir chaque but (8 au plus) au ralenti, avec buteur, geste et passeur.
+- **Tenue du club** : aperçu 3D sur la page Club (face, dos, écusson) ; en Arène privée ou solo, l'équipe de l'hôte porte
+  vraiment le nom, les couleurs et l'écusson de son club.
+- **Jeu sans réseau** : après une première visite, le solo (Arène, Manager, ateliers) s'ouvre sans connexion ; la
+  progression est envoyée au compte dès le retour du réseau ; un bandeau propose les nouvelles versions.
 
 ### Commandes par défaut (schéma « flèches + main gauche »)
 
@@ -152,6 +157,7 @@ il apparaît après la fusion de la branche qui l'introduit ; on choisit alors l
 shared/             code isomorphe (serveur ET navigateur)
   data/             personnages, power-ups (64), caractéristiques (budget), textes de profil (bios adaptatives,
                     archétypes), apparences, narration FR/EN, enrichissements, formations, stratégies
+  club.js           identité du club : contrôle des valeurs, couleurs portées en match
   profile.js        apparences et sélections de power-ups d'un joueur (nettoyées)
   manager/          moteur de match Manager v3 (déterministe) + manager virtuel
   action/           simulation physique de l'Arène (30 Hz) + bots
@@ -160,11 +166,13 @@ shared/             code isomorphe (serveur ET navigateur)
   progression.js    XP, grades académiques, ELO, publications (succès)
   career.js         carrière : maîtrise par scientifique, missions du jour, ateliers, reprise de la progression d'invité
 server/             Node.js : HTTP statique + API REST + WebSocket (ws), comptes (scrypt), persistance JSON
+app.cjs             point d'entrée pour les hébergeurs qui chargent l'application eux-mêmes (Hostinger)
 src/                client React 19 + Vite
   pages/            accueil, scientifiques, power-ups, club, compte, profil, classement, aide, réglages, Manager, Arène
   render2d/         vue tactique canvas
   three/            vue 3D : stade, avatars procéduraux animés, ballon, effets, caméras (cameraRig), contrôles
                     (controls + input), pipeline de rendu et qualité adaptative (render/), adaptateur Manager → 3D
+  pwa/ · net/       jeu sans réseau (service worker, boîte d'envoi), API et temps réel
   audio/            sons synthétisés (WebAudio)
   i18n/             catalogues FR / EN
 scripts/            outils hors ligne : corps des avatars (avatar/), portraits et icônes (portraits/), parcours navigateur
@@ -183,6 +191,15 @@ Le navigateur envoie le résultat d'un match ou d'un atelier au serveur ; le ser
 l'expérience et l'écrit dans son fichier de données (`data/`, sauvegardé chaque jour dans `data/backups/`). Un match **en
 ligne** est arbitré par le serveur : ses résultats sont sûrs. Un match **solo** se joue dans le navigateur : il rapporte une
 part réduite, plafonnée par jour, et ne compte jamais pour le classement.
+
+### Comment le jeu fonctionne sans réseau
+
+À la première visite, le navigateur installe un petit programme, `sw.js` (« service worker »), qui garde une copie des
+fichiers du jeu. Sans réseau, il les fournit à la place du serveur. La liste des fichiers est écrite à chaque
+`npm run build` par `scripts/pwa-plugin.mjs`, avec un numéro de version : si elle change, l'ancienne copie est effacée.
+Rien de ce qui passe par `/api` ou `/ws` n'est gardé. Les résultats obtenus hors ligne attendent dans une « boîte
+d'envoi » du navigateur (`src/net/outbox.js`), une par compte, puis partent au retour du réseau.
+En développement (`npm run dev`), ce mécanisme est désactivé.
 
 | Route | Rôle |
 | --- | --- |
