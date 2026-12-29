@@ -42,6 +42,12 @@ test("mise à jour en ligne : un ancien serveur qui tarde trop perd la main et n
   old.createUser(user("Tardive")); await old.flush(); await old.close(); assert.deepEqual(await names(file), ["Ancienne", "Nouvelle"]); await neuf.close();
 });
 
+test("mise à jour en ligne : un serveur dépassé ne reprend jamais la main, même si son successeur s'est arrêté", async t => {
+  const file = path.join(await tmp(t), "ll.json");
+  const old = await openDb(file, { onSuperseded: () => {}, ownerCheckMs: 40 }), neuf = await openDb(file, { onSuperseded: () => {}, ownerCheckMs: 40, handoverMs: 200 }); neuf.createUser(user("Nouvelle")); await neuf.close();
+  old.createUser(user("Tardive")); await old.close(); assert.deepEqual(await names(file), ["Nouvelle"]);
+});
+
 test("redémarrage après un arrêt brutal : pas d'attente inutile", async t => {
   const file = path.join(await tmp(t), "ll.json"), old = await openDb(file, { onSuperseded: () => {}, ownerCheckMs: 60000 }); old.createUser(user("Ancienne")); await old.flush();
   const past = new Date(Date.now() - 3600e3); await utimes(file + ".owner", past, past); const t0 = Date.now(), neuf = await openDb(file, { onSuperseded: () => {}, ownerCheckMs: 40 });

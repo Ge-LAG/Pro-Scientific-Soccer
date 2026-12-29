@@ -16,4 +16,4 @@ W-054 — contrôles du 29 décembre 2026
 4. Réglage changé hors ligne puis changé à nouveau en ligne avec un réseau ralenti (navigateur réel)
    le dernier choix reste à l'écran et sur le compte ; boîte d'envoi vide.
 
-5. npm audit : 0 faille (3 avant : ws, vite, source-map-js) ; npm test : 212/212 ; npm run build : réussi.
+5. npm audit : 0 faille (3 avant : ws, vite, source-map-js) ; npm test : 213/213 ; npm run build : réussi.

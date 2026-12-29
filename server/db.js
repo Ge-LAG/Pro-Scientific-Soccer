@@ -56,7 +56,7 @@ export async function openDb(filePath, { onSuperseded = null, ownerCheckMs = 100
   const memory = filePath === ':memory:', relay = !!onSuperseded && !memory;
   let data = emptyData();
   const me = `${process.pid}.${randomBytes(6).toString('hex')}`, ownerFile = `${filePath}.owner`, nextFile = `${filePath}.next`;
-  const peek = f => fsp.readFile(f, 'utf8').catch(() => null);
+  const peek = f => fsp.readFile(f, 'utf8').catch(e => { if (e.code === 'ENOENT') return null; throw e; }); // null : absent ; autre erreur : on n'en conclut rien
   let lost = false, told = false, ownerTimer = null;
   let timer = null, dirty = false, closed = false, saving = Promise.resolve();
   async function takeOver() {
@@ -68,7 +68,7 @@ export async function openDb(filePath, { onSuperseded = null, ownerCheckMs = 100
     if ((await peek(nextFile)) === me) await fsp.rm(nextFile, { force: true });
   }
   async function stillOwner() {
-    if (relay && !lost) { const o = await peek(ownerFile); if (o !== null && o !== me) lost = true; }
+    if (relay && !lost && (await peek(ownerFile)) !== me) lost = true; // absent aussi : un successeur est passé puis s'est arrêté
     return !lost;
   }
   async function watch() {
