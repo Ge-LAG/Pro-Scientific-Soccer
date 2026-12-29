@@ -48,22 +48,42 @@ export function publicUser(user) {
   return structuredClone(rest);
 }
 
-// onSuperseded : appelé si un autre serveur a pris la main sur le même fichier (mise à jour en ligne : l'ancienne version
-// tourne encore un instant). L'ancien serveur n'écrit alors plus rien, sinon il effacerait les comptes créés entre-temps.
-export async function openDb(filePath, { onSuperseded = null, ownerCheckMs = 15000 } = {}) {
-  const memory = filePath === ':memory:';
+// Relève entre deux serveurs sur le même fichier (mise à jour en ligne : l'ancienne version tourne encore un instant).
+// Le nouveau se signale (<fichier>.next) et attend ; l'ancien enregistre tout, s'arrête, puis rend la main en supprimant
+// <fichier>.owner ; le nouveau lit alors un fichier complet. Si l'ancien ne répond pas à temps, le nouveau prend la main
+// et l'ancien n'écrit plus rien. onSuperseded : appelé quand il faut s'arrêter (absent : pas de relève, un seul serveur).
+export async function openDb(filePath, { onSuperseded = null, ownerCheckMs = 1000, handoverMs = 5000 } = {}) {
+  const memory = filePath === ':memory:', relay = !!onSuperseded && !memory;
   let data = emptyData();
-  const owner = `${process.pid}.${randomBytes(6).toString('hex')}`, ownerFile = `${filePath}.owner`;
-  let superseded = false, ownerTimer = null;
+  const me = `${process.pid}.${randomBytes(6).toString('hex')}`, ownerFile = `${filePath}.owner`, nextFile = `${filePath}.next`;
+  const peek = f => fsp.readFile(f, 'utf8').catch(e => { if (e.code === 'ENOENT') return null; throw e; }); // null : absent ; autre erreur : on n'en conclut rien
+  let lost = false, told = false, ownerTimer = null;
+  let timer = null, dirty = false, closed = false, saving = Promise.resolve();
+  async function takeOver() {
+    await writeAtomic(nextFile, me);
+    // l'ancien serveur date son fichier à chaque tour : sans signe de vie récent, il est arrêté et on n'attend pas
+    const seen = await fsp.stat(ownerFile).then(st => Date.now() - st.mtimeMs, () => Infinity);
+    if (seen < Math.max(3000, 5 * ownerCheckMs)) for (const end = Date.now() + handoverMs; Date.now() < end && (await peek(ownerFile)) !== null;) await new Promise(r => setTimeout(r, 25));
+    await writeAtomic(ownerFile, me);
+    if ((await peek(nextFile)) === me) await fsp.rm(nextFile, { force: true });
+  }
   async function stillOwner() {
-    if (!onSuperseded || memory) return true;
-    if (!superseded && (await fsp.readFile(ownerFile, 'utf8').catch(() => owner)) !== owner) { superseded = true; if (ownerTimer) clearInterval(ownerTimer); onSuperseded(); }
-    return !superseded;
+    if (relay && !lost && (await peek(ownerFile)) !== me) lost = true; // absent aussi : un successeur est passé puis s'est arrêté
+    return !lost;
+  }
+  async function watch() {
+    if (told || closed) return;
+    const next = await peek(nextFile), mine = await stillOwner();
+    if (mine && (next === null || next === me)) { const now = new Date(); await fsp.utimes(ownerFile, now, now).catch(() => {}); return; }
+    if (told || closed) return;
+    told = true; clearInterval(ownerTimer);
+    await flush().catch(e => console.error('[db] save', e)); // l'essentiel d'abord ; close() enregistre la fin puis rend la main
+    onSuperseded();
   }
 
   if (!memory) {
     await fsp.mkdir(path.dirname(path.resolve(filePath)), { recursive: true });
-    if (onSuperseded) { await writeAtomic(ownerFile, owner); ownerTimer = setInterval(stillOwner, ownerCheckMs); ownerTimer.unref?.(); } // avant la lecture : l'ancien serveur cesse d'écrire
+    if (relay) await takeOver(); // avant la lecture : l'ancien serveur a tout enregistré
     try {
       const raw = await fsp.readFile(filePath, 'utf8');
       data = { ...emptyData(), ...JSON.parse(raw) };
@@ -81,7 +101,6 @@ export async function openDb(filePath, { onSuperseded = null, ownerCheckMs = 150
   const byPseudo = new Map();
   for (const u of Object.values(data.users)) byPseudo.set(u.pseudoLower, u.id);
 
-  let timer = null, dirty = false, closed = false, saving = Promise.resolve();
 
   function markDirty() {
     if (memory) return;
@@ -222,8 +241,10 @@ export async function openDb(filePath, { onSuperseded = null, ownerCheckMs = 150
       if (backupTimer) { clearInterval(backupTimer); backupTimer = null; }
       if (ownerTimer) { clearInterval(ownerTimer); ownerTimer = null; }
       await flush();
+      if (relay && (await peek(ownerFile)) === me) await fsp.rm(ownerFile, { force: true }); // la main est rendue
     },
   };
+  if (relay) { ownerTimer = setInterval(() => watch().catch(e => console.error('[db] relève', e)), ownerCheckMs); ownerTimer.unref?.(); }
   // copie quotidienne : au démarrage, puis toutes les 24 h (une par date)
   let backupTimer = null;
   if (!memory) {

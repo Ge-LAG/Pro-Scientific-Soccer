@@ -23,6 +23,9 @@ async function api(path, { method = "GET", body, token } = {}) {
   return data;
 }
 
+// envoi d'un élément de la boîte d'envoi vers le compte
+const sendTo = token => (kind, x) => (kind === "patch" ? api("/api/me", { method: "PATCH", token, body: x }) : api("/api/me/" + kind, { method: "POST", token, body: kind === "solo" ? { entry: x.entry } : { id: x.id, score: x.score } }));
+
 // Progression d'un invité : même forme et mêmes règles qu'un compte, gardée dans le navigateur (reprise à la création du compte)
 const loadGuest = () => { const g = ls.get("ll.guest") || {}; return { xp: Number.isFinite(g.xp) ? Math.max(0, Math.min(1e6, g.xp)) : 0, achievements: Array.isArray(g.achievements) ? g.achievements.filter(x => typeof x === "string") : [], stats: defaultStats(), history: Array.isArray(g.history) ? g.history.slice(0, 30) : [], career: cleanCareer(g.career) }; };
 
@@ -60,9 +63,10 @@ export function SessionProvider({ children }) {
     if (syncing.current === tk) return; syncing.current = tk; clearTimeout(retry.current); const uid = userRef.current?.id; let wait = 0;
     const again = ms => { if (tokenRef.current === tk) retry.current = setTimeout(() => syncAccount(tk), ms); };
     try {
-      if (uid && outbox.size(uid)) ({ wait } = await outbox.flush(uid, (kind, x) => (kind === "patch" ? api("/api/me", { method: "PATCH", token: tk, body: x }) : api("/api/me/" + kind, { method: "POST", token: tk, body: kind === "solo" ? { entry: x.entry } : { id: x.id, score: x.score } }))));
+      if (uid && outbox.size(uid)) ({ wait } = await outbox.flush(uid, sendTo(tk)));
       if (tokenRef.current !== tk) return; if (wait) return again(wait);
       const d = await api("/api/me", { token: tk }); if (tokenRef.current !== tk) return;
+      if (outbox.hasPatch(d.user.id)) return again(1000); // un choix vient d'être fait : l'envoyer avant de relire le compte, sinon il serait annulé à l'écran
       synced.current = tk; setUser(d.user); if (d.user.club) setClubState(c => ({ ...c, ...d.user.club })); adoptProfile(d.user, tk);
     } catch (e) { if (e.status === 401 && tokenRef.current === tk) { setToken(null); ls.set("ll.token", null); } else again(30000); }
     finally { syncing.current = null; }
@@ -70,8 +74,17 @@ export function SessionProvider({ children }) {
   const tokenRef = useRef(token); tokenRef.current = token;
   useEffect(() => { if (!token) { setUser(null); return; } syncAccount(token); return () => clearTimeout(retry.current); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (serverUp && token && (synced.current !== token || (userRef.current && outbox.size(userRef.current.id)))) syncAccount(token); }, [serverUp]); // eslint-disable-line react-hooks/exhaustive-deps
-  // modification du compte : gardée pour plus tard si le réseau manque
-  const patchMe = useCallback(body => api("/api/me", { method: "PATCH", token: tokenRef.current, body }).catch(e => { if (isOffline(e) && userRef.current) outbox.addPatch(userRef.current.id, body); }), []);
+  // modification du compte : notée tout de suite, envoyée après `delay` ms de calme ; gardée si le réseau manque
+  const patchTimer = useRef(null);
+  const patchMe = useCallback((body, delay = 0) => {
+    const uid = userRef.current?.id, tk = tokenRef.current; if (!tk) return;
+    if (!uid) { api("/api/me", { method: "PATCH", token: tk, body }).catch(() => {}); return; }
+    outbox.addPatch(uid, body); clearTimeout(patchTimer.current);
+    patchTimer.current = setTimeout(() => {
+      if (userRef.current?.id !== uid || tokenRef.current !== tk) return; // compte quitté : partira à la prochaine connexion
+      outbox.flushPatch(uid, sendTo(tk)).then(({ wait }) => { if (!wait || tokenRef.current !== tk) return; clearTimeout(retry.current); retry.current = setTimeout(() => syncAccount(tk), wait); }, () => {});
+    }, delay);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const login = useCallback(async (pseudo, password, register = false) => {
     const d = await api(register ? "/api/auth/register" : "/api/auth/login", { method: "POST", body: { pseudo, password } });
@@ -82,17 +95,15 @@ export function SessionProvider({ children }) {
     else api("/api/me", { method: "PATCH", token: d.token, body: { club: toServerClub(ls.get("ll.club", DEFAULT_CLUB)) } }).catch(() => {});
     return d.user;
   }, []);
-  const logout = useCallback(async () => { try { await api("/api/auth/logout", { method: "POST", token }); } catch { /* hors ligne */ } ls.set("ll.token", null); setToken(null); setUser(null); dropConn(); }, [token]);
+  const logout = useCallback(async () => { if (userRef.current && token) await outbox.flushPatch(userRef.current.id, sendTo(token)).catch(() => {}); try { await api("/api/auth/logout", { method: "POST", token }); } catch { /* hors ligne */ } ls.set("ll.token", null); setToken(null); setUser(null); dropConn(); }, [token]);
   const deleteAccount = useCallback(async password => { await api("/api/me", { method: "DELETE", token, body: { password } }); if (userRef.current) outbox.clear(userRef.current.id); ls.set("ll.token", null); setToken(null); setUser(null); dropConn(); }, [token]);
   const changePassword = useCallback(async (oldPassword, newPassword) => { const d = await api("/api/me/password", { method: "POST", token, body: { oldPassword, newPassword } }); if (d?.token) { ls.set("ll.token", d.token); setToken(d.token); } return d; }, [token]);
   const refreshUser = useCallback(() => token && api("/api/me", { token }).then(d => setUser(d.user)).catch(() => {}), [token]);
 
   const setClub = useCallback(c => { setClubState(c); ls.set("ll.club", c); if (token) patchMe({ club: toServerClub(c) }); }, [token]);
   // réglages : enregistrés dans le navigateur, et sur le compte (retrouvés sur un autre appareil)
-  const setTimer = useRef(null);
   const setSettings = useCallback(patch => setSettingsState(s => {
-    const n = { ...s, ...patch }; ls.set("ll.settings", n); clearTimeout(setTimer.current);
-    if (token) setTimer.current = setTimeout(() => patchMe({ settings: n }), 900);
+    const n = { ...s, ...patch }; ls.set("ll.settings", n); if (token) patchMe({ settings: n }, 900);
     return n;
   }), [token]);
   const setGuestName = useCallback(n => { setGuestNameState(n); ls.set("ll.guestName", n); }, []);
@@ -111,11 +122,11 @@ export function SessionProvider({ children }) {
     if (hasLooks || hasLo || hasSt) connRef.current?.send({ t: "profile", ...profileRef.current, builds: careerRef.current.builds }); // connexion déjà ouverte
   }
   // envoi différé (dernier état gagnant) : connexion de jeu après 300 ms de calme, compte après 800 ms
-  const wsTimer = useRef(null), apiTimer = useRef(null);
+  const wsTimer = useRef(null);
   const pushProfile = useCallback(() => {
-    clearTimeout(wsTimer.current); clearTimeout(apiTimer.current);
+    clearTimeout(wsTimer.current);
     wsTimer.current = setTimeout(() => connRef.current?.send({ t: "profile", ...profileRef.current, builds: careerRef.current.builds }), 300);
-    if (token) apiTimer.current = setTimeout(() => patchMe(profileRef.current), 800);
+    if (token) patchMe(profileRef.current, 800);
   }, [token]);
   const setLook = useCallback((charId, look) => {
     const n = { ...profileRef.current.looks }; if (look) n[charId] = look; else delete n[charId];
@@ -135,11 +146,10 @@ export function SessionProvider({ children }) {
   // ── Carrière : préparation d'un scientifique, matchs solo, ateliers ──
   const profileMsg = () => ({ t: "profile", ...profileRef.current, builds: careerRef.current.builds });
   const saveGuest = g => { ls.set("ll.guest", { xp: g.xp, achievements: g.achievements, history: g.history, career: g.career }); setGuest(g); return g; };
-  const buildTimer = useRef(null);
   const setBuild = useCallback((charId, patch) => {
     const c = careerRef.current, b = sanitizeBuild({ ...c.builds[charId], ...patch }, masteryLevel(c.mastery[charId] || 0)); const builds = { ...c.builds, [charId]: b };
     careerRef.current = { ...c, builds };
-    if (token) { setUser(u => (u ? { ...u, career: { ...u.career, builds } } : u)); clearTimeout(buildTimer.current); buildTimer.current = setTimeout(() => patchMe({ builds: careerRef.current.builds }), 500); }
+    if (token) { setUser(u => (u ? { ...u, career: { ...u.career, builds } } : u)); patchMe({ builds }, 500); }
     else { const g = loadGuest(); g.career.builds = builds; saveGuest(g); }
     connRef.current?.send({ ...profileMsg(), builds }); return b;
   }, [token]);

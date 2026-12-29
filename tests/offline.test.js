@@ -33,6 +33,19 @@ test("boîte d'envoi : un réglage changé pendant l'envoi l'emporte sur l'ancie
   await box.flush("u", async () => { box.addPatch("u", { a: 2 }); throw fail(); }); await box.flush("u", async (k, x) => { sent = x; }); assert.deepEqual(sent, { a: 2, b: 1 });
 });
 
+test("boîte d'envoi : un réglage fait hors ligne n'écrase jamais un choix plus récent fait en ligne", async () => {
+  const box = createOutbox(memory()), server = {}; let slow = 0; const send = async (k, x) => { await new Promise(r => setTimeout(r, slow)); Object.assign(server, x); };
+  box.addPatch("u", { lang: "en", club: "ancien" }); // hors ligne ; puis le réseau revient et le joueur change encore d'avis
+  slow = 30; const first = box.flush("u", send); await new Promise(r => setTimeout(r, 5)); box.addPatch("u", { club: "nouveau" }); slow = 0; await Promise.all([first, box.flushPatch("u", send)]);
+  assert.deepEqual(server, { lang: "en", club: "nouveau" }); assert.equal(box.size("u"), 0); await box.flush("u", send); assert.equal(server.club, "nouveau");
+  box.addPatch("u", { club: "x" }); assert.equal((await box.flushPatch("u", async () => { throw fail(429); })).wait, 600000); assert.ok(box.hasPatch("u"), "limite de débit : gardé"); await box.flushPatch("u", async () => { throw fail(400); }); assert.ok(!box.hasPatch("u"), "refus définitif : abandonné");
+});
+
+test("boîte d'envoi : une préparation part après les matchs qui la débloquent", async () => {
+  const box = createOutbox(memory()), got = []; box.addPatch("u", { lang: "fr", builds: { a: 1 } }); box.addRun("u", { kind: "solo" });
+  await box.flush("u", async (k, x) => { got.push(k === "patch" ? Object.keys(x).join() : k); }); assert.deepEqual(got, ["lang", "solo", "builds"]); assert.equal(box.size("u"), 0);
+});
+
 async function fakeDist() {
   const dir = await mkdtemp(path.join(tmpdir(), "ll-sw-")); await mkdir(path.join(dir, "assets")); const w = (f, t) => writeFile(path.join(dir, f), t);
   await w("index.html", '<!doctype html><script type="module" crossorigin src="/assets/index-abc.js"></script>'); await w("assets/index-abc.js", "1"); await w("assets/view-def.js", "2"); await w("manifest.webmanifest", "{}"); return { dir, w };

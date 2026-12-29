@@ -685,11 +685,11 @@
       ],
       "kind": "project",
       "status": "active",
-      "sha256": "c435d33d0fe0e4d3d3acb82b91a54cd909568d0a1b1a4294b41a818de6fb8594",
-      "chars": 7314,
-      "size": 9685,
-      "mtime_ns": 1798544818014353205,
-      "revision": 8,
+      "sha256": "1deaaff3859dcfa7679172a7a433ca22001d4f517306914955fe19db871818ec",
+      "chars": 7377,
+      "size": 9761,
+      "mtime_ns": 1798551654184900810,
+      "revision": 9,
       "owner": "CTO",
       "reviewed": "",
       "review_by": "",
@@ -706,7 +706,7 @@
       "evidence_digest": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "e3db979f34fd61c434f4a2729349e7318647d36dd652347f6765662e61eebc6a",
+      "body_digest": "37d041f4af6a35c2e448a5e0ebd10a731df0e6c133e847edbba1af1afed18d58",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
@@ -769,7 +769,8 @@
         "../work/W-050.html#W-050",
         "../work/W-051.html#W-051",
         "../work/W-052.html#W-052",
-        "../work/W-053.html#W-053"
+        "../work/W-053.html#W-053",
+        "../work/W-054.html#W-054"
       ],
       "anchors": [
         "roadmap"
@@ -7899,6 +7900,138 @@
       ],
       "anchors": [
         "W-053"
+      ]
+    },
+    {
+      "id": "W-054",
+      "path": "work/W-054.html",
+      "title": "Mise en ligne sur Hostinger et relève sans perte",
+      "summary": "Le jeu est publié depuis main ; une mise à jour ne perd aucun compte et un réglage ancien n'écrase plus un choix récent.",
+      "tags": [
+        "hostinger",
+        "deploiement",
+        "releve",
+        "owner",
+        "boite",
+        "envoi",
+        "proxy",
+        "securite",
+        "dependances"
+      ],
+      "kind": "work",
+      "status": "review",
+      "sha256": "5f0aef19e8ce285c661883f0bd134b038827d0971bb14046526bc3b003b09d6a",
+      "chars": 2058,
+      "size": 4581,
+      "mtime_ns": 1798551880545216380,
+      "revision": 1,
+      "owner": "Claude (agent)",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [
+        "server",
+        "persistence",
+        "session",
+        "deploy"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "Le site répond en ligne ; deux navigateurs jouent le même match à la vitesse normale."
+        },
+        {
+          "id": "A2",
+          "text": "Un compte créé juste avant une mise à jour existe encore après."
+        },
+        {
+          "id": "A3",
+          "text": "Un réglage fait hors ligne n'écrase jamais un choix plus récent."
+        },
+        {
+          "id": "A4",
+          "text": "Un joueur ne peut pas contourner les limites en falsifiant son adresse."
+        },
+        {
+          "id": "A5",
+          "text": "Aucune faille connue dans les bibliothèques ; npm test et build verts."
+        }
+      ],
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/W-054/controles.txt",
+          "check": "deux navigateurs (PC et téléphone simulé) sur le site publié",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A1",
+          "text": "Première publication (fusion de la PR n° 3)."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-054/controles.txt",
+          "check": "tests/hosting.test.js ; deux vrais serveurs, six essais",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A2",
+          "text": "Ancien code : 0 compte conservé sur 6. Nouveau code : 6 sur 6."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/offline.test.js",
+          "check": "tests/offline.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A3",
+          "text": "Choix changé pendant l'envoi de l'ancien ; préparation envoyée après le match."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-054/controles.txt",
+          "check": "13 connexions refusées de suite sur le site publié, adresse falsifiée à chaque fois",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A4",
+          "text": "Bloqué au dixième essai environ avec TRUST_PROXY=2 ."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-054/controles.txt",
+          "check": "npm audit ; npm test (213/213) ; npm run build",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A5",
+          "text": "Suite complète verte."
+        }
+      ],
+      "body_digest": "39a7b2e978662b0f1ac1929c425203c1f7ddff3e49d25890cc7abd111451b8fe",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "../evidence/W-054/controles.txt",
+        "../evidence/W-054/controles.txt",
+        "../../tests/offline.test.js",
+        "../evidence/W-054/controles.txt",
+        "../evidence/W-054/controles.txt",
+        "../docs/roadmap.html#roadmap"
+      ],
+      "anchors": [
+        "W-054"
       ]
     }
   ]

@@ -11,9 +11,9 @@ les comptes sont stockés dans un fichier JSON (`data/lableague.json`).
   - **Hostinger Cloud / Business (Node.js Web App)** — déploiement depuis hPanel ;
   - ou **VPS Hostinger** — contrôle total (recommandé si vous voulez beaucoup de joueurs simultanés).
 
-> ⚠️ Le mode en ligne repose sur les WebSockets, une ligne directe entre le navigateur et le serveur. La documentation
-> des offres Web et Cloud de Hostinger dit les refuser ; en pratique, SliceX Tennis les utilise sur ces offres. À revérifier
-> après une mise en ligne. Sans WebSocket, le solo contre les bots fonctionne quand même : il tourne dans le navigateur.
+> Le mode en ligne repose sur les WebSockets, une ligne directe entre le navigateur et le serveur. La documentation des
+> offres Web et Cloud de Hostinger dit les refuser ; en pratique ils passent : match à deux vérifié en ligne le 29 décembre
+> 2026, à la vitesse normale. Si cela changeait, le solo contre les bots fonctionnerait encore : il tourne dans le navigateur.
 
 ## Variables d'environnement
 
@@ -23,7 +23,7 @@ les comptes sont stockés dans un fichier JSON (`data/lableague.json`).
 | `HOST` | `0.0.0.0` | Interface d'écoute. |
 | `DATA_DIR` | `./data` | Dossier du fichier de données (doit être **persistant** et **sauvegardé**). |
 | `DATA_FILE` | `$DATA_DIR/lableague.json` | Chemin complet du fichier de données (prioritaire sur `DATA_DIR`). |
-| `TRUST_PROXY` | `1` | Nombre de relais placés devant l'application, pour retrouver l'adresse réelle du joueur dans `X-Forwarded-For` : `1` = un proxy (Nginx), `2` = un réseau de diffusion (CDN) puis un proxy, `0` = aucun. Le journal affiche le nombre de relais vus à la première requête. |
+| `TRUST_PROXY` | `1` | Nombre de relais placés devant l'application, pour retrouver l'adresse réelle du joueur dans `X-Forwarded-For` : `1` = un proxy (Nginx), `2` = un réseau de diffusion (CDN) puis un proxy, `0` = aucun. Le journal montre la chaîne vue à la première requête, une lettre par adresse différente (`a a b`), jamais les adresses. |
 | `BACKUP_KEEP` | `7` | Nombre de copies quotidiennes conservées dans `backups/` (voir « Sauvegarde et restauration »). |
 
 Voir `.env.example`. Aucun secret n'est requis : les mots de passe sont hachés avec scrypt et un sel aléatoire.
@@ -42,13 +42,15 @@ Gérer → Avancé → Git*).
 | Fichier d'entrée | **`app.cjs`** | Le lanceur de Hostinger charge l'application avec `require()` ; ce fichier démarre `server/index.js` |
 | Dossier de sortie | vide | L'entrée est à la racine |
 | Variable `DATA_DIR` | un dossier **hors du site**, par ex. `/home/<compte>/lableague-data` | Chaque mise à jour remplace le dossier du site : des comptes rangés dedans seraient effacés |
+| Variable `TRUST_PROXY` | `2` | Hostinger annonce trois adresses, la dernière étant celle de son propre relais. Avec `1`, tous les joueurs auraient la même adresse et partageraient les mêmes limites (8 connexions) ; avec `2`, falsifier la sienne ne sert à rien |
 
 À savoir sur ces offres :
 
 - **Veille** : sans visiteur pendant 5 minutes, l'application s'arrête, puis redémarre à la visite suivante. Les comptes
   sont écrits sur disque 1,5 s après chaque changement. Une page du jeu ouverte suffit à garder le serveur éveillé.
-- **Mise à jour** : les matchs en ligne en cours sont interrompus. L'ancienne version cesse d'écrire dès que la nouvelle
-  démarre (fichier `lableague.json.owner`), pour ne pas écraser les comptes récents. Une seule instance à la fois.
+- **Mise à jour** : chaque fusion dans `main` republie le site. Les matchs en ligne en cours sont interrompus. La nouvelle
+  version se signale (`lableague.json.next`), l'ancienne enregistre tout, s'arrête et rend la main (elle supprime
+  `lableague.json.owner`), puis la nouvelle lit les comptes : environ une seconde, 5 au plus. Une seule instance à la fois.
 - **Vérification** : `https://votre-domaine/api/health` répond `{"ok":true,…}`.
 
 ## Option B — VPS Hostinger (Ubuntu) avec PM2 et Nginx
