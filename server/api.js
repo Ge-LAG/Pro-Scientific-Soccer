@@ -60,6 +60,12 @@ export function clientIp(req) {
   return req.socket?.remoteAddress || 'unknown';
 }
 
+// Forme de la chaîne de relais, sans aucune adresse : une lettre par adresse différente (« a a b »), pour régler TRUST_PROXY.
+export function relayShape(xff) {
+  const names = [], list = String(xff || '').split(',').map(s => s.trim()).filter(Boolean).slice(-8);
+  return list.map(x => { if (!names.includes(x)) names.push(x); return 'abcdefgh'[names.indexOf(x)]; }).join(' ') || 'aucun';
+}
+
 function bearer(req) {
   const h = req.headers.authorization;
   const m = typeof h === 'string' && /^Bearer\s+(\S+)$/i.exec(h);

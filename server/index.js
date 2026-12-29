@@ -10,7 +10,7 @@ import { promisify } from "node:util";
 import { WebSocketServer } from "ws";
 import { openDb, publicUser } from "./db.js";
 import { createAuth } from "./auth.js";
-import { createApi, reportResults, clientIp } from "./api.js";
+import { createApi, reportResults, clientIp, relayShape } from "./api.js";
 import { Lobby } from "../shared/lobby.js";
 import { masteryLevel } from "../shared/data/builds.js";
 
@@ -138,7 +138,7 @@ export async function start() {
   let app = null; const stop = async why => { console.log(`${why} : arrêt propre…`); await app?.close(); process.exit(0); };
   app = await createServer({ port, host: process.env.HOST || "0.0.0.0", dataFile, onSuperseded: () => setImmediate(stop, "Une version plus récente a pris le relais") });
   // aide au réglage de TRUST_PROXY : combien de relais devant l'application ? (aucune adresse n'est écrite dans le journal)
-  app.server.once("request", req => console.log(`Relais annoncés dans X-Forwarded-For : ${String(req.headers["x-forwarded-for"] || "").split(",").filter(x => x.trim()).length} ; TRUST_PROXY=${process.env.TRUST_PROXY ?? "1"}`));
+  app.server.once("request", req => console.log(`Relais dans X-Forwarded-For : ${relayShape(req.headers["x-forwarded-for"])} ; TRUST_PROXY=${process.env.TRUST_PROXY ?? "1"}`));
   process.on("SIGINT", () => stop("SIGINT"));
   process.on("SIGTERM", () => stop("SIGTERM"));
   return app;
