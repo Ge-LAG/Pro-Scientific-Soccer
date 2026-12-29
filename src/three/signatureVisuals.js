@@ -31,7 +31,7 @@ function glyphTexture(text) {
   let t = glyphCache.get(text); if (t) return t;
   const c = makeCanvas(128, 128), g = c.getContext("2d"), emoji = /\p{Extended_Pictographic}/u.test(text);
   g.textAlign = "center"; g.textBaseline = "middle"; let size = text.length > 4 ? 34 : text.length > 2 ? 46 : 72;
-  g.font = `800 ${size}px "Barlow Condensed", Rajdhani, sans-serif`; while (g.measureText(text).width > 116 && size > 16) { size -= 4; g.font = `800 ${size}px "Barlow Condensed", Rajdhani, sans-serif`; }
+  g.font = `800 ${size}px "Barlow Condensed", sans-serif`; while (g.measureText(text).width > 116 && size > 16) { size -= 4; g.font = `800 ${size}px "Barlow Condensed", sans-serif`; }
   if (!emoji) { g.shadowColor = "#fff"; g.shadowBlur = 14; }
   g.fillStyle = "#fff"; g.fillText(text, 64, 68); if (!emoji) { g.shadowBlur = 0; g.fillText(text, 64, 68); }
   t = canvasTexture(c); t.userData = { emoji }; glyphCache.set(text, t); return t;
@@ -44,7 +44,7 @@ function sealTexture(sig) {
   const circle = (r, w, a = 1) => { g.globalAlpha = a; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; };
   circle(244, 5); circle(228, 2, 0.6); circle(168, 3); circle(98, 4); circle(90, 1.5, 0.6);
   for (let i = 0; i < 72; i++) { g.save(); g.rotate(i / 72 * Math.PI * 2); g.globalAlpha = i % 6 ? 0.45 : 1; g.fillRect(-1.2, -228, 2.4, i % 6 ? 8 : 16); g.restore(); }
-  const n = 12; g.font = '800 34px "Barlow Condensed", Rajdhani, sans-serif';
+  const n = 12; g.font = '800 34px "Barlow Condensed", sans-serif';
   for (let i = 0; i < n; i++) { g.save(); g.rotate(i / n * Math.PI * 2); g.translate(0, -193); g.fillText(sig.glyphs[i % sig.glyphs.length], 0, 0); g.restore(); }
   for (const k of [0, 1]) { g.globalAlpha = 0.75; g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 3; i++) { const a = (i / 3) * Math.PI * 2 + k * Math.PI / 3; g[i ? "lineTo" : "moveTo"](Math.cos(a) * 166, Math.sin(a) * 166); } g.stroke(); }
   g.globalAlpha = 1; g.font = "88px sans-serif"; g.fillText(sig.icon, 0, 6);
@@ -71,7 +71,8 @@ export function createSignatureVisuals(scene, effects, ball) {
   let bi = 0;
   // traînées (rubans face caméra) : 3 disponibles (deux brins d'ADN + barreaux / arc + ramification / tracé au sol)
   function ribbon() {
-    const pos = new Float32Array(NT * 6), col = new Float32Array(NT * 6), idx = []; for (let i = 0; i < NT - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    // trois points par tranche : bord, cœur, bord (les bords sont noirs, donc invisibles en mélange additif : contour fondu)
+    const pos = new Float32Array(NT * 9), col = new Float32Array(NT * 9), idx = []; for (let i = 0; i < NT - 1; i++) { const a = i * 3; idx.push(a, a + 1, a + 3, a + 1, a + 4, a + 3, a + 1, a + 2, a + 4, a + 2, a + 5, a + 4); }
     const geo = keep(new THREE.BufferGeometry()); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage)); geo.setIndex(idx);
     const m = new THREE.Mesh(geo, keep(new THREE.MeshBasicMaterial({ ...additive, vertexColors: true, side: THREE.DoubleSide }))); m.frustumCulled = false; m.visible = false; m.renderOrder = 7; root.add(m);
     return { m, pos, col, pts: [] };
@@ -125,9 +126,9 @@ export function createSignatureVisuals(scene, effects, ball) {
     const P = r.pts, n = P.length; r.m.visible = n > 1; if (n < 2) return;
     for (let i = 0; i < NT; i++) {
       const j = Math.min(i, n - 1), a = P[Math.max(0, j - 1)], b = P[Math.min(n - 1, j + 1)], p = P[j], k = i >= n ? 0 : (j + 1) / n;
-      tmp.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); tmp2.set(cam.x - p[0], cam.y - p[1], cam.z - p[2]); tmp.cross(tmp2); const l = tmp.length() || 1; const w = width * (0.15 + 0.85 * k) / l; const o = i * 6;
-      r.pos[o] = p[0] + tmp.x * w; r.pos[o + 1] = p[1] + tmp.y * w; r.pos[o + 2] = p[2] + tmp.z * w; r.pos[o + 3] = p[0] - tmp.x * w; r.pos[o + 4] = p[1] - tmp.y * w; r.pos[o + 5] = p[2] - tmp.z * w;
-      const br = k * k * 1.6 * fade; for (const q of [o, o + 3]) { r.col[q] = lerp(tailCol.r, headCol.r, k) * br; r.col[q + 1] = lerp(tailCol.g, headCol.g, k) * br; r.col[q + 2] = lerp(tailCol.b, headCol.b, k) * br; }
+      tmp.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); tmp2.set(cam.x - p[0], cam.y - p[1], cam.z - p[2]); const near = smooth(0.8, 3.4, tmp2.length()); tmp.cross(tmp2); const l = tmp.length() || 1; const w = width * (0.2 + 0.8 * k) * 1.25 / l; const o = i * 9;
+      r.pos[o] = p[0] + tmp.x * w; r.pos[o + 1] = p[1] + tmp.y * w; r.pos[o + 2] = p[2] + tmp.z * w; r.pos[o + 3] = p[0]; r.pos[o + 4] = p[1]; r.pos[o + 5] = p[2]; r.pos[o + 6] = p[0] - tmp.x * w; r.pos[o + 7] = p[1] - tmp.y * w; r.pos[o + 8] = p[2] - tmp.z * w;
+      const h = k * k, br = h * 1.25 * fade * near; r.col[o + 3] = lerp(tailCol.r, headCol.r, h) * br; r.col[o + 4] = lerp(tailCol.g, headCol.g, h) * br; r.col[o + 5] = lerp(tailCol.b, headCol.b, h) * br;
     }
     r.m.geometry.attributes.position.needsUpdate = true; r.m.geometry.attributes.color.needsUpdate = true;
   }

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { createServer } from "../server/index.js";
 import { applyMatchResult, applySoloResult, applyDrillResult, defaultStats } from "../shared/progression.js";
-import { emptyCareer, cleanCareer, cleanSoloEntry, missionsOfDay, MISSIONS, dayKey, importGuest, SOLO_XP_DAY } from "../shared/career.js";
+import { emptyCareer, cleanCareer, cleanSoloEntry, missionsOfDay, MISSIONS, dayKey, importGuest, hasProgress, SOLO_XP_DAY } from "../shared/career.js";
 import { MASTERY_XP, masteryLevel } from "../shared/data/builds.js";
 import { DRILLS, medalOf, DRILL_SECONDS } from "../shared/data/drills.js";
 import { Lobby } from "../shared/lobby.js";
@@ -98,4 +98,12 @@ test("API : la carrière est enregistrée par compte (solo, atelier, préparatio
   const back = await j("POST", "/api/auth/login", { pseudo: "marie_c", password: "radium226" }); assert.equal(back.json.user.career.drills.green.best, 12); assert.equal(back.json.user.settings.camera, "far"); assert.equal(back.json.user.career.builds.loic.boots, "velcro");
   const pub = await j("GET", "/api/users/Marie_C"); assert.ok(pub.json.user.career.mastery.loic > 0); assert.equal(pub.json.user.career.missions, undefined); assert.equal(pub.json.user.settings, undefined);
   let last; for (let i = 0; i < 14; i++) last = await j("POST", "/api/me/drill", { id: "green", score: 1 }, tk); assert.equal(last.status, 429, "rafale limitée");
+});
+
+test("invité : des missions entamées suffisent pour que la progression soit reprise à l'inscription", () => {
+  assert.equal(hasProgress(emptyCareer()), false); assert.equal(hasProgress(null), false);
+  const day = dayKey(new Date()), id = missionsOfDay(day)[0].id;
+  const g = emptyCareer(); g.missions.day = day; g.missions.prog[id] = 1; assert.equal(hasProgress(g), true);
+  const c = emptyCareer(); assert.ok(importGuest(c, g)); assert.equal(c.missions.prog[id], 1);
+  const d = emptyCareer(); d.drills.green = { best: 5, tries: 1, day }; assert.equal(hasProgress(d), true);
 });

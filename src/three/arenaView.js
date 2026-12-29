@@ -67,7 +67,7 @@ export function createArenaView(container, options) {
     const c = document.createElement("canvas"); c.width = 256; c.height = 48; const g = c.getContext("2d");
     g.fillStyle = "rgba(5,8,20,.8)"; g.beginPath(); g.roundRect?.(2, 4, 252, 40, 12); g.fill?.(); if (!g.roundRect) g.fillRect(2, 4, 252, 40);
     g.strokeStyle = color; g.lineWidth = 3; g.strokeRect(4, 6, 248, 36);
-    g.fillStyle = "#fff"; g.font = "700 24px Rajdhani, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text.slice(0, 18), 128, 25);
+    g.fillStyle = "#fff"; g.font = '700 26px "Barlow Condensed", sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text.slice(0, 18), 128, 25);
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
     sp.scale.set(1.6, 0.3, 1); sp.renderOrder = 10; return sp;

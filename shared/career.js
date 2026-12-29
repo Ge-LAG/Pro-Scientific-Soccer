@@ -143,6 +143,9 @@ export function applyDrill(c, id, score, { now = new Date() } = {}) {
   return { id, score: v, best: c.drills[id].best, record, medal, newMedal, missions: missions.list, missionXp: missions.xp, xp: newMedal ? 20 * (newMedal - before) : 0 };
 }
 
+// Un invité a-t-il quelque chose à reprendre ? (maîtrise, records, réglages ou missions entamées)
+export const hasProgress = c => !!c && [c.mastery, c.drills, c.builds, c.missions?.prog].some(o => o && Object.keys(o).length > 0);
+
 // Reprise de la progression d'un invité à la création de son compte : acceptée une seule fois, plafonnée (déclarée par le navigateur).
 export function importGuest(c, guest) {
   if (c.imported || Object.keys(c.mastery).length || Object.keys(c.drills).length) return false;

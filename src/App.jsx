@@ -82,7 +82,7 @@ function Shell({ path, navigate }) {
         </header>
       )}
       <main className="main">{page}</main>
-      {!fullscreenGame && <footer className="footer">{t("footer.text")}</footer>}
+      {!fullscreenGame && <footer className="footer"><div className="morelinks">{NAV.filter(n => !n.tab).map(n => <button key={n.to} className="linkbtn" onClick={() => navigate(n.to)}>{n.icon} {t(n.key)}</button>)}</div>{t("footer.text")}</footer>}
       {!fullscreenGame && <nav className="tabbar" aria-label={t("nav.label")}>{NAV.filter(n => n.tab).map(n => <button key={n.to} className={n.match(path) ? "active" : ""} aria-current={n.match(path) ? "page" : undefined} onClick={() => navigate(n.to)}><i aria-hidden="true">{n.icon}</i>{t(n.key)}</button>)}</nav>}
     </div>
   );

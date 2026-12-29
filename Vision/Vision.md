@@ -73,6 +73,11 @@ mon personnage au moment décisif.
   appui sur la paroi) dont la réussite dépend du dribble ; **en défense**, un tacle (sans
   étourdissement) et un pressing plus sûr mais moins efficace ; les fautes donnent **coups francs et
   penaltys**, sans cartons (dans les deux modes).
+- **Frapper au bon moment** : la jauge de tir a une zone verte ; relâcher dedans donne une frappe parfaite. Ballon en
+  l'air : tête, volée ou retourné.
+- **Une frappe signature par scientifique** : enchaîner gestes, passes et récupérations remplit la jauge **Eurêka** ; pleine,
+  elle déclenche une frappe spectaculaire tirée du métier du personnage. Le gardien peut toujours l'arrêter.
+- **Sur ordinateur (clavier, souris, manette) comme sur téléphone**, en portrait ou en paysage.
 - **Changer de joueur en cours de match** quand mon équipe n'est pas complète en humains : je prends
   le contrôle du coéquipier le mieux placé (jamais celui d'un autre humain), à la demande ou
   automatiquement quand je fais une passe.
@@ -118,6 +123,9 @@ mon personnage au moment décisif.
 
 - **Grade académique** qui monte avec l'expérience : Stagiaire → Doctorant → Post-doc →
   Maître de conférences → Professeur → Directeur de recherche → Prix Nobel.
+- **Maîtrise de chaque scientifique** : plus je le joue, plus je débloque de talents, de crampons et de célébrations. Chaque
+  choix a un avantage **et** un inconvénient : la progression apporte des styles, jamais de la puissance.
+- **Missions du jour** et **ateliers** d'entraînement avec médailles, en solo comme en ligne.
 - **Classement** des managers (points gagnés ou perdus contre d'autres humains) et des joueurs de
   l'Arène (victoires, buts, passes décisives).
 - **Publications** (succès à débloquer) : « Premier article publié » (premier but), « Revue par les
@@ -161,4 +169,4 @@ mon personnage au moment décisif.
 - Tournois et championnats saisonniers entre clubs.
 - Nouveaux scientifiques et nouveaux domaines (astrophysique, neurosciences…).
 - Mode spectateur avec commentaires en direct, rediffusions des plus beaux buts.
-- Contrôles tactiles optimisés pour tablette.
+- Jouer sans réseau après une première visite ; catalogue commun avec SliceX Tennis.

@@ -83,6 +83,7 @@
   .tc-left, .tc-right { top: 40%; } .tc-pad { --u: clamp(60px, 17.5vw, 88px); bottom: calc(26px + var(--sb)); right: calc(10px + var(--sr)); } .tc-stick { top: calc(100% - 128px - var(--sb)); left: calc(88px + var(--sl)); }
   .end-score { flex-wrap: wrap; } .sb-plate { bottom: 40vh !important; padding-right: 50px; }
 }
+@media (max-width: 860px) { .hud-tip { display: none; } .ck { bottom: calc(122px + var(--sb)); } }
 @media (max-width: 1100px) { .pp-main { width: 150px; } .pp-pu { width: 100px; } }
 @media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
 .lg-sig svg { overflow: visible; } .lg-sig .ok { filter: drop-shadow(0 0 6px rgba(184, 255, 0, .6)); }

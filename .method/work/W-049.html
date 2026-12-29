@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Avatars à morphologie humaine et portraits 3D · METHOD V6</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V6</a><span>work · W-049</span></header><main>
+<article data-method data-revision="1" data-owner="Claude (agent)" id="W-049" data-title="Avatars à morphologie humaine et portraits 3D" data-summary="Corps anatomiques, visages modelés, tenues ajustées et portraits des 16 scientifiques dans toute l&#x27;interface." data-tags="avatar morphologie anatomie portrait visage corps rendu 3d" data-kind="work" data-status="review" data-components="render-3d ui">
+<p class="eyebrow">work / W-049</p><h1>Avatars à morphologie humaine et portraits 3D</h1>
+<dl><dt>Sprint</dt><dd>Vague 7 (M11) — Plaisir de jeu, carrière, téléphone</dd><dt>Résultat attendu</dt><dd>Les scientifiques ressemblent à de vrais corps humains, en jeu comme dans les menus.</dd><dt>Pourquoi (PO)</dt><dd>Demande directe de Guillaume : se mettre à la place d'un joueur, lister les améliorations, puis les réaliser.</dd><dt>Périmètre et points d'entrée</dt><dd><code>src/three/visual/avatar/</code>, <code>scripts/avatar/build_anatomy.py</code>, <code>scripts/portraits/</code>, <code>src/ui/portraits.js</code>.</dd><dt>Hors périmètre</dt><dd>Ressemblance photographique à des personnes réelles ; capture de mouvements.</dd><dt>Dépendances</dt><dd>W-020 (apparence), W-028 (visages). Ressources MakeHuman CC0, créditées dans <code>NOTICE.md</code>.</dd></dl>
+<h2>Critères d'acceptation</h2>
+<p data-criterion="A1">Quatre morphologies issues d'un corps anatomique, avec mains, visage et paupières animés.</p>
+<p data-criterion="A2">Les 22 coiffures, 8 styles de tenue et accessoires du Vestiaire restent utilisables.</p>
+<p data-criterion="A3">Un portrait et une image en pied par scientifique, affichés à la place des initiales.</p>
+<p data-criterion="A4">Personnages d'origine inchangés ; npm test et build verts.</p>
+<h2>Preuves</h2>
+<p data-evidence-for="A1" data-result="pass" data-check="comparaison visuelle avant / après" data-ref="../evidence/W-049/avant-apres.jpg" data-by="Claude (agent)" data-date="2026-12-29">Mêmes vues du Vestiaire et du coup d'envoi avant (à gauche) et après (à droite).</p>
+<p data-evidence-for="A2" data-result="pass" data-check="node --test tests/appearance.test.js" data-ref="../../tests/appearance.test.js" data-by="Claude (agent)" data-date="2026-12-29">Tous les tests d'apparence passent.</p>
+<p data-evidence-for="A3" data-result="pass" data-check="node --test tests/client8.test.js" data-ref="../../tests/client8.test.js" data-by="Claude (agent)" data-date="2026-12-29">16 portraits et 16 images en pied présents.</p>
+<p data-evidence-for="A4" data-result="pass" data-check="npm test (185/185) ; npm run build" data-ref="../../tests/data.test.js" data-by="Claude (agent)" data-date="2026-12-29">Comparaison automatique avec le prototype toujours verte.</p>
+<h2>Non vérifié</h2><p>Mesures faites avec un rendu logiciel, sans carte graphique : la fluidité et la beauté en qualité Haute ou Ultra restent à juger sur un vrai ordinateur.</p>
+<p>Définition de fini commune : <a href="../docs/roadmap.html#roadmap">feuille de route, section « Définition de fini »</a>. L'acceptation reste à Guillaume.</p></article></main><footer>METHOD 6.1.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

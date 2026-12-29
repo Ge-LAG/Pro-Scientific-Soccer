@@ -167,7 +167,7 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
       </Card>
 
       {ended && report ? <ReportView report={report} setup={setup} me={me} navigate={navigate} onLeave={onLeave} /> : (
-        <div className="grid split" style={{ gridTemplateColumns: "1fr 340px" }}>
+        <div className="grid split" style={{ gridTemplateColumns: "minmax(0, 1fr) 340px" }}>
           <div>
             <div className="row mb8"><div className="seg" role="radiogroup" aria-label={t("mr.view")}>{["2d", "3d"].map(v => <button key={v} role="radio" aria-checked={(view3d ? "3d" : "2d") === v} className={(view3d ? "3d" : "2d") === v ? "on" : ""} onClick={() => setSettings({ managerView: v })}>{t("mr.view." + v)}</button>)}</div></div>
             <div className="pitch-wrap mv-pitch" style={{ position: "relative" }} ref={wrapRef}>
@@ -261,7 +261,7 @@ function TeamHead({ team, you, away }) {
   return (
     <div className={"team" + (away ? " away" : "")}>
       {!away && <Crest club={team} />}
-      <div style={{ minWidth: 0 }}><div style={{ fontWeight: 800, fontFamily: "var(--f-ui)", fontSize: 18, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: team.colors[0] }}>{team.name}</div><div className="tiny muted">{team.bot ? "🤖 " + t("mr.bot") : "👤 " + (team.pseudo || "")}{you ? ` · ${t("mr.you")}` : ""}</div></div>
+      <div style={{ minWidth: 0 }}><div className="team-name" style={{ fontWeight: 800, fontFamily: "var(--f-ui)", fontSize: 18, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: team.colors[0] }}>{team.name}</div><div className="tiny muted team-who">{team.bot ? "🤖 " + t("mr.bot") : "👤 " + (team.pseudo || "")}{you ? ` · ${t("mr.you")}` : ""}</div></div>
       {away && <Crest club={team} />}
     </div>
   );

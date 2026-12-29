@@ -1,7 +1,7 @@
 // Session joueur : compte (pseudo + mot de passe, jeton), club, préférences, connexion de jeu active.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createLocalConnection, createWsConnection } from "../net/connection.js";
-import { cleanCareer, cleanSoloEntry } from "../../shared/career.js";
+import { cleanCareer, cleanSoloEntry, hasProgress } from "../../shared/career.js";
 import { applySoloResult, applyDrillResult, defaultStats } from "../../shared/progression.js";
 import { masteryLevel, sanitizeBuild } from "../../shared/data/builds.js";
 
@@ -58,7 +58,7 @@ export function SessionProvider({ children }) {
     const d = await api(register ? "/api/auth/register" : "/api/auth/login", { method: "POST", body: { pseudo, password } });
     dropConn(); ls.set("ll.token", d.token); setToken(d.token); setUser(d.user); adoptProfile(d.user, d.token);
     // nouveau compte : la progression faite en invité est reprise (plafonnée par le serveur), puis l'invité repart de zéro
-    if (register) { const g = loadGuest(); if (Object.keys(g.career.mastery).length || Object.keys(g.career.drills).length) api("/api/me/import", { method: "POST", token: d.token, body: { career: g.career } }).then(r => { setUser(r.user); ls.set("ll.guest", null); setGuest(loadGuest()); }).catch(() => {}); }
+    if (register) { const g = loadGuest(); if (hasProgress(g.career)) api("/api/me/import", { method: "POST", token: d.token, body: { career: g.career } }).then(r => { setUser(r.user); ls.set("ll.guest", null); setGuest(loadGuest()); }).catch(() => {}); }
     if (d.user.club) setClubState(c => ({ ...c, ...d.user.club }));
     else api("/api/me", { method: "PATCH", token: d.token, body: { club: toServerClub(ls.get("ll.club", DEFAULT_CLUB)) } }).catch(() => {});
     return d.user;

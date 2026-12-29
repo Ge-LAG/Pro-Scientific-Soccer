@@ -48,16 +48,24 @@
 /* ateliers */
 .drills { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; } .drill { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 8px; min-height: 250px; } .drill > img { position: absolute; right: -52px; top: 14px; height: 215px; opacity: .95; pointer-events: none; } .drill > *:not(img) { position: relative; max-width: 64%; } .drill .btn { max-width: none; align-self: flex-start; margin-top: auto; } .drill .medals { justify-content: flex-start; gap: 12px; margin: 2px 0; }
 
+label.row { flex-wrap: nowrap; } label.row input[type=checkbox] { flex: none; width: 20px; height: 20px; accent-color: var(--lime); }
+.morelinks { display: none; flex-wrap: wrap; justify-content: center; gap: 4px 18px; padding: 0 0 12px; } .morelinks button { min-height: 44px; font-size: 15px; }
 /* barre d'onglets du téléphone */
 .tabbar { display: none; }
+@media (max-width: 1000px) { .draft-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; } .draft-main { grid-column: 1 / -1; order: -1; } .draft-grid > .card { padding: 12px 10px; } .pick-empty { display: none; } }
 @media (max-width: 1080px) { .modes { grid-template-columns: 1fr 1fr; } .home-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) {
   .header { height: calc(52px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 12px 0; gap: 8px; } .header .nav { display: none; } .header-right { margin-left: auto; gap: 6px; } .brand { font-size: 14px; letter-spacing: 1px; } .brand small { display: none; }
   .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)); background: rgba(8, 10, 22, .94); border-top: 1px solid rgba(255, 255, 255, .1); } .tabbar button { border: 0; background: none; padding: 5px 2px; color: #aeb8cc; font: 600 13px/1.1 var(--f-ui); display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; } .tabbar button i { font-size: 21px; line-height: 1; font-style: normal; } .tabbar button.active { color: var(--lime); }
+  .header { background: rgba(8, 10, 22, .97); flex-wrap: nowrap; } .brand { white-space: nowrap; } .pick-role { visibility: hidden; } .header-right .btn { max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .toasts { left: 12px; right: 12px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); align-items: center; }
+  .setup-pitch { aspect-ratio: 1 / 1; } .setup-pitch button .sp-role, .setup-pitch button .archetype-badge { display: none; }
+  .scoreboard { gap: 6px; } .scoreboard .team { flex-direction: column; gap: 4px; align-items: flex-start; } .scoreboard .team.away { flex-direction: column-reverse; align-items: flex-end; } .scoreboard .team-who { display: none; } .scoreboard .center .tiny { max-width: 210px; margin: 0 auto; } .scoreboard .team-name { font-size: 13px !important; white-space: normal !important; line-height: 1.1; }
   .main { padding-bottom: 74px; } .footer { margin-bottom: 64px; } .page { padding: 16px 14px 32px; } .home { padding: 0 14px 28px; }
   .hh { grid-template-columns: 1fr; min-height: 0; padding-top: 18px; } .hh::before { left: 34%; bottom: auto; height: 318px; } .hh::after { left: 29%; width: 46%; bottom: auto; height: 318px; } .hh::before { left: 34%; bottom: 34%; } .hh::after { left: 29%; width: 46%; bottom: 34%; } .hh-art { height: 300px; order: -1; } .hh-art img { height: 330px; bottom: -26px; left: 60%; } .hh-name { bottom: 6px; } .hh-name b { font-size: 30px; } .hh-pick { top: 0; } .hh-copy { position: relative; z-index: 1; } .hh-copy h1 { margin: 0 0 10px; } .play { width: calc(100% - 20px); margin: 18px 10px 12px; }
   .modes { gap: 10px; } .mode { min-height: 118px; padding: 14px; } .mode b { font-size: 23px; } .mode span { font-size: 12.5px; } .mode i { font-size: 25px; right: 12px; top: 8px; }
-  .home-grid, .cv-top, .rewards-grid { grid-template-columns: 1fr; } .topts { grid-template-columns: 1fr; } .grid.split { grid-template-columns: 1fr !important; }
+  .roster-grid { grid-template-columns: 1fr 1fr !important; gap: 10px !important; } .pcard { padding: 10px 10px 12px; } .pcard-art { height: 160px; margin-inline: -10px; } .pcard-art img { height: 176px; }
+  .morelinks { display: flex !important; }
+  .home-grid, .cv-top, .rewards-grid { grid-template-columns: 1fr; } .topts { grid-template-columns: 1fr; } .grid.split { grid-template-columns: minmax(0, 1fr) !important; }
 }
 @media (max-height: 480px) and (orientation: landscape) { .hh { min-height: 300px; } .play { margin: 12px 0 8px; } .hh-copy h1 { font-size: 46px; } }
 .pd-art img { height: 330px; margin: -14px 0 0; filter: drop-shadow(0 16px 18px rgba(0, 0, 0, .5)); } .pd-art { background: radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--pc) 45%, transparent), transparent 68%); }

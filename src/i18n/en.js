@@ -89,7 +89,7 @@ export default {
   "season.again": "New season", "season.reset": "Abandon season", "season.resetConfirm": "Abandon the current season?", "season.backToSeason": "Back to the championship", "season.hubHint": "Solo career mode: table, fixtures, title.",
   "mh.lead": "Draft, pick your line-up, then run the match live. Every decision counts: strategy, power-up timing, substitutions.",
   "mh.vsBot": "Against a virtual manager", "mh.vsBotDesc": "Perfect for learning. Everything runs in your browser.", "mh.difficulty": "Level", "mh.speed": "Match speed", "mh.length": "Length",
-  "mh.short": "Short", "mh.normal": "Normal", "mh.long": "Long", "mh.play": "Start", "mh.offlineOk": "Works even offline. No XP in solo.",
+  "mh.short": "Short", "mh.normal": "Normal", "mh.long": "Long", "mh.play": "Start", "mh.offlineOk": "Works even offline. Daily missions count here too.",
   "mh.online": "Online", "mh.onlineDesc": "Face another manager. In quick match, a bot steps in if nobody shows up within 25 s.", "mh.privateRoom": "Private room (code)", "mh.publicRoom": "Public room",
   "mh.openRooms": "Open rooms", "mh.noRooms": "No public room at the moment.", "mh.watch": "Watch", "mh.customizeClub": "Customise my club",
 
