@@ -5,13 +5,13 @@ Jeu de football **5 contre 5 de scientifiques**, jouable **en ligne dans le navi
 - **🧪 Le Labo Tactique (Manager 1v1)** — draft en serpentin des 16 scientifiques, composition, formation,
   stratégie, puis match en direct (vue tactique 2D ou **vue Stade 3D**) : power-ups, remplacements, matrice tactique,
   synergies de domaine, rapport complet. Contre un autre manager en ligne ou un manager virtuel (3 niveaux).
-- **🏟️ L'Arène (Action 5v5 à la 3ᵉ personne)** — incarnez un scientifique dans une arène vitrée en 3D (Three.js) :
+- **🏟️ L'Arène (Action 5v5 à la 3ᵉ personne)** — incarne un scientifique dans une arène vitrée en 3D (Three.js) :
   sprint, tir chargé, passes, lobs, tacles glissés, plongeons du gardien, power-up de domaine. Jusqu'à 10 humains,
   **bots de complément**, entrée/sortie en cours de match.
 
 Points forts : matrice tactique pierre-feuille-ciseaux entre les 6 stratégies scientifiques, synergies de domaine,
 causerie de mi-temps, courbe xG, vue Stade 3D du match Manager ; dans l'Arène, ralenti automatique des buts,
-appel de balle (vos coéquipiers bots vous servent), crochet, mini-carte, entraînement guidé ; commentaire vocal
+appel de balle (tes coéquipiers bots te servent), crochet, mini-carte, entraînement guidé ; commentaire vocal
 des buts, grades académiques, ELO, 18 « publications » (succès), récompenses cosmétiques de club.
 
 **Nouveautés (vague premium)** :
@@ -39,21 +39,48 @@ des buts, grades académiques, ELO, 18 « publications » (succès), récompense
   **coups francs et penaltys**, aucun carton (Arène et Manager). Chaque caractéristique a un effet mesurable (tests).
 - **Visages** : formes de visage, d'yeux, sourcils, nez ; têtes adultes ; coiffures réalistes (mulets dans la liste).
 
+**Vague 7 (plaisir de jeu, carrière, téléphone)** :
+
+- **Corps humains** : avatars sculptés sur une base anatomique libre (MakeHuman, CC0), 4 morphologies, muscles, doigts,
+  visages modelés, tenues découpées sur le corps ; portraits 3D des 16 scientifiques dans toute l'interface.
+- **Frappe en zone verte** : la jauge a une zone verte, relâcher dedans donne une frappe parfaite ; frappe enroulée,
+  annulable (feinte de frappe) ; **têtes, volées et retournés** sur ballon aérien.
+- **13 gestes techniques** : aux 7 premiers s'ajoutent élastique, râteau, sombrero, arc-en-ciel, grand pont et feinte
+  de frappe ; ils s'enchaînent (combo) et remplissent la jauge **Eurêka**.
+- **16 frappes signatures** (une par scientifique : Double hélice, Réaction en chaîne, Boucle infinie…) quand la jauge
+  Eurêka est pleine : mise en scène, trajectoire et effets propres, geste à réussir au bon moment ; toujours arrêtables.
+- **Carrière** : maîtrise de chaque scientifique (10 niveaux), talents et crampons sous forme de **compromis** (jamais plus
+  fort, seulement différent), célébrations à débloquer, **3 missions par jour**, 5 **ateliers** d'entraînement avec médailles.
+- **Progression sauvegardée** sur le compte (pseudo + mot de passe), y compris en solo ; un invité garde la sienne dans son
+  navigateur, et elle est reprise s'il crée un compte.
+- **PC, manette et téléphone** (portrait et paysage) : boutons tactiles selon la situation, balayage = geste technique,
+  menus entièrement navigables à la manette, jeu installable sur l'écran d'accueil.
+- **Temps forts** : en fin de match d'Arène, revoir chaque but (8 au plus) au ralenti, avec buteur, geste et passeur.
+- **Tenue du club** : aperçu 3D sur la page Club (face, dos, écusson) ; en Arène privée ou solo, l'équipe de l'hôte porte
+  vraiment le nom, les couleurs et l'écusson de son club.
+- **Jeu sans réseau** : après une première visite, le solo (Arène, Manager, ateliers) s'ouvre sans connexion ; la
+  progression est envoyée au compte dès le retour du réseau ; un bandeau propose les nouvelles versions.
+
 ### Commandes par défaut (schéma « flèches + main gauche »)
 
 | Action | Clavier (position physique, libellé AZERTY / QWERTY) | Manette |
 | --- | --- | --- |
 | Se déplacer | Flèches | Stick gauche |
 | Sprint (maintenir) | Espace (pouce) / Maj | RT |
-| Tir (maintenir = charger) · adversaire au ballon : tacle | D | B |
+| Tir (maintenir = charger, relâcher dans la zone verte) · ballon en l'air : tête, volée ou retourné · adversaire au ballon : tacle | D | B |
 | Passe · adversaire au ballon (maintenir) : pressing | S | A |
 | Lob | Q / A | X |
-| Geste technique (+ direction : feinte, roulette, crochet, petit pont, une-deux ou appui sur la paroi) | F | Y |
+| Geste technique (+ direction ; pendant une frappe chargée : feinte de frappe) | F | Y, ou stick droit d'un coup sec |
 | Tacle (touche dédiée) · Pressing (maintenir) | X · W / Z | → · ← |
 | Changer de joueur | A / Q | LB |
-| Appel de balle | Z / W | R3 |
+| Appel de balle | Z / W | ↑ |
+| Frappe signature (jauge Eurêka pleine), puis Tir au bon moment | G | R3 |
 | Power-up 1 / 2 | E / R | RB / LT |
 | Caméra · Tableau · Menu | C · Tab · Échap | View · ↓ · Menu |
+
+**Sur téléphone** : pouce gauche n'importe où à gauche = joystick (pousser à fond = sprint) ; à droite, les boutons changent
+selon la situation (Tir / Passe avec le ballon, Tacle / Pressing sans) ; balayer l'écran à droite = geste technique dans
+cette direction ; bouton 💡 quand la jauge Eurêka est pleine.
 
 Schéma « clavier + souris » (ZQSD / WASD, souris pour la caméra) disponible dans les réglages ; toutes les commandes sont réaffectables.
 
@@ -130,20 +157,25 @@ il apparaît après la fusion de la branche qui l'introduit ; on choisit alors l
 shared/             code isomorphe (serveur ET navigateur)
   data/             personnages, power-ups (64), caractéristiques (budget), textes de profil (bios adaptatives,
                     archétypes), apparences, narration FR/EN, enrichissements, formations, stratégies
+  club.js           identité du club : contrôle des valeurs, couleurs portées en match
   profile.js        apparences et sélections de power-ups d'un joueur (nettoyées)
   manager/          moteur de match Manager v3 (déterministe) + manager virtuel
   action/           simulation physique de l'Arène (30 Hz) + bots
   rooms/            salles Manager / Arène (draft, composition, match, entrée en cours de partie)
   lobby.js          salles, codes, partie rapide
   progression.js    XP, grades académiques, ELO, publications (succès)
+  career.js         carrière : maîtrise par scientifique, missions du jour, ateliers, reprise de la progression d'invité
 server/             Node.js : HTTP statique + API REST + WebSocket (ws), comptes (scrypt), persistance JSON
+app.cjs             point d'entrée pour les hébergeurs qui chargent l'application eux-mêmes (Hostinger)
 src/                client React 19 + Vite
   pages/            accueil, scientifiques, power-ups, club, compte, profil, classement, aide, réglages, Manager, Arène
   render2d/         vue tactique canvas
   three/            vue 3D : stade, avatars procéduraux animés, ballon, effets, caméras (cameraRig), contrôles
                     (controls + input), pipeline de rendu et qualité adaptative (render/), adaptateur Manager → 3D
+  pwa/ · net/       jeu sans réseau (service worker, boîte d'envoi), API et temps réel
   audio/            sons synthétisés (WebAudio)
   i18n/             catalogues FR / EN
+scripts/            outils hors ligne : corps des avatars (avatar/), portraits et icônes (portraits/), parcours navigateur
 tests/              node:test
 deploy/             guide Hostinger
 archive/            ancien code Rust (desktop/mobile) et prototype React, conservés pour référence
@@ -152,6 +184,39 @@ archive/            ancien code Rust (desktop/mobile) et prototype React, conser
 Le **solo contre les bots** exécute le même code de salle directement dans le navigateur : il fonctionne même sans
 serveur. En ligne, le serveur fait autorité (anti-triche) ; le client interpole les instantanés et prédit le
 déplacement du joueur local.
+
+### Où est gardée la progression ?
+
+Le navigateur envoie le résultat d'un match ou d'un atelier au serveur ; le serveur le vérifie, le borne, calcule lui-même
+l'expérience et l'écrit dans son fichier de données (`data/`, sauvegardé chaque jour dans `data/backups/`). Un match **en
+ligne** est arbitré par le serveur : ses résultats sont sûrs. Un match **solo** se joue dans le navigateur : il rapporte une
+part réduite, plafonnée par jour, et ne compte jamais pour le classement.
+
+### Comment le jeu fonctionne sans réseau
+
+À la première visite, le navigateur installe un petit programme, `sw.js` (« service worker »), qui garde une copie des
+fichiers du jeu. Sans réseau, il les fournit à la place du serveur. La liste des fichiers est écrite à chaque
+`npm run build` par `scripts/pwa-plugin.mjs`, avec un numéro de version : si elle change, l'ancienne copie est effacée.
+Rien de ce qui passe par `/api` ou `/ws` n'est gardé. Les résultats obtenus hors ligne attendent dans une « boîte
+d'envoi » du navigateur (`src/net/outbox.js`), une par compte, puis partent au retour du réseau.
+En développement (`npm run dev`), ce mécanisme est désactivé.
+
+| Route | Rôle |
+| --- | --- |
+| `POST /api/auth/register` · `/login` · `/logout` | créer un compte, se connecter, se déconnecter |
+| `GET` / `PATCH` / `DELETE /api/me` | lire son profil, enregistrer préparation et réglages, supprimer son compte |
+| `POST /api/me/solo` · `/drill` | enregistrer un match solo, un score d'atelier |
+| `POST /api/me/import` | reprendre la progression d'invité, une seule fois |
+
+### Refaire les portraits ou les corps (facultatif)
+
+`scripts/portraits/render.mjs` photographie les avatars 3D (Playwright requis) ; `icons.mjs` fabrique les icônes de
+l'application ; `scripts/avatar/build_anatomy.py` reconstruit le corps à partir des fichiers MakeHuman. Le jeu n'exécute
+jamais ces scripts : leurs résultats sont déjà dans le dépôt.
+
+## Crédits
+
+Voir [`NOTICE.md`](NOTICE.md) : corps MakeHuman / MPFB2 (CC0), polices Barlow Condensed, Inter et Orbitron (licence OFL).
 
 ## Déploiement
 

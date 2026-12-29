@@ -1,4 +1,4 @@
-// Avatar 3D cel-shadé d'un joueur-scientifique : un seul maillage skinné (+ contour « coque inversée »),
+// Avatar 3D d'un joueur-scientifique : un seul maillage skinné (corps anatomique + tenue + tête), donc un seul appel de rendu ;
 // apparence personnalisable (shared/data/appearance.js) et animation procédurale par états (avatar/anim.js).
 // Conventions : pieds à y=0, regarde vers +Z local, gauche du joueur = +X local, hauteur ≈ player.taille.
 import * as THREE from "three";
@@ -7,11 +7,11 @@ import {
 } from "./util.js";
 import { defaultAppearance, sanitizeAppearance } from "../../../shared/data/appearance.js";
 import { DETAIL, mergeParts, V3 } from "./avatar/kit.js";
-import { H0, BONES, B, PARENT_INDEX, bodyMetrics, torsoW } from "./avatar/skeleton.js";
-import { buildBody, KEEPER } from "./avatar/body.js";
+import { H0, BONES, B, PARENT_INDEX, bodyMetrics } from "./avatar/skeleton.js";
+import { buildBody, onTorso, KEEPER } from "./avatar/body.js";
 import { buildHead } from "./avatar/head.js";
 import { buildAccessory, capeSurf, capeW } from "./avatar/accessories.js";
-import { bodyMaterial, outlineMaterial, lensMaterial, toonGradient, starMaterial } from "./avatar/materials.js";
+import { bodyMaterial, lensMaterial, toonGradient, starMaterial } from "./avatar/materials.js";
 import { createAnimator, CELEBRATIONS } from "./avatar/anim.js";
 import { drawDecal, drawLabel, drawMarker } from "./avatar/labels.js";
 
@@ -31,11 +31,9 @@ function palette(app, teamColor, teamColor2, keeper) {
   const skin = skinColor(app.skin), hair = C3(app.hairColor), beard = C3(app.facialHairColor), team = C3(teamColor);
   const acc = C3(app.outfitColor);
   return {
-    skin, skinDark: skin.clone().multiplyScalar(0.78), nose: mix(skin, "#c8705e", 0.07), blush: mix(skin, "#ff6f80", 0.3),
-    // détails du visage adulte
-    lid: mix(skin, "#4a2018", 0.42), lidLine: mix(skin, "#3a1a16", 0.45), lash: mix(hair, "#0c0808", 0.7), caruncle: mix(skin, "#e07a7a", 0.45),
-    nostril: mix(skin, "#1e0c0a", 0.75), lip: mix(skin, "#9c4a44", 0.3), lipLine: mix(skin, "#2e1010", 0.72), scar: mix(skin, "#fff0ea", 0.32),
-    sclera: C3("#ece8e1"), irisDark: C3(app.eyeColor).multiplyScalar(0.28),
+    skin, blush: mix(skin, "#c8443e", 0.42).multiplyScalar(0.96), lid: mix(skin, "#4a2018", 0.35), lash: mix(hair, "#0c0808", 0.7),
+    lip: mix(skin, "#a03a3c", 0.45), scar: mix(skin, "#fff0ea", 0.32),
+    sclera: C3("#e9e5de"), scleraPink: C3("#d8bdb4"), irisDark: C3(app.eyeColor).multiplyScalar(0.3),
     team: keeper ? C3(KEEPER.jersey) : team.clone(), teamRaw: team, team2: C3(teamColor2), teamDk: team.clone().multiplyScalar(0.62),
     trim: keeper ? team.clone() : acc.clone(), acc, accDk: acc.clone().multiplyScalar(0.55),
     shoe: C3(app.shoeColor), eye: C3(app.eyeColor), hair, brow: mix(hair, "#000000", 0.28), beard, stubble: mix(skin, beard, 0.42),
@@ -76,8 +74,10 @@ const G = {
 };
 const markerTex = blob => cached(`av:marker:${blob ? 1 : 0}`, () => { const c = makeCanvas(128, 128); drawMarker(c, blob); return canvasTexture(c); });
 
-// Dossard enroulé sur le dos (ou la cape), skinné comme le tronc
-function decalGeometry(M, backOff, cape) {
+// Dossard enroulé sur le dos (ou la cape), skinné comme le tronc ; écusson du club sur le cœur (même maillage : pas de
+// dessin supplémentaire). Texture : dossard en haut (256 × 256), écusson dans la bande du bas (64 × 64).
+const DECAL_H = 320;
+function decalGeometry(M, backOff, cape, frontOff = null) {
   const nu = 8, nv = 6, pos = [], nor = [], uv = [], si = [], sw = [], idx = [];
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
     const u = i / nu, v = j / nv;
@@ -86,19 +86,26 @@ function decalGeometry(M, backOff, cape) {
       p = capeSurf(M, backOff, lerp(0.62, -0.62, u), lerp(0.07, 0.43, v));
       p.z -= 0.007; n = V3(0, 0, -1); w = capeW(p.x, p.y);
     } else {
-      const y = lerp(1.405, 1.105, v), t = M.torsoAt(y), rx = t.rx + backOff + 0.004, rz = t.rz + backOff + 0.004;
-      const ds = rz, s = lerp(0.135, -0.135, u), a = Math.PI - s / ds;
-      p = V3(rx * Math.sin(a), y, t.z + rz * Math.cos(a));
-      n = V3(Math.sin(a) / rx, 0, Math.cos(a) / rz).normalize();
-      w = torsoW(p.x, p.y);
+      const y = lerp(1.41, 1.12, v), r = M.shell(y, Math.PI).r + backOff, q = onTorso(M, y, Math.PI - lerp(0.135, -0.135, u) / r, backOff + 0.004);
+      p = q.p; n = q.n; w = M.skinW(p.x, p.y, p.z);
     }
-    pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); uv.push(u, 1 - v);
+    pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); uv.push(u, 1 - v * 256 / DECAL_H); skin(w);
+  }
+  function skin(w) {
     const ws = w.filter(e => e[1] > 1e-4).slice(0, 4), tot = ws.reduce((a, e) => a + e[1], 0) || 1;
     for (let k = 0; k < 4; k++) { si.push(ws[k] ? ws[k][0] : 0); sw.push(ws[k] ? ws[k][1] / tot : 0); }
   }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
     const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1;
     idx.push(a, c, b, b, c, d);
+  }
+  if (frontOff != null) {
+    const n0 = pos.length / 3, N = 4, half = 0.046, yc = 1.33, ac = 0.42;
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const u = i / N, v = j / N, y = yc + half - v * half * 2, q = onTorso(M, y, ac + lerp(-half, half, u) / (M.shell(y, ac).r + frontOff), frontOff + 0.004), p = q.p;
+      pos.push(p.x, p.y, p.z); nor.push(q.n.x, q.n.y, q.n.z); uv.push(u * 64 / 256, (1 - v) * 64 / DECAL_H); skin(M.skinW(p.x, p.y, p.z));
+    }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = n0 + j * (N + 1) + i, c = a + N + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
@@ -113,12 +120,12 @@ function decalGeometry(M, backOff, cape) {
 // ───────────────────────── Avatar ─────────────────────────
 
 export function createAvatar(player, {
-  teamColor = NEON.cyan, teamColor2 = "#111111", isKeeper = false, quality = "high", appearance, teamMarker = true,
+  teamColor = NEON.cyan, teamColor2 = "#111111", isKeeper = false, quality = "high", appearance, teamMarker = true, crest = "",
 } = {}) {
-  const q = normQuality(quality), low = q === "low", d = DETAIL[q], withOutline = !low, shadows = q === "high";
+  const q = normQuality(quality), low = q === "low", d = DETAIL[q], shadows = q === "high";
   const accent = player.color || NEON.cyan;
   let app = appearance ? sanitizeAppearance(appearance, player.id) : defaultAppearance(player.id);
-  let keeper = !!isKeeper, team1 = teamColor, team2 = teamColor2;
+  let keeper = !!isKeeper, team1 = teamColor, team2 = teamColor2, badge = crest;
 
   const root = new THREE.Group();
   root.name = `avatar:${player.id}`;
@@ -148,12 +155,11 @@ export function createAvatar(player, {
     const M = bodyMetrics(app.build);
     const col = palette(app, team1, team2, keeper);
     furColor = mix(app.outfitColor, "#bfc2cc", 0.6);
-    const ctx = { M, d, q, key: `${M.build}|${d}`, parts: [], col, app, furColor };
+    const ctx = { M, d, q, key: `${M.build}|${d}`, parts: [], col, app, furColor, id: player.id };
     const info = buildBody(ctx, app.outfit);
     const headInfo = buildHead(ctx, info.hood || null);
     if (app.accessory !== "none") buildAccessory(ctx, app.accessory, info);
-    const parts = ctx.parts.map(p => ({ s: p.s, c: C3(p.c), c2: p.c2 != null ? C3(p.c2) : null, g: p.g || 0, o: p.o !== false }));
-    const merged = mergeParts(parts, withOutline);
+    const merged = mergeParts(ctx.parts.map(p => ({ ...p, c: C3(p.c), c2: p.c2 != null ? C3(p.c2) : null })));
     return { M, info, headInfo, col, ...merged };
   }
   function setRest(M, pv, face) {
@@ -175,24 +181,18 @@ export function createAvatar(player, {
   body.add(bones[B.hips]);
   body.castShadow = shadows;
   rig.add(body);
-  let outline = null;
-  if (withOutline) {
-    outline = mkSkinned(vis.ogeo || new THREE.BufferGeometry(), outlineMaterial());
-    outline.castShadow = false;
-    rig.add(outline);
-  }
 
   // dossard (nom + numéro)
-  const decalCanvas = makeCanvas(256, 256);
+  const decalCanvas = makeCanvas(256, DECAL_H);
   const decalTex = canvasTexture(decalCanvas);
-  const decalMat = new THREE.MeshToonMaterial({ map: decalTex, gradientMap: toonGradient(), transparent: true, alphaTest: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const decal = mkSkinned(decalGeometry(vis.M, vis.info.backOff, app.accessory === "cape"), decalMat);
+  const decalMat = new THREE.MeshLambertMaterial({ map: decalTex, transparent: true, alphaTest: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const decal = mkSkinned(decalGeometry(vis.M, vis.info.backOff, app.accessory === "cape", badge ? vis.info.frontOff : null), decalMat);
   decal.castShadow = false;
   decal.renderOrder = 1;
   rig.add(decal);
   function refreshDecal() {
     const back = app.accessory === "cape" ? vis.col.teamRaw : C3(vis.info.backColor || vis.col.team);
-    drawDecal(decalCanvas, player.nom || player.id, player.numero ?? "", "#" + back.getHexString(), "#" + vis.col.trim.getHexString());
+    drawDecal(decalCanvas, player.nom || player.id, player.numero ?? "", "#" + back.getHexString(), "#" + vis.col.trim.getHexString(), badge && { icon: badge, bg: "#" + vis.col.team2.getHexString(), rim: "#" + vis.col.teamDk.getHexString() });
     decalTex.needsUpdate = true;
   }
 
@@ -283,17 +283,17 @@ export function createAvatar(player, {
 
   // ── Reconstruction (apparence, couleurs, gardien) : garde la pose et l'état ──
   function rebuild() {
-    const old = [body.geometry, outline?.geometry, decal.geometry];
+    const old = [body.geometry, decal.geometry];
     vis = buildVisual();
     setRest(vis.M, vis.headInfo.pivots, vis.headInfo.face);
     body.geometry = vis.geo;
-    if (outline) outline.geometry = vis.ogeo || new THREE.BufferGeometry();
-    decal.geometry = decalGeometry(vis.M, vis.info.backOff, app.accessory === "cape");
+    decal.geometry = decalGeometry(vis.M, vis.info.backOff, app.accessory === "cape", badge ? vis.info.frontOff : null);
     for (const g of old) g?.dispose();
     buildLenses();
     placeLabel();
     placeStars();
     refreshDecal();
+    anim.setExpression(app.eyes);
     markerMat.color.set(team1);
   }
   refreshDecal();
@@ -341,9 +341,10 @@ export function createAvatar(player, {
     app = sanitizeAppearance(a, player.id);
     rebuild();
   }
-  function setTeamColors(c1, c2) {
+  function setTeamColors(c1, c2, icon) {
     if (c1) team1 = c1;
     if (c2) team2 = c2;
+    if (icon !== undefined) badge = icon;
     rebuild();
   }
   function setLookAt(v) { anim.setTarget(v && v.isVector3 ? v : null); }
@@ -369,15 +370,17 @@ export function createAvatar(player, {
     skeleton.dispose();
   }
 
+  anim.setExpression(app.eyes);
   setState({ speed: 0, action: "idle" }, 0);
 
   return {
+    setExpression: v => anim.setExpression(v || app.eyes), // expression forcée (portraits)
     group: root, player, height,
     setState, setKeeper, setHighlight, setPowerUp, setLabelVisible, dispose,
     setAppearance, setLookAt, setTeamColors,
     get isKeeper() { return keeper; },
     get appearance() { return { ...app }; },
     get celebration() { return CELEBRATIONS[anim.variant % CELEBRATIONS.length]; },
-    get stats() { return { vertices: vis.verts, outlineVertices: vis.ogeo ? vis.ogeo.attributes.position.count : 0, bones: bones.length }; },
+    get stats() { return { vertices: vis.verts, triangles: vis.tris, bones: bones.length }; },
   };
 }

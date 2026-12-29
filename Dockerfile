@@ -4,7 +4,8 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
-RUN npm run build && npm prune --omit=dev
+# .npmrc garde les outils de construction : on le retire avant de les enlever de l’image finale
+RUN npm run build && rm -f .npmrc && npm prune --omit=dev
 
 FROM node:22-alpine
 WORKDIR /app

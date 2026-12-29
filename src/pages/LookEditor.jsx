@@ -5,6 +5,7 @@ import { useI18n } from "../i18n/index.jsx";
 import { useSession } from "../store/session.jsx";
 import { Card, Kicker, Avatar, Seg } from "../ui/components.jsx";
 import { LoadoutPicker } from "../ui/LoadoutPicker.jsx";
+import { BuildEditor } from "../ui/BuildEditor.jsx";
 import { StatsEditor } from "../ui/StatsEditor.jsx";
 import { ArchetypeBadge, RoleFit, useMyPlayer } from "../ui/profile.jsx";
 import { composeBio } from "../../shared/data/profileText.js";
@@ -27,9 +28,9 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 export default function LookEditor({ id, tab: routeTab, navigate }) {
   const { t, lang } = useI18n();
   const { looks, setLook, loadouts, setLoadout, settings, statAlloc, setCharStats } = useSession();
-  const mode = routeTab === "stats" ? "stats" : "look"; // Apparence / Caractéristiques
+  const mode = routeTab === "stats" || routeTab === "prep" ? routeTab : "look"; // Apparence / Caractéristiques / Préparation
   const my = useMyPlayer();
-  const go = (cid, m = mode) => navigate("/look/" + cid + (m === "stats" ? "/stats" : ""));
+  const go = (cid, m = mode) => navigate("/look/" + cid + (m === "look" ? "" : "/" + m));
   const charId = getPlayer(id) ? id : PLAYERS[0].id;
   const p = getPlayer(charId);
   const saved = looks[charId] ? sanitizeAppearance(looks[charId], charId) : null;
@@ -135,8 +136,8 @@ export default function LookEditor({ id, tab: routeTab, navigate }) {
           <p className="tiny muted mt8">{t("look.teamNote")}</p>
         </Card>
         <div className="col" style={{ gap: 16 }}>
-          <Seg value={mode} onChange={m => go(charId, m)} options={[{ value: "look", label: "🎨 " + t("look.mode.look") }, { value: "stats", label: "📊 " + t("look.mode.stats") }]} />
-          {mode === "stats" ? (
+          <Seg value={mode} onChange={m => go(charId, m)} options={[{ value: "look", label: "🎨 " + t("look.mode.look") }, { value: "prep", label: "🧪 " + t("look.mode.prep") }, { value: "stats", label: "📊 " + t("look.mode.stats") }]} />
+          {mode === "prep" ? <BuildEditor charId={charId} onCelebration={id => prevRef.current?.celebrate?.(id)} /> : mode === "stats" ? (
             <>
               <Card>
                 <Kicker color="var(--lime)">📊 {t("stats.title", { name: p.nom })}</Kicker>

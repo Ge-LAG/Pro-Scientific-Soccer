@@ -6,11 +6,14 @@ import { SYNERGIES } from "../../shared/data/enrichment.js";
 import { strengthsOf, weaknessesOf, composeBio } from "../../shared/data/profileText.js";
 import { ArchetypeBadge, RoleFit, useMyPlayer } from "../ui/profile.jsx";
 import { useSession } from "../store/session.jsx";
+import { heroOf } from "../ui/portraits.js";
+import { MasteryBar } from "../ui/Rewards.jsx";
+import { SignatureCard } from "../ui/BuildEditor.jsx";
 
 const TYPE_COLORS = { attaque: "var(--coral)", "défense": "var(--cyan)", "contrôle": "var(--violet)", mental: "var(--lime)" };
 
 export default function PlayerDetail({ id, navigate }) {
-  const { t, lang } = useI18n(); const my = useMyPlayer(); const { statAlloc } = useSession();
+  const { t, lang } = useI18n(); const my = useMyPlayer(); const { statAlloc, career } = useSession();
   const p = getPlayer(id) ? my(id) : null; // avec MA répartition de points
   const [cmp, setCmp] = useState("");
   if (!p) return <div className="page"><p className="muted">{t("player.notFound")}</p></div>;
@@ -29,8 +32,8 @@ export default function PlayerDetail({ id, navigate }) {
       </div>
       <Card elevated className="mb16" style={{ borderColor: p.color + "66" }}>
         <div className="row" style={{ alignItems: "flex-start", gap: 28 }}>
-          <div className="center">
-            <Avatar player={p} size={110} />
+          <div className="center pd-art" style={{ "--pc": p.color }}>
+            {heroOf(p.id) ? <img src={heroOf(p.id)} alt={p.nom} /> : <Avatar player={p} size={110} />}
             <div className="mt8"><ArchetypeBadge player={p} /></div>
             <div className="tiny muted mt4">{custom ? "✎ " + t("stats.custom") : "★ " + t("stats.default")}</div>
           </div>
@@ -62,6 +65,7 @@ export default function PlayerDetail({ id, navigate }) {
           <StatBar label={t("player.keeperRating")} value={keeperRating(p)} color="var(--gold)" />
         </Card>
         <div className="col" style={{ gap: 16 }}>
+          <Card><MasteryBar charId={p.id} xp={career.mastery[p.id] || 0} /><div className="mt16"><SignatureCard charId={p.id} /></div><button className="btn lime small mt16" onClick={() => navigate("/look/" + p.id + "/prep")}>🧪 {t("prep.open")}</button></Card>
           <Card className="center">
             <div className="row between"><Kicker>{t("player.radar")}</Kicker>
               <select className="select" style={{ width: "auto", fontSize: 12, padding: "4px 8px" }} value={cmp} onChange={e => setCmp(e.target.value)} aria-label={t("player.compare")}><option value="">{t("player.compare")}</option>{PLAYERS.filter(x => x.id !== p.id).map(x => <option key={x.id} value={x.id}>{x.nom}</option>)}</select></div>

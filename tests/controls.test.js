@@ -15,8 +15,8 @@ test("chaque préréglage couvre toutes les actions, sans touche en double", () 
 });
 
 test("réaffectation : la touche affichée est celle qui déclenche l'action", () => {
-  const b = resolveBindings({ ...DEFAULT_CONTROLS, keys: { ...KEY_PRESETS.arrows, pass: ["KeyG"], tackle: ["KeyB", "KeyN"] } });
-  assert.deepEqual(b.keyToActions.get("KeyG"), ["pass"]);
+  const b = resolveBindings({ ...DEFAULT_CONTROLS, keys: { ...KEY_PRESETS.arrows, pass: ["KeyH"], tackle: ["KeyB", "KeyN"] } });
+  assert.deepEqual(b.keyToActions.get("KeyH"), ["pass"]);
   assert.equal(b.keyToActions.has("KeyS"), false, "l'ancienne touche ne fait plus rien");
   assert.deepEqual(b.keys.tackle, ["KeyB", "KeyN"]);
   // valeurs hostiles ignorées

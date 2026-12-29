@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { createAvatar } from "./visual/index.js";
 import { getPlayer } from "../../shared/data/content.js";
 
-export function createAvatarPreview(container, { charId, appearance, teamColor = "#00F0FF", quality = "high", action = "idle" } = {}) {
+export function createAvatarPreview(container, { charId, appearance, teamColor = "#00F0FF", teamColor2 = "#10131f", crest = "", quality = "high", action = "idle", dist: far = 4.2, look = 0.55 } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
@@ -28,12 +28,12 @@ export function createAvatarPreview(container, { charId, appearance, teamColor =
   const glow = new THREE.Mesh(new THREE.CircleGeometry(1.6, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(teamColor), transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending }));
   glow.rotation.x = -Math.PI / 2; glow.position.y = -0.11; scene.add(glow);
 
-  let avatar = null, cur = { charId, appearance, teamColor, action };
-  let yaw = 0.35, targetYaw = 0.35, zoom = 0, targetZoom = 0, drag = null, auto = true, t = 0, actionT = 0;
+  let avatar = null, cur = { charId, appearance, teamColor, teamColor2, crest, action };
+  let yaw = 0.35, targetYaw = 0.35, zoom = 0, targetZoom = 0, drag = null, auto = true, t = 0, actionT = 0, party = null; // party : célébration jouée une fois (essayage)
   function build() {
     if (avatar) { scene.remove(avatar.group); avatar.dispose(); avatar = null; }
     const p = getPlayer(cur.charId); if (!p) return;
-    avatar = createAvatar(p, { teamColor: cur.teamColor, teamColor2: "#10131f", isKeeper: false, quality, appearance: cur.appearance || undefined, teamMarker: false });
+    avatar = createAvatar(p, { teamColor: cur.teamColor, teamColor2: cur.teamColor2, crest: cur.crest, isKeeper: false, quality, appearance: cur.appearance || undefined, teamMarker: false });
     avatar.group.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
     avatar.setLabelVisible?.(false);
     scene.add(avatar.group);
@@ -60,10 +60,12 @@ export function createAvatarPreview(container, { charId, appearance, teamColor =
       const a = cur.action;
       const st = a === "run" ? { speed: 5.5, action: "run" } : a === "sprint" ? { speed: 8, action: "sprint" } : a === "charge" ? { speed: 0, action: actionT < 0.75 ? "charge" : "kick", actionT: Math.min(1, actionT / 0.75) }
         : a === "kick" ? { speed: 0, action: actionT < 0.5 ? "kick" : "idle" } : { speed: 0, action: a };
-      avatar.setState({ actionT: 0.5, diveDir: 1, celebrateSeed: 1, ...st }, dt);
+      if (party && (party.t += dt) > 2.6) party = null;
+      if (party) avatar.setState({ speed: 0, action: party.t < 0.05 ? "idle" : "celebrate", variant: party.id, actionT: 0.5 }, dt);
+      else avatar.setState({ actionT: 0.5, diveDir: 1, celebrateSeed: 1, ...st }, dt);
     }
     const h = getPlayer(cur.charId)?.taille || 1.8;
-    const lookY = h * (0.55 + zoom * 0.36), dist = 4.2 - zoom * 2.2;
+    const lookY = h * (look + zoom * (0.91 - look)), dist = far - zoom * (far - 2);
     camera.position.set(0, lookY + 0.25 - zoom * 0.1, dist); camera.lookAt(0, lookY, 0);
     ring.material.opacity = 0.7 + Math.sin(t * 2.4) * 0.2;
     renderer.render(scene, camera);
@@ -75,8 +77,13 @@ export function createAvatarPreview(container, { charId, appearance, teamColor =
   return {
     setAppearance(a) { cur.appearance = a; if (avatar?.setAppearance) avatar.setAppearance(a || undefined); else build(); },
     setChar(id, a) { cur.charId = id; cur.appearance = a; build(); },
-    setTeamColor(c) { cur.teamColor = c; ringMat.color.set(c); glow.material.color.set(c); if (avatar?.setTeamColors) avatar.setTeamColors(c, "#10131f"); else build(); },
-    setAction(a) { cur.action = a; actionT = 0; },
+    setTeamColor(c) { cur.teamColor = c; ringMat.color.set(c); glow.material.color.set(c); if (avatar?.setTeamColors) avatar.setTeamColors(c, cur.teamColor2); else build(); },
+    // tenue du club : couleur principale, secondaire et écusson
+    setKit(c1, c2, icon) { if (c1 === cur.teamColor && c2 === cur.teamColor2 && icon === cur.crest) return; Object.assign(cur, { teamColor: c1, teamColor2: c2, crest: icon }); ringMat.color.set(c1); glow.material.color.set(c1); avatar?.setTeamColors(c1, c2, icon); },
+    // montre la face ou le dos (la rotation reste libre à la souris ou au doigt)
+    face(back) { auto = false; targetYaw = Math.round(targetYaw / (Math.PI * 2)) * Math.PI * 2 + (back ? Math.PI : 0.3); },
+    setAction(a) { cur.action = a; actionT = 0; party = null; },
+    celebrate(id) { party = { id: id === "random" ? undefined : id, t: 0 }; auto = false; targetYaw = Math.round(targetYaw / (Math.PI * 2)) * Math.PI * 2 + 0.25; },
     setZoom(z) { targetZoom = z; },
     spin(on) { auto = on; },
     snapshot() { renderer.render(scene, camera); return canvas.toDataURL("image/png"); },

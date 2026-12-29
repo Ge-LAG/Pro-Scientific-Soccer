@@ -139,7 +139,7 @@ await step("Arène en ligne : deux humains dans la même partie, apparence visib
   await A.evaluate(`location.hash = "#/arena"`); await A.waitFor(A.has("Salle privée"));
   await A.click("1 min"); await A.click("Salle privée"); await A.waitFor(A.has("Code à partager"), 60000);
   code = await A.evaluate(`[...document.querySelectorAll(".num")].map(e => e.textContent.trim()).find(t => /^[A-Z0-9]{5,6}$/.test(t))`);
-  await B.go(BASE + "/#/join/" + code); await B.waitFor(B.has("Votre scientifique"), PAGELOAD);
+  await B.go(BASE + "/#/join/" + code); await B.waitFor(B.has("Ton scientifique"), PAGELOAD);
   await A.waitFor(`[...document.querySelectorAll("button")].filter(b => b.textContent.includes("👤")).length >= 2`, 60000);
   await A.waitFor(`(window.__llGame?.room?.slots || []).some(s => s.human && s.pseudo === ${JSON.stringify(accB.pseudo)} && s.look?.outfit === "medieval" && s.look?.hairStyle === "mullet_shaved")`, 30000);
   await A.shot("on-05-arene-lobby-A");
@@ -151,7 +151,7 @@ await step("Arène en ligne : deux humains dans la même partie, apparence visib
   const bSlot = await A.evaluate(`window.__llGame.room.slots.find(s => s.pseudo === ${JSON.stringify(accB.pseudo)})?.slot`);
   const seen = await A.evaluate(`window.__ll3d.looks.find(l => l.slot === ${bSlot})`);
   if (seen?.outfit !== "medieval" || seen?.hair !== "mullet_shaved") throw new Error("apparence de B non visible chez A : " + JSON.stringify(seen));
-  const clockA = await A.evaluate(`document.querySelector(".hud-top")?.textContent || ""`), clockB = await B.evaluate(`document.querySelector(".hud-top")?.textContent || ""`);
+  const clockA = await A.evaluate(`document.querySelector(".bug")?.textContent || ""`), clockB = await B.evaluate(`document.querySelector(".bug")?.textContent || ""`);
   if (!clockA || !clockB) throw new Error("HUD absent");
 });
 await step("Arène en ligne : avec un autre humain, le menu prévient que le match continue (pas de pause)", async () => {

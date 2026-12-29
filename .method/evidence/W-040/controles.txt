@@ -1,0 +1,10 @@
+Contrôles du 29/12/2026 (Chromium, rendu logiciel, sans carte graphique)
+
+Match solo, deux buts provoqués, fin de match
+  ordinateur : bouton « TEMPS FORTS (2) », lecture 1/2 puis 2/2 (touche →), retour automatique au résumé, 0 erreur de console
+  téléphone 390x780 : bouton, « But suivant », « Arrêter » au doigt, retour au résumé, 0 erreur de console
+
+Salle en ligne, 10 sièges occupés, 11e connecté = spectateur (aucun siège)
+  bouton « TEMPS FORTS (2) » présent, lecture 1/2 avec buteur, geste et passeur, « Arrêter », 0 erreur de console
+
+Suite automatique : npm test, 207 tests réussis, 0 échec (exécutée en 4 groupes parallèles) ; npm run build réussi

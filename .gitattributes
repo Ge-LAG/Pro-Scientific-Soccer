@@ -3,3 +3,4 @@
 * text=auto eol=lf
 # archives conservées telles quelles
 archive/** -text
+*.webp binary

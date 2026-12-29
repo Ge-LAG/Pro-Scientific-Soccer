@@ -1,7 +1,8 @@
-// Squelette de l'avatar (pose de liaison), morphologies et fonctions de poids de peau.
-// Repère : pieds à y=0, regard vers +Z, gauche du joueur = +X ; modèle de référence 1,80 m.
+// Squelette de l'avatar (pose de liaison) et mesures du corps, tirés du modèle anatomique.
+// Repère : pieds à y=0, regard vers +Z, gauche du joueur = +X ; modèle de référence 1,80 m, bras le long du corps.
 import * as THREE from "three";
-import { smoothstep, lerp } from "./kit.js";
+import { smoothstep } from "./kit.js";
+import { joints, shellMap, skullMap, anatomy } from "./anatomy.js";
 
 export const H0 = 1.8;
 
@@ -9,7 +10,7 @@ export const BONES = [
   "hips", "spine", "chest", "neck", "head",
   "thighL", "shinL", "footL", "thighR", "shinR", "footR",
   "upperArmL", "forearmL", "handL", "upperArmR", "forearmR", "handR",
-  "eyeL", "eyeR", "pupilL", "pupilR", "browL", "browR", "mouthN", "mouthS", "mouthO",
+  "eyeL", "eyeR", "lidL", "lidR", "browL", "browR", "jaw", "lipL", "lipR",
   "hairBack", "hairTail", "capeA", "capeB", "coatBack", "scarf", "hatTip",
 ];
 export const B = Object.freeze(Object.fromEntries(BONES.map((n, i) => [n, i])));
@@ -17,131 +18,73 @@ const PARENT = {
   hips: null, spine: "hips", chest: "spine", neck: "chest", head: "neck",
   thighL: "hips", shinL: "thighL", footL: "shinL", thighR: "hips", shinR: "thighR", footR: "shinR",
   upperArmL: "chest", forearmL: "upperArmL", handL: "forearmL", upperArmR: "chest", forearmR: "upperArmR", handR: "forearmR",
-  eyeL: "head", eyeR: "head", pupilL: "eyeL", pupilR: "eyeR", browL: "head", browR: "head",
-  mouthN: "head", mouthS: "head", mouthO: "head",
+  eyeL: "head", eyeR: "head", lidL: "head", lidR: "head", browL: "head", browR: "head", jaw: "head", lipL: "head", lipR: "head",
   hairBack: "head", hairTail: "hairBack", capeA: "chest", capeB: "capeA", coatBack: "hips", scarf: "chest", hatTip: "head",
 };
 export const PARENT_INDEX = BONES.map(n => (PARENT[n] ? B[PARENT[n]] : -1));
 
-// Morphologies : largeur (w), profondeur (d), poitrine, ventre, épaules, hanches, membres, cou
-export const BUILDS = {
-  slim:     { w: 0.86, d: 0.88, chest: 0.94, belly: 0.92, sh: 0.92, hip: 0.95, limb: 0.84, neck: 0.9 },
-  normal:   { w: 1, d: 1, chest: 1, belly: 1, sh: 1, hip: 1, limb: 1, neck: 1 },
-  athletic: { w: 1.04, d: 1.05, chest: 1.16, belly: 0.94, sh: 1.1, hip: 1, limb: 1.13, neck: 1.14 },
-  stocky:   { w: 1.17, d: 1.2, chest: 1.08, belly: 1.32, sh: 1.08, hip: 1.12, limb: 1.2, neck: 1.22 },
-};
-
-// Profil du tronc (y, demi-largeur, demi-profondeur, décalage z) — morphologie normale
-const TORSO = [
-  [0.842, 0.07, 0.055, 0, "hip"],
-  [0.868, 0.138, 0.1, 0, "hip"],
-  [0.915, 0.168, 0.12, -0.004, "hip"],
-  [0.985, 0.176, 0.125, -0.004, "hip"],
-  [1.06, 0.166, 0.121, 0.004, "belly"],
-  [1.14, 0.172, 0.126, 0.006, "belly"],
-  [1.235, 0.19, 0.134, 0.008, "chest"],
-  [1.315, 0.197, 0.136, 0.004, "chest"],
-  [1.375, 0.188, 0.128, -0.002, "chest"],
-  [1.418, 0.158, 0.11, -0.006, "sh"],
-  [1.448, 0.112, 0.084, -0.006, "neck"],
-  [1.462, 0.078, 0.068, -0.006, "neck"],
-];
-// Profils des membres (hauteur, rayon)
-const LEG = [[1.0, 0.09], [0.93, 0.089], [0.82, 0.08], [0.68, 0.068], [0.56, 0.057], [0.5, 0.056], [0.44, 0.06], [0.34, 0.061], [0.22, 0.048], [0.13, 0.04], [0.085, 0.039]];
-const ARM = [[1.445, 0.054], [1.37, 0.056], [1.27, 0.05], [1.2, 0.046], [1.13, 0.042], [1.07, 0.045], [0.98, 0.04], [0.9, 0.035], [0.875, 0.034]];
-
-const interp = (tab, y) => {
-  if (y >= tab[0][0]) return tab[0][1];
-  for (let i = 0; i < tab.length - 1; i++) {
-    const [y0, r0] = tab[i], [y1, r1] = tab[i + 1];
-    if (y <= y0 && y >= y1) return lerp(r0, r1, (y0 - y) / (y0 - y1));
-  }
-  return tab[tab.length - 1][1];
-};
-
-export function bodyMetrics(build) {
-  const K = BUILDS[build] || BUILDS.normal;
-  const fac = t => (t === "chest" ? K.chest : t === "belly" ? K.belly : t === "hip" ? K.hip : t === "sh" ? (K.chest + K.sh) / 2 : K.neck);
-  const torso = TORSO.map(([y, rx, rz, z, t]) => {
-    const f = fac(t);
-    const bz = t === "belly" ? (K.belly - 1) * 0.05 : 0;
-    return { y, rx: rx * K.w * f, rz: rz * K.d * (t === "belly" ? K.belly : Math.sqrt(f)), z: z + bz };
-  });
+export const BUILDS = ["slim", "normal", "athletic", "stocky"];
+const metrics = new Map();
+export function bodyMetrics(name) {
+  const build = BUILDS.includes(name) ? name : "normal";
+  if (metrics.has(build)) return metrics.get(build);
+  const J = joints(build), shell = shellMap(build), K = skullMap("oval");
   const M = {
-    K, build: BUILDS[build] ? build : "normal",
-    hipX: 0.09 * K.hip, hipY: 0.925, kneeY: 0.505, ankleY: 0.088,
-    pelvisY: 0.975, spineY: 1.1, chestY: 1.265, neckY: 1.452, headY: 1.525,
-    shX: 0.2 * K.sh + 0.012, shY: 1.39, elY: 1.13, wrY: 0.878,
-    C: new THREE.Vector3(0, 1.648, 0.012), E: new THREE.Vector3(0.15, 0.158, 0.146),
-    torso,
+    build, J, hipX: J.thigh[0], hipZ: J.thigh[2], hipY: J.thigh[1], kneeY: J.shin[1], ankleY: J.foot[1], ankleX: J.foot[0],
+    shX: J.upperArm[0], shY: J.upperArm[1], armZ: J.upperArm[2], elY: J.forearm[1], wrY: J.hand[1],
+    pelvisY: J.hips[1], waistY: 1.06, neckY: J.neck[1],
+    // tête : centre et échelle du repère « ancienne tête » (coiffures, chapeaux)
+    C: new THREE.Vector3(...K.C), S: new THREE.Vector3(...K.S), E: new THREE.Vector3(0.15, 0.158, 0.146),
+    shell,
+    // section du buste assimilée à une ellipse (capes, colliers, ceintures)
     torsoAt(y) {
-      const t = this.torso;
-      if (y <= t[0].y) return t[0];
-      for (let i = 0; i < t.length - 1; i++) {
-        const a = t[i], b = t[i + 1];
-        if (y >= a.y && y <= b.y) { const k = (y - a.y) / (b.y - a.y); return { y, rx: lerp(a.rx, b.rx, k), rz: lerp(a.rz, b.rz, k), z: lerp(a.z, b.z, k) }; }
-      }
-      return t[t.length - 1];
+      const f = shell(y, 0), b = shell(y, Math.PI), s = shell(y, Math.PI / 2);
+      return { y, rx: s.r, rz: (f.r + b.r) / 2, z: f.z + (f.r - b.r) / 2 };
     },
-    legR: y => interp(LEG, y) * K.limb,
-    armR: y => interp(ARM, y) * (0.5 + 0.5 * K.limb) * (y > 1.2 ? K.limb * 0.5 + 0.5 : 1),
   };
-  // os : positions de liaison (repère modèle)
-  const eyeY = M.C.y + 0.008, eyeZ = M.C.z + 0.117;
+  M.back = Math.min(...[1.0, 1.1, 1.2, 1.3, 1.4].map(y => { const s = shell(y, Math.PI); return s.z - s.r; }));
+  // Poids de peau d'un point quelconque : ceux du tissu le plus proche (les pièces rapportées bougent avec lui)
+  let cloud = null;
+  M.skinW = (x, y, z) => {
+    cloud ??= ["long", "pants"].map(n => anatomy(n, build, 1));
+    let best = 1e9, bs = null, bi = 0;
+    for (const S of cloud) for (let i = 0; i < S.n; i++) {
+      const dx = S.pos[i * 3] - x, dy = S.pos[i * 3 + 1] - y, dz = S.pos[i * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz;
+      if (d < best) { best = d; bs = S; bi = i; }
+    }
+    return [0, 1, 2, 3].map(k => [bs.si[bi * 4 + k], bs.sw[bi * 4 + k]]);
+  };
+  const X = M.hipX, A = M.shX, z = M.hipZ, az = M.armZ, C = M.C, S = M.S;
   M.bind = {
-    hips: [0, M.pelvisY, 0], spine: [0, M.spineY, 0], chest: [0, M.chestY, 0], neck: [0, M.neckY, -0.004], head: [0, M.headY, 0],
-    thighL: [M.hipX, M.hipY, 0], shinL: [M.hipX, M.kneeY, 0], footL: [M.hipX, M.ankleY, 0],
-    thighR: [-M.hipX, M.hipY, 0], shinR: [-M.hipX, M.kneeY, 0], footR: [-M.hipX, M.ankleY, 0],
-    upperArmL: [M.shX, M.shY, -0.004], forearmL: [M.shX, M.elY, -0.004], handL: [M.shX, M.wrY, -0.004],
-    upperArmR: [-M.shX, M.shY, -0.004], forearmR: [-M.shX, M.elY, -0.004], handR: [-M.shX, M.wrY, -0.004],
-    eyeL: [0.057, eyeY, eyeZ], eyeR: [-0.057, eyeY, eyeZ], pupilL: [0.057, eyeY, eyeZ], pupilR: [-0.057, eyeY, eyeZ],
-    browL: [0.058, M.C.y + 0.07, M.C.z + 0.13], browR: [-0.058, M.C.y + 0.07, M.C.z + 0.13],
-    mouthN: [0, M.C.y - 0.078, M.C.z + 0.128], mouthS: [0, M.C.y - 0.078, M.C.z + 0.128], mouthO: [0, M.C.y - 0.078, M.C.z + 0.128],
-    hairBack: [0, M.C.y + 0.02, M.C.z - 0.12], hairTail: [0, M.C.y - 0.17, M.C.z - 0.17],
-    capeA: [0, 1.43, -0.13], capeB: [0, 1.06, -0.2], coatBack: [0, 1.0, -0.12], scarf: [0.04, 1.43, 0.1], hatTip: [0, M.C.y + 0.17, M.C.z],
+    hips: [0, J.hips[1], -0.02], spine: [0, J.spine[1], -0.022], chest: [0, J.chest[1], -0.028], neck: [0, J.neck[1] - 0.01, -0.012], head: [0, J.head[1] - 0.03, 0.022],
+    thighL: [X, M.hipY, z], shinL: [X, M.kneeY, z], footL: [X, M.ankleY, z], thighR: [-X, M.hipY, z], shinR: [-X, M.kneeY, z], footR: [-X, M.ankleY, z],
+    upperArmL: [A, M.shY, az], forearmL: [A, M.elY, az], handL: [A, M.wrY, az], upperArmR: [-A, M.shY, az], forearmR: [-A, M.elY, az], handR: [-A, M.wrY, az],
+    eyeL: J.eye, eyeR: [-J.eye[0], J.eye[1], J.eye[2]], lidL: J.eye, lidR: [-J.eye[0], J.eye[1], J.eye[2]],
+    browL: [J.eye[0], J.eye[1] + 0.022, J.eye[2] + 0.02], browR: [-J.eye[0], J.eye[1] + 0.022, J.eye[2] + 0.02],
+    jaw: [0, J.eye[1] - 0.045, 0.045], lipL: [0.026, J.eye[1] - 0.083, 0.15], lipR: [-0.026, J.eye[1] - 0.083, 0.15],
+    hairBack: [0, C.y + 0.02, C.z - 0.09], hairTail: [0, C.y - 0.17 * S.y, C.z - 0.17 * S.z],
+    capeA: [0, 1.46, -0.12], capeB: [0, 1.08, -0.2], coatBack: [0, 1.03, -0.13], scarf: [0.04, 1.47, 0.09], hatTip: [0, C.y + 0.17 * S.y, C.z],
   };
+  metrics.set(build, M);
   return M;
 }
 
-// ── Poids de peau ──
+// ── Poids de peau des pièces procédurales ──
 const W = (...p) => p;
-// Tronc : bassin -> colonne -> poitrine
-export function torsoW(x, y) {
-  const s1 = smoothstep(0.99, 1.1, y), s2 = smoothstep(1.15, 1.26, y);
-  return W([B.hips, 1 - s1], [B.spine, s1 * (1 - s2)], [B.chest, s2]);
-}
-// Jambe : bassin -> cuisse -> tibia -> pied
-export function legW(side) {
-  const th = side ? B.thighR : B.thighL, sh = side ? B.shinR : B.shinL, ft = side ? B.footR : B.footL;
+export function legW(side, M) {
+  const th = side ? B.thighR : B.thighL, sh = side ? B.shinR : B.shinL, ft = side ? B.footR : B.footL, K = M.kneeY, A = M.ankleY;
   return (x, y) => {
-    const h = smoothstep(0.985, 0.89, y), k = smoothstep(0.545, 0.47, y), a = smoothstep(0.13, 0.095, y);
+    const h = smoothstep(M.hipY + 0.05, M.hipY - 0.05, y), k = smoothstep(K + 0.04, K - 0.035, y), a = smoothstep(A + 0.04, A, y);
     return W([B.hips, 1 - h], [th, h * (1 - k)], [sh, k * (1 - a)], [ft, a]);
   };
 }
-// Bras : bras -> avant-bras (coude doux)
-export function armW(side) {
-  const u = side ? B.upperArmR : B.upperArmL, f = side ? B.forearmR : B.forearmL;
-  return (x, y) => { const k = smoothstep(1.16, 1.1, y); return W([u, 1 - k], [f, k]); };
-}
 // Jupe / pans de manteau : suivent bassin + cuisses, le dos flotte (coatBack)
-export function skirtW(topY, hemY, follow = 0.55, back = 0.9) {
+export function skirtW(topY, hemY, follow = 0.9, back = 0.9) {
   return (x, y, z) => {
-    const t = smoothstep(topY, hemY, y);
-    const ang = Math.atan2(x, z); // 0 devant
-    const b = smoothstep(0.45 * Math.PI, 0.85 * Math.PI, Math.abs(ang));
-    const l = smoothstep(-0.05, 0.05, x);
+    // devant, l'étoffe épouse la cuisse dès le haut (sinon le genou levé traverse le tissu)
+    const t = smoothstep(topY, Math.max(hemY, topY - 0.24), y), ang = Math.atan2(x, z);
+    const b = smoothstep(0.45 * Math.PI, 0.85 * Math.PI, Math.abs(ang)), l = smoothstep(-0.05, 0.05, x);
     const wt = t * (1 - b) * follow, wb = t * b * back;
     return W([B.hips, 1 - wt - wb], [B.thighL, wt * l], [B.thighR, wt * (1 - l)], [B.coatBack, wb]);
-  };
-}
-// Chaîne à 2 os le long d'une hauteur (cheveux longs, cape)
-export function chainW(a, b, y0, y1, root = -1, rootY = null) {
-  return (x, y) => {
-    const k = smoothstep(y0, y1, y);
-    if (root >= 0 && rootY != null) {
-      const r = smoothstep(rootY[0], rootY[1], y);
-      return W([root, 1 - r], [a, r * (1 - k)], [b, r * k]);
-    }
-    return W([a, 1 - k], [b, k]);
   };
 }

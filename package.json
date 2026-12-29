@@ -20,6 +20,9 @@
     "smoke:uat2": "node scripts/smoke-uat2.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "@fontsource/orbitron": "^6.0.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "three": "^0.186.1",

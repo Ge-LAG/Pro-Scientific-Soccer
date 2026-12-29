@@ -1,14 +1,14 @@
-// Tête : assemblage du visage adulte (face.js), des 22 coiffures (hair.js), lunettes et couvre-chefs.
-// Géométries construites relativement au centre de la tête C puis translatées ; poids = os de la tête / visage / mèches.
+// Tête : visage anatomique (anatomy.js : formes de visage, d'yeux, de nez), 22 coiffures (hair.js), lunettes, couvre-chefs.
+// Les accessoires sont construits dans le repère « tête » (centre C) puis mis à l'échelle du crâne réel.
 import * as THREE from "three";
 import { shape, bake, rings, sweep, twoSided, splitSides, ell, sg, V3, smoothstep, orient, bar, cutTris } from "./kit.js";
 import { B } from "./skeleton.js";
-import { headModel, skullGeo, earGeos, noseGeos, eyeGeos, browGeos, mouthGeos, facialHairGeos } from "./face.js";
-import { hairStyle } from "./hair.js";
+import { headModel, browGeos, facialHairGeos, beardTint, FACE_DY } from "./face.js";
+import { anatomy, eyeShift, lodOf } from "./anatomy.js";
+import { hairStyle, scalpTint } from "./hair.js";
 
 const TAU = Math.PI * 2;
-// échelle de la tête (proportions adultes : tête un peu plus petite que le modèle d'origine)
-export const HS = 0.93;
+const C3 = v => (v && v.isColor ? v : new THREE.Color(v));
 
 // Masquage des cheveux sous les couvre-chefs
 const HIDE = {
@@ -16,6 +16,21 @@ const HIDE = {
   cap: ["top", "fringe"], beanie: ["top", "fringe"], wizard_hat: ["top"], top_hat: ["top"],
   knight_helmet: ["top", "cap", "side", "fringe"], hood: ["top", "cap", "side", "back", "fringe"],
 };
+
+// Cheveux rabattus à l'intérieur du couvre-chef (casquette, bonnet) : aucune mèche ne traverse le tissu.
+const SHELL = { cap: { s: [1.14, 1.05, 1.16], r: 0.42, t: [0, 0.03, -0.006], pre: false }, beanie: { s: [1.14, 1.18, 1.14], r: 0.45, t: [0, 0, 0], pre: true } };
+function tuck(g, E, sh) {
+  const a = g.attributes.position, c = Math.cos(sh.r), s = Math.sin(sh.r), k = [E.x * sh.s[0], E.y * sh.s[1], E.z * sh.s[2]];
+  for (let i = 0; i < a.count; i++) {
+    // repère de la calotte (sphère unité) : `pre` = inclinée avant la mise à l'échelle
+    let x = a.getX(i) - sh.t[0], y = a.getY(i) - sh.t[1], z = a.getZ(i) - sh.t[2];
+    if (sh.pre) { x /= k[0]; y /= k[1]; z /= k[2]; } let v = y * c - z * s, w = y * s + z * c; if (!sh.pre) { x /= k[0]; v /= k[1]; w /= k[2]; }
+    const m = Math.hypot(x, v, w); if (v < -0.04 || m < 0.93) continue; const q = 0.93 / m; x *= q; v *= q; w *= q;
+    if (!sh.pre) { x *= k[0]; v *= k[1]; w *= k[2]; } y = v * c + w * s; z = -v * s + w * c; if (sh.pre) { x *= k[0]; y *= k[1]; z *= k[2]; }
+    a.setXYZ(i, x + sh.t[0], y + sh.t[1], z + sh.t[2]);
+  }
+  a.needsUpdate = true; g.computeVertexNormals(); return g;
+}
 
 // ════════════════════════ Lunettes ════════════════════════
 function glassesParts(type, E, d, col) {
@@ -243,84 +258,94 @@ function ratHood(E, d, fur) {
 }
 
 // ════════════════════════ Assemblage de la tête ════════════════════════
-// ctx : { M, d, q, key, parts, col, app, hood (bool|"rat") } ; renvoie { lenses, pivots, face (positions des os du visage), labelLift }
+const hash = (id, k) => { let h = 2166136261 ^ k; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; };
+// Traits du visage -> déformations du modèle ; chaque personnage a en plus de légères particularités stables
+function faceFields(app, id) {
+  const f = { ["face:" + app.faceShape]: 1 };
+  if (app.eyeShape !== "almond") f["eye:" + app.eyeShape] = 1;
+  if (app.nose !== "straight") f["nose:" + app.nose] = 1;
+  ["lips", "mouth", "ears", "chin", "cheeks", "ridge"].forEach((v, k) => { f["var:" + v] = Math.round((hash(id, k) * 1.5 - 0.6) * 20) / 20; });
+  const grey = new THREE.Color(app.hairColor).getHSL({});
+  f.age = Math.round((0.12 + 0.3 * hash(id, 9) + (grey.s < 0.15 && grey.l > 0.4 ? 0.3 : 0)) * 20) / 20;
+  return f;
+}
+// Globe oculaire : anneaux pupille / iris / limbe / sclérotique autour de l'axe du regard (+Z)
+function eyeball(r, d) {
+  const A = [0, 0.13, 0.245, 0.26, 0.42, 0.56, 0.6, 0.95, 1.4, 1.9], n = sg(18, Math.max(d, 0.6)), pos = [], idx = [], ring = [];
+  A.forEach((a, k) => { for (let j = 0; j <= n; j++) { const t = (j / n) * TAU, q = k < 6 ? 1.012 : 1; pos.push(r * q * Math.sin(a) * Math.cos(t), r * q * Math.sin(a) * Math.sin(t), r * q * Math.cos(a)); ring.push(k); } });
+  for (let k = 0; k < A.length - 1; k++) for (let j = 0; j < n; j++) { const a = k * (n + 1) + j, b = a + 1, c = a + n + 1, e = c + 1; if (k) idx.push(a, c, b); idx.push(b, c, e); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  const nor = pos.map(v => v / r); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  return { g, ring };
+}
+
+// ctx : { M, d, q, key, parts, col, app, id } ; renvoie { lenses, pivots, face (positions des os du visage), labelLift }
 export function buildHead(ctx, hoodMode) {
-  const { M, d, col, app } = ctx, E = M.E, C = M.C;
-  const H = headModel(app.faceShape);
-  const put = (s, c, g = 0, o = true, c2 = null) => { if (s) ctx.parts.push({ s, c, c2, g, o }); };
-  // repère tête -> modèle : tête légèrement réduite (proportions adultes), centrée sur C
-  const at = g => g.scale(HS, HS, HS).translate(C.x, C.y, C.z);
-  const abs = v => [C.x + v.x * HS, C.y + v.y * HS, C.z + v.z * HS];
+  const { M, d, col, app } = ctx, E = M.E, C = M.C, S = M.S, lod = lodOf(ctx.q);
+  const H = headModel(app.faceShape), F = faceFields(app, ctx.id);
+  const put = (s, c, g = 0, m = "skin", c2 = null, cols = null) => { if (s) ctx.parts.push({ s, c, c2, g, m, cols }); };
+  // repère tête -> modèle : échelle du crâne réel (plus étroit que haut), centrée sur C
+  const at = g => g.scale(S.x, S.y, S.z).translate(C.x, C.y, C.z);
+  const atEye = g => g.translate(0, FACE_DY, 0).scale(S.x, S.y, S.z).translate(C.x, C.y, C.z);
+  const abs = v => [C.x + v.x * S.x, C.y + v.y * S.y, C.z + v.z * S.z];
   const K = `h|${d}`, FK = `${K}|${H.key}`;
 
-  // crâne, oreilles, nez
-  put(shape(`${FK}|skull`, () => bake([[at(skullGeo(H, d)), B.head]], { smooth: true })), col.skin);
-  put(shape(`${FK}|ears`, () => bake([1, -1].flatMap(s => earGeos(H, d, s).skin.map(g => [at(g), B.head])))), col.skin);
-  put(shape(`${FK}|earsIn`, () => bake([1, -1].map(s => [at(earGeos(H, d, s).inner), B.head]))), col.skinDark, 0, false);
-  const nk = `${FK}|nose|${app.nose}`;
-  put(shape(nk, () => bake(noseGeos(H, d, app.nose).skin.map(g => [at(g), B.head]))), col.nose, 0, false);
-  put(shape(nk + "|n", () => bake(noseGeos(H, d, app.nose).dark.map(g => [at(g), B.head]))), col.nostril, 0, false);
-
-  // yeux (paupières + globe + iris), sourcils
-  const face = {};
-  for (const side of [0, 1]) {
-    const s = side ? -1 : 1, eb = side ? B.eyeR : B.eyeL, pb = side ? B.pupilR : B.pupilL, bb = side ? B.browR : B.browL;
-    const EY = shape(`${FK}|eye|${app.eyeShape}|${app.eyes}|${side}`, () => {
-      const g = eyeGeos(H, d, app.eyeShape, app.eyes, s), lw = g.lidW;
-      return {
-        C: g.C, boneY: g.boneY, sep: g.Y.sep,
-        lids: bake([[at(g.lids), (x, y, z, i) => [[eb, lw[i]], [B.head, 1 - lw[i]]]]]),
-        lash: bake([[at(g.lash), eb]]), lower: bake([[at(g.lower), eb]]),
-        globe: bake([[at(g.globe), eb]]), iris: bake([[at(g.iris), pb]]), pupil: bake([[at(g.pupil), pb]]),
-        glint: bake([[at(g.glint), pb]]), caruncle: ctx.q === "low" ? null : bake([[at(g.caruncle), eb]]),
-      };
-    });
-    put(EY.globe, col.sclera, 0.03, false);
-    put(EY.iris, col.eye, 0.1, false, col.irisDark);
-    put(EY.pupil, "#060608", 0, false);
-    put(EY.glint, "#ffffff", 1, false);
-    put(EY.lids, col.skin, 0, false, col.lid);
-    put(EY.lash, col.lash, 0, false);
-    put(EY.lower, col.lidLine, 0, false);
-    put(EY.caruncle, col.caruncle, 0, false);
-    face[side ? "eyeR" : "eyeL"] = abs(V3(EY.C.x, EY.boneY, EY.C.z));
-    face[side ? "pupilR" : "pupilL"] = abs(EY.C);
-    const BR = shape(`${FK}|brow|${app.brows}|${app.eyes}|${EY.sep}|${side}`, () => {
-      const b = browGeos(H, d, app.brows, s, EY.sep, app.eyes);
-      return { s: bake(b.geos.map(g => [at(g), bb])), pivot: b.pivot, scar: b.scar ? bake([[at(b.scar), B.head]]) : null };
-    });
-    put(BR.s, col.brow, 0, false);
-    put(BR.scar, col.scar, 0, false);
-    face[side ? "browR" : "browL"] = abs(BR.pivot);
+  // peau du visage : lèvres, oreilles et joues plus rosées, paupières plus sombres
+  const Hd = anatomy("head", M.build, lod, F), es = eyeShift(F), eye = M.J.eye.map((v, i) => v + es[i]);
+  const cols = new Float32Array(Hd.n * 3), c = new THREE.Color();
+  for (let i = 0; i < Hd.n; i++) {
+    const x = Math.abs(Hd.pos[i * 3]), y = Hd.pos[i * 3 + 1], z = Hd.pos[i * 3 + 2];
+    c.copy(col.skin);
+    const g2 = (cx, cy, cz, r) => Math.exp(-((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) / (r * r));
+    c.lerp(col.blush, 0.35 * g2(0.042, eye[1] - 0.038, 0.125, 0.022) + 0.4 * g2(0, eye[1] - 0.042, 0.178, 0.014) + 0.3 * Hd.ears[i]);
+    c.lerp(col.lid, 0.5 * g2(eye[0], eye[1] + 0.002, eye[2] + 0.018, 0.013));
+    c.lerp(col.lip, 0.8 * Hd.lips[i]);
+    // poils ras : la peau elle-même est teintée (barbe, cuir chevelu), le volume vient par-dessus
+    if (Hd.ears[i] < 0.5 && y > eye[1] - 0.13) {
+      const u = V3((Hd.pos[i * 3] - C.x) / S.x, (y - C.y) / S.y, (z - C.z) / S.z).normalize();
+      if (hoodMode !== "rat") c.lerp(col.beard, 0.88 * beardTint(app.facialHair, u));
+      c.lerp(col.hairTone.buzz, scalpTint(app.hairStyle, u));
+    }
+    c.toArray(cols, i * 3);
   }
+  put(Hd, col.skin, 0, "skin", null, cols);
+  put(anatomy("teeth", M.build, lod, F), C3("#efe9df"), 0, "eye");
+  const lash = shape(`lash|${lod}|${JSON.stringify(F)}`, () => { const L = anatomy("lash", "normal", lod, F), idx = new Uint32Array(L.idx.length * 2); idx.set(L.idx); for (let i = 0; i < L.idx.length; i += 3) { idx[L.idx.length + i] = L.idx[i]; idx[L.idx.length + i + 1] = L.idx[i + 2]; idx[L.idx.length + i + 2] = L.idx[i + 1]; } return { ...L, idx }; });
+  put(lash, col.lash, 0, "rubber");
 
-  // bouches (affichées une à la fois via l'échelle de leur os)
-  const MO = shape(`${FK}|mouth`, () => {
-    const m = mouthGeos(H, d), b = (g, bone) => bake([[at(g), bone]]);
-    return {
-      N: b(m.lineN, B.mouthN), NL: b(m.lipN, B.mouthN), S: b(m.smile, B.mouthS), ST: b(m.smileT, B.mouthS), SG: b(m.smileG, B.mouthS),
-      O: b(m.open, B.mouthO), OT: b(m.openT, B.mouthO), OD: b(m.openD, B.mouthO), pivot: m.pivot,
-    };
-  });
-  put(MO.N, col.lipLine, 0, false); put(MO.NL, col.lip, 0, false);
-  put(MO.S, "#4a1a1e", 0, false); put(MO.ST, "#f4f1ea", 0.05, false); put(MO.SG, "#c65a66", 0, false);
-  put(MO.O, "#3e141a", 0, false); put(MO.OT, "#c65a66", 0, false); put(MO.OD, "#f4f1ea", 0.05, false);
-  face.mouthN = face.mouthS = face.mouthO = abs(MO.pivot);
+  // yeux et sourcils
+  const face = {}, r = M.J.eyeR[0] * 0.985;
+  for (const side of [0, 1]) {
+    const s = side ? -1 : 1, X = side ? "R" : "L", p = [s * eye[0], eye[1], eye[2]];
+    const EB = shape(`eb|${d}|${r}|${side}|${p.map(v => v.toFixed(4))}`, () => { const { g, ring } = eyeball(r, d), b = bake([[g.translate(...p), B["eye" + X]]]); b.ring = ring; return b; });
+    const ramp = ["#050506", "#050506", "#050506", col.irisDark, col.eye, col.irisDark, col.sclera, col.sclera, col.scleraPink, col.scleraPink].map(C3), ec = new Float32Array(EB.n * 3);
+    EB.ring.forEach((k, i) => ramp[k].toArray(ec, i * 3));
+    put(EB, col.sclera, 0.05, "eye", null, ec);
+    put(shape(`gl|${side}|${p.map(v => v.toFixed(4))}`, () => bake([[new THREE.CircleGeometry(0.0019, 8).translate(p[0] + 0.0036, p[1] + 0.0042, p[2] + r * 1.0), B["eye" + X]]])), C3("#ffffff"), 1, "eye");
+    face["eye" + X] = face["lid" + X] = p;
+    const sep = es[0] / S.x;
+    const BR = shape(`${FK}|brow|${app.brows}|${app.eyes}|${sep.toFixed(3)}|${side}`, () => {
+      const b = browGeos(H, d, app.brows, s, sep, app.eyes);
+      return { s: bake(b.geos.map(g => [at(g), B["brow" + X]])), pivot: b.pivot, scar: b.scar ? bake([[at(b.scar), B.head]]) : null };
+    });
+    put(BR.s, col.brow, 0, "hair"); put(BR.scar, col.scar);
+    face["brow" + X] = abs(BR.pivot);
+  }
 
   // pilosité faciale
   if (app.facialHair !== "none" && hoodMode !== "rat") {
-    const FH = shape(`${FK}|fh|${app.facialHair}`, () => facialHairGeos(H, d, app.facialHair).map(p => ({ s: bake([[at(p.g), B.head]]), tone: p.tone, fade: p.fade, o: p.o })));
-    for (const p of FH) put(p.s, p.tone === "stubble" ? col.stubble : col.beard, 0, p.o, p.fade === "skin" ? col.skin : p.fade === "stubble" ? col.stubble : null);
+    const FH = shape(`${FK}|fh|${app.facialHair}`, () => facialHairGeos(H, d, app.facialHair).map(p => ({ s: bake([[at(p.g), B.head]]), tone: p.tone })));
+    for (const p of FH) put(p.s, col.beard, 0, "hair");
   }
 
   // cheveux (masqués selon le couvre-chef / la capuche)
   const hw = hoodMode === "rat" ? "hood" : app.headwear;
   const hidden = HIDE[hw] || [];
-  const hs = shape(`hs|${app.hairStyle}|${d}|${H.key}|${M.build}`, () => hairStyle(app.hairStyle, H, d, C, y => M.torsoAt(y), HS));
+  const hs = shape(`hs|${app.hairStyle}|${d}|${H.key}|${M.build}`, () => hairStyle(app.hairStyle, H, d, C, y => M.torsoAt(y), S));
   const piv = hs.pivots;
   const pb = piv ? piv.back : V3(0, 0.02, -0.12), pt = piv ? piv.tail : V3(0, -0.17, -0.17);
   const hang = (x, y) => {
-    const ry = (y - C.y) / HS, k = smoothstep(pb.y - 0.01, pb.y - 0.08, ry), t = smoothstep(pt.y, pt.y - 0.09, ry);
+    const ry = (y - C.y) / S.y, k = smoothstep(pb.y - 0.01, pb.y - 0.08, ry), t = smoothstep(pt.y, pt.y - 0.09, ry);
     return [[B.head, 1 - k], [B.hairBack, k * (1 - t)], [B.hairTail, k * t]];
   };
   let visible = 0;
@@ -328,7 +353,7 @@ export function buildHead(ctx, hoodMode) {
     if (hidden.includes(p.cat)) return;
     visible++;
     const c = col.hairTone[p.tone] || col.hair, c2 = p.fade ? col.hairTone[p.fade] || null : null;
-    put(shape(`${K}|hair|${app.hairStyle}|${H.key}|${M.build}|${i}`, () => bake([[at(p.g.clone()), p.w === "head" ? B.head : hang]], { smooth: p.cat === "cap" })), c, col.hairGlow, p.o !== false && p.tone !== "tie", c2);
+    put(shape(`${K}|hair|${app.hairStyle}|${H.key}|${M.build}|${i}|${SHELL[hw] ? hw : ""}`, () => bake([[at(SHELL[hw] ? tuck(p.g.clone(), E, SHELL[hw]) : p.g.clone()), p.w === "head" ? B.head : hang]], { smooth: p.cat === "cap" })), c, col.hairGlow, p.tone === "tie" ? "rubber" : "hair", c2);
   });
   let vol = hs.vol;
   if (hidden.includes("top")) vol = { r: Math.min(vol.r, 1.1), top: Math.min(vol.top, E.y * 1.09) };
@@ -340,20 +365,20 @@ export function buildHead(ctx, hoodMode) {
     const gp = glassesParts(app.glasses, E, d, col);
     gp.parts.forEach((p, i) => {
       if (hoodMode === "rat" && p.keepOut) return;
-      put(shape(`${K}|gl|${app.glasses}|${i}|${p.c}`, () => bake([[at(p.g.clone()), B.head]])), p.c, p.glow || 0, false);
+      put(shape(`${K}|gl|${app.glasses}|${i}|${p.c}`, () => bake([[atEye(p.g.clone()), B.head]])), p.c, p.glow || 0, "rubber");
     });
-    for (const l of gp.lenses) lenses.push({ g: at(l.g.clone()), color: l.color, glowing: !!l.glowing });
+    for (const l of gp.lenses) lenses.push({ g: atEye(l.g.clone()), color: l.color, glowing: !!l.glowing });
   }
 
   // couvre-chef
-  const tipY = C.y + vol.top * HS;
+  const tipY = C.y + vol.top * S.y;
   const tipW = kind => (x, y) => {
     if (kind === "tip") return [[B.hatTip, 1]];
-    const lo = kind === "tipY2" ? C.y + 0.28 * HS : tipY + 0.05 * HS, hi = kind === "tipY2" ? C.y + 0.42 * HS : tipY + 0.16 * HS;
+    const lo = kind === "tipY2" ? C.y + 0.28 * S.y : tipY + 0.05 * S.y, hi = kind === "tipY2" ? C.y + 0.42 * S.y : tipY + 0.16 * S.y;
     const k = smoothstep(lo, hi, y);
     return [[B.head, 1 - k], [B.hatTip, k]];
   };
-  const neckW = (x, y) => { const k = smoothstep(C.y - 0.14 * HS, C.y - 0.24 * HS, y); return [[B.head, 1 - k], [B.chest, k]]; };
+  const neckW = (x, y) => { const k = smoothstep(C.y - 0.14 * S.y, C.y - 0.24 * S.y, y); return [[B.head, 1 - k], [B.chest, k]]; };
   const wOf = w => (w === "head" ? B.head : w === "neck" ? neckW : tipW(w));
   let hwParts = [];
   if (hoodMode === "rat") hwParts = ratHood(E, d, ctx.furColor).map(p => ({ ...p, rat: true }));
@@ -364,10 +389,10 @@ export function buildHead(ctx, hoodMode) {
   const hwKey = hoodMode === "rat" ? "rat" : `${app.headwear}|${vol.r.toFixed(2)}|${vol.top.toFixed(3)}`;
   hwParts.forEach((p, i) => {
     const key = `${K}|hw|${hwKey}|${p.rat ? "r" : app.headwear}|${i}`;
-    put(shape(key, () => bake([[at(p.g.clone()), wOf(p.w)]])), p.c, p.glow || 0, p.o !== false);
+    put(shape(key, () => bake([[at(p.g.clone()), wOf(p.w)]])), p.c, p.glow || 0, p.rat ? "fur" : { knight_helmet: "metal", crown: "metal", laurel: "rubber", headset: "rubber", antenna: "rubber" }[app.headwear] || "cloth");
   });
   const hatTop = { top_hat: 0.36, wizard_hat: 0.47, knight_helmet: 0.33, crown: vol.top + 0.08, antenna: vol.top + 0.25, beanie: 0.24, cap: 0.2 }[app.headwear];
-  const labelLift = (Math.max(0, (hatTop ?? vol.top) - 0.2) + (hoodMode === "rat" ? 0.08 : 0)) * HS;
+  const labelLift = (Math.max(0, (hatTop ?? vol.top) - 0.2) + (hoodMode === "rat" ? 0.08 : 0)) * S.y;
   const tipRel = { wizard_hat: V3(0, 0.3, -0.03), knight_helmet: V3(0, E.y * 1.22 + 0.02, -0.03), beanie: V3(0, E.y * 1.18, -0.04) }[app.headwear] || V3(0, vol.top, 0);
   const tip = V3(...abs(tipRel));
   return { lenses, pivots: { back: V3(...abs(pb)), tail: V3(...abs(pt)), tip }, face, labelLift };

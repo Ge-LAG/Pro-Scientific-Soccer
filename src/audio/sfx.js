@@ -1,6 +1,6 @@
 // Effets sonores synthétisés en WebAudio (aucun fichier audio). Ne lève jamais d'exception.
 
-const NOOP_NAMES = ["unlock", "setVolume", "kick", "pass", "whistle", "goal", "save", "tackle", "powerUp", "bounce", "click", "crowd", "dispose"];
+const NOOP_NAMES = ["unlock", "setVolume", "kick", "pass", "whistle", "goal", "save", "tackle", "powerUp", "bounce", "click", "crowd", "perfect", "eureka", "charge", "blast", "dispose"];
 
 function noopSfx() {
   const o = {};
@@ -228,6 +228,26 @@ export function createSfx() {
     [880, 1108.73, 1318.51, 1760].forEach((fr, i) => tone("triangle", fr, fr, t + 0.2 + i * 0.065, 0.16, 0.13));
   }
 
+  // frappe en zone verte : deux notes claires, brèves
+  function perfect() {
+    const c = live(); if (!c || throttle("perfect", 120)) return; const t = c.currentTime;
+    tone("triangle", 1174.66, 1174.66, t, 0.1, 0.16); tone("triangle", 1760, 1760, t + 0.07, 0.22, 0.18);
+  }
+  // jauge Eurêka pleine : arpège montant
+  function eureka() {
+    const c = live(); if (!c || throttle("eureka", 600)) return; const t = c.currentTime;
+    [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => tone("triangle", f, f, t + i * 0.07, 0.24, 0.13));
+  }
+  // frappe signature : montée d'énergie pendant l'armement, puis détonation
+  function charge() {
+    const c = live(); if (!c || throttle("charge", 400)) return; const t = c.currentTime;
+    tone("sawtooth", 70, 520, t, 0.9, 0.12, { attack: 0.35 }); tone("sine", 140, 1040, t, 0.9, 0.14, { attack: 0.3 }); noise(t, 0.9, 0.12, { freq: 500, f1: 4200, Q: 1.4, attack: 0.6 });
+  }
+  function blast() {
+    const c = live(); if (!c || throttle("blast", 300)) return; const t = c.currentTime;
+    tone("sine", 210, 32, t, 0.55, 0.95); tone("square", 90, 40, t, 0.18, 0.18); noise(t, 0.5, 0.5, { type: "lowpass", freq: 2600, f1: 200, Q: 0.6 }); noise(t + 0.03, 0.8, 0.2, { type: "highpass", freq: 1200, f1: 5200, Q: 0.6, attack: 0.05 });
+  }
+
   function bounce(intensity = 0.5) {
     const c = live(); if (!c || busy() || throttle("bounce", 45)) return;
     const k = Math.max(0, Math.min(1, intensity));
@@ -318,7 +338,7 @@ export function createSfx() {
     available: true,
     unlock: safe(unlock), setVolume: safe(setVolume),
     kick: safe(kick), pass: safe(pass), whistle: safe(whistle), goal: safe(goal), save: safe(save),
-    tackle: safe(tackle), powerUp: safe(powerUp), bounce: safe(bounce), click: safe(click),
+    tackle: safe(tackle), powerUp: safe(powerUp), bounce: safe(bounce), perfect: safe(perfect), eureka: safe(eureka), charge: safe(charge), blast: safe(blast), click: safe(click),
     crowd: safe(crowd), dispose: safe(dispose),
   };
 }

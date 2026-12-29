@@ -34,7 +34,7 @@ export default function Roster({ navigate }) {
           {ALL_ATTRS.map(a => <option key={a} value={a}>{attrName(a, lang)}</option>)}
         </select>
       </div>
-      <div className="grid auto-fill">
+      <div className="grid auto-fill roster-grid">
         {list.map(p => <PlayerCard key={p.id} player={p} onClick={() => navigate(`/player/${p.id}`)}
           extra={sort !== "name" && !["gk", "def", "mid", "att"].includes(sort) && <div className="small mt8 muted">{sort === "keeper" ? t("roster.sortKeeper") : attrName(sort, lang)} : <span className="num" style={{ color: p.color }}>{sort === "keeper" ? keeperRating(p) : p.attributs[sort]}</span></div>} />)}
       </div>

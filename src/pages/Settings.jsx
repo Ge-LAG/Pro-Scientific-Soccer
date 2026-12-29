@@ -3,10 +3,11 @@ import { useSession } from "../store/session.jsx";
 import { reducedFxOn } from "../ui/reducedFx.js";
 import { Card, Kicker, Seg } from "../ui/components.jsx";
 import { ControlsPanel } from "../ui/ControlsPanel.jsx";
+import { usePwa } from "../pwa/index.js";
 
 export default function Settings({ navigate }) {
   const { t, lang, setLang } = useI18n();
-  const { settings, setSettings } = useSession();
+  const { settings, setSettings } = useSession(); const pwa = usePwa();
   return (
     <div className="page narrow">
       <h1 className="h1">{t("settings.title")}</h1>
@@ -14,6 +15,11 @@ export default function Settings({ navigate }) {
         <Kicker>🌐 {t("settings.language")}</Kicker>
         <Seg value={lang} onChange={setLang} label={t("settings.language")} options={LANGS.map(l => ({ value: l.id, label: l.label }))} />
         <p className="tiny muted mt8">{t("settings.languageNote")}</p>
+      </Card>
+      <Card className="mb16">
+        <Kicker>📴 {t("pwa.title")}</Kicker>
+        <p className="small" role="status"><b style={{ color: pwa.ready ? "var(--lime)" : "var(--gold)" }}>{t(pwa.ready ? "pwa.ready" : pwa.supported ? "pwa.pending" : "pwa.none")}</b></p>
+        <p className="tiny muted mt8">{t("pwa.note")}</p>
       </Card>
       <Card className="mb16">
         <Kicker>🔊 {t("settings.audio")}</Kicker>

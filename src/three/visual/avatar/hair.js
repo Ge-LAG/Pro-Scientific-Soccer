@@ -31,6 +31,10 @@ const HAIRLINE = {
   low: curve([[0, 0.53], [0.3, 0.56], [0.5, 0.53], [0.8, 0.34], [1.08, 0.2], [1.35, 0.24], [1.62, 0.3], [1.92, 0.1], [2.3, -0.34], [2.7, -0.72], [PI, -0.88]]),
 };
 
+// Teinte du cuir chevelu sous les cheveux (évite la peau claire entre les mèches) ; u : direction depuis le centre de la tête
+const NO_SCALP = new Set(["bald", "grey_side", "mohawk", "fade", "mullet_shaved"]);
+export const scalpTint = (style, u) => (NO_SCALP.has(style) ? 0 : 0.85 * smoothstep(0.0, 0.12, phOf(u) - HAIRLINE.std(thOf(u))));
+
 // ── Cuir chevelu (masse de cheveux) ──
 // o : { hl, lift(θ, φ, din), tone(θ, φ, din), sb (bas des pattes, φ), bald (φ max selon θ), ramp, nu, nv, levels, curls }
 function scalp(H, d, o) {
@@ -41,7 +45,7 @@ function scalp(H, d, o) {
     if (sb != null) { const at = Math.abs(th); m = Math.max(m, smoothstep(1.08, 1.16, at) * smoothstep(1.4, 1.33, at) * smoothstep(sb - 0.03, sb + 0.03, ph) * smoothstep(0.45, 0.3, ph)); }
     if (o.bald) m *= smoothstep(ramp, -ramp, ph - o.bald(th));
     const L = o.lift(th, ph, Math.max(din, 0)) + (o.curls ? o.curls(th, ph) * smoothstep(0, 0.12, din) : 0);
-    return { m, lift: lerp(-0.0015, L, smoothstep(0.04, 0.6, m)), t: o.tone ? o.tone(th, ph, din, m) : 0 };
+    return { m, lift: lerp(-0.0025, L + 0.0022, smoothstep(0.04, 0.6, m)), t: o.tone ? o.tone(th, ph, din, m) : 0 };
   }, o.levels ?? (d >= 0.75 ? 2 : 1), 0.12);
 }
 // Relief doux (valeur ~[-1, 1]) sur la sphère des directions : volume irrégulier des cheveux bouclés
@@ -173,14 +177,15 @@ function curtain(H, o) {
   return g;
 }
 
-// Collision des mèches tombantes : cou et haut du dos (repère tête mis à l'échelle k ; torso(yMonde) -> { rx, rz, z })
-function bodyPush(C, torso, k = 1) {
+// Collision des mèches tombantes : cou et haut du dos (repère tête, échelle S par axe ; torso(yMonde) -> { rx, rz, z })
+function bodyPush(C, torso, S) {
   return p => {
-    const Y = C.y + p.y * k, X = p.x * k, Z = C.z + p.z * k;
-    let rx = 0.088, rz = 0.08, zc = -0.012;
-    if (Y < 1.47) { const t = torso(Y); rx = Math.max(rx, t.rx + 0.034); rz = Math.max(rz, t.rz + 0.036); zc = t.z; }
-    const dx = X / rx, dz = (Z - zc) / rz, r = Math.hypot(dx, dz);
-    if (r < 1) { const f = 1 / Math.max(r, 1e-3); p.x = (dx * f * rx) / k; p.z = (zc + dz * f * rz - C.z) / k; }
+    const Y = C.y + p.y * S.y;
+    let rx = 0.078, rz = 0.078, zc = -0.002;
+    if (Y < 1.5) { const t = torso(Math.min(Y, 1.46)); rx = Math.max(rx, t.rx + 0.026); rz = Math.max(rz, t.rz + 0.026); zc = t.z; }
+    const X = p.x * S.x, Z = C.z + p.z * S.z - zc, q = (X / rx) ** 2 + (Z / rz) ** 2;
+    if (q < 1 && q > 1e-8) { const m = 1 / Math.sqrt(q); p.x = (X * m) / S.x; p.z = (Z * m + zc - C.z) / S.z; }
+    return p;
   };
 }
 

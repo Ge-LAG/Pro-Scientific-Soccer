@@ -55,7 +55,7 @@ await cmd("Runtime.enable"); await cmd("Page.enable");
 await cmd("Emulation.setDeviceMetricsOverride", { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
 
 await step("Accueil en français par défaut", async () => {
-  await cmd("Page.navigate", { url: BASE + "/#/" }); await waitFor(has("Le Labo Tactique"), PAGELOAD);
+  await cmd("Page.navigate", { url: BASE + "/#/" }); await waitFor(has("marque des buts"), PAGELOAD);
   await shot("01-accueil");
 });
 await step("Pages de contenu (scientifiques, fiche, power-ups, aide, club, classement)", async () => {
@@ -65,7 +65,7 @@ await step("Pages de contenu (scientifiques, fiche, power-ups, aide, club, class
 });
 await step("Bascule en anglais", async () => {
   await evaluate(`(() => { const s = document.querySelector("header select"); const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set; set.call(s, "en"); s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
-  await evaluate(`location.hash = "#/"`); await waitFor(has("The Tactics Lab")); await shot("08-home-en");
+  await evaluate(`location.hash = "#/"`); await waitFor(has("scores goals")); await shot("08-home-en");
   await evaluate(`(() => { const s = document.querySelector("header select"); const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set; set.call(s, "fr"); s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
 });
 await step("Manager contre un bot : draft auto, composition, match, rapport", async () => {
@@ -99,7 +99,7 @@ await step("Manager contre un bot : draft auto, composition, match, rapport", as
 await step("Arène contre les bots : lobby, match 3D, déplacement", async () => {
   await evaluate(`location.hash = "#/arena"`); await waitFor(has("Niveau des bots"));
   await click("1 min"); await click("Jouer");
-  await waitFor(has("Votre scientifique"), 15000); await sleep(300);
+  await waitFor(has("Ton scientifique"), 15000); await sleep(300);
   // sélection des 2 power-ups : on remplace le second par le 4e
   const lo = await evaluate(`(() => { const b = [...document.querySelectorAll(".loadout .lo-item")]; if (b.length !== 4) return "items:" + b.length; b[3].click(); return "ok"; })()`);
   if (lo !== "ok") throw new Error("sélection de power-ups : " + lo);
@@ -122,7 +122,7 @@ await step("Arène contre les bots : lobby, match 3D, déplacement", async () =>
   results.push(["ℹ", `Flèche haut : x ${x0.toFixed(1)} → ${x1.toFixed(1)}`]);
   if (!(Math.abs(x1 - x0) > 1)) throw new Error("le joueur n'avance pas aux flèches");
   // 2 power-ups dans le HUD, bandeau d'équipe, changement de joueur (Q physique)
-  const hudPu = await evaluate(`document.querySelectorAll(".hud-pus .hud-pu").length`);
+  const hudPu = await evaluate(`document.querySelectorAll(".pp-pus .pp-pu").length`);
   if (hudPu !== 2) throw new Error("HUD power-ups : " + hudPu);
   const s0 = await evaluate(`window.__ll3d.mySlot`);
   await evaluate(`(() => { const k = (t, c) => window.dispatchEvent(new KeyboardEvent(t, { code: c, bubbles: true })); k("keydown", "KeyQ"); setTimeout(() => k("keyup", "KeyQ"), 120); })()`);

@@ -88,7 +88,7 @@ async function startArena(lang) {
   await waitFor(`window.__ll3d.latest.ph === "play"`, 30000);
 }
 const localRoom = `[...window.__llLocal.rooms.values()].find(r => r.mode === "arena")`;
-const simState = () => evaluate(`(() => { const r = ${localRoom}; const s = r.sim, me = s.players[window.__ll3d.mySlot]; return { time: s.time, tick: s.tick, clock: s.clock(), score: s.score.join("-"), phase: s.phase, half: s.half, paused: r.paused, cds: me.pus.map(u => +(u.cd - s.time).toFixed(3)), pos: s.players.map(p => [p.x, p.z].map(v => +v.toFixed(3))).join("|"), snapK: window.__ll3d.latest.k, hudClock: document.querySelector(".hud-top .c")?.textContent }; })()`);
+const simState = () => evaluate(`(() => { const r = ${localRoom}; const s = r.sim, me = s.players[window.__ll3d.mySlot]; return { time: s.time, tick: s.tick, clock: s.clock(), score: s.score.join("-"), phase: s.phase, half: s.half, paused: r.paused, cds: me.pus.map(u => +(u.cd - s.time).toFixed(3)), pos: s.players.map(p => [p.x, p.z].map(v => +v.toFixed(3))).join("|"), snapK: window.__ll3d.latest.k, hudClock: document.querySelector(".bug .bug-c")?.textContent }; })()`);
 
 if (run("td002")) {
   await step("TD-002 FR : Échap met le match solo en pause ≥ 30 s (temps, score, états, recharges figés), reprise sans saut", async () => {
@@ -142,8 +142,9 @@ if (run("td002")) {
   await step("TD-002 EN + TD-008 (aide en match) : pause, libellés anglais, appel de balle réaffecté sur B", async () => {
     await prefs({ lang: "en", settings: { controls: { layout: "qwerty", keys: { call: ["KeyB"] } } } });
     await startArena("en");
+    await key("F1"); // l'aide complète est masquée par défaut : seules les touches utiles à l'instant sont affichées
     await waitFor(`!!document.querySelector(".hud-help")`, 8000);
-    const row = await evaluate(`[...document.querySelectorAll(".hud-help > div")].find(d => d.textContent.includes(${JSON.stringify(LBL.en.callLabel)}))?.querySelector(".kbd")?.textContent`);
+    const row = await evaluate(`[...document.querySelectorAll(".hud-help .hl > div")].find(d => d.textContent.includes(${JSON.stringify(LBL.en.callLabel)}))?.querySelector("kbd")?.textContent`);
     if (row !== "B") throw new Error("aide en match : appel de balle = " + row);
     await shot("td008-en-aide-match");
     await key("Escape"); await waitFor(has(LBL.en.paused), 5000);
@@ -267,19 +268,19 @@ async function helpCheck(lang, layout, keys, want, tag) {
     const label = ${JSON.stringify(lang === "en" ? "Call for the ball" : "Appel de balle")};
     const row = [...document.querySelectorAll("tr")].find(tr => tr.textContent.includes(label));
     const tableKey = row?.querySelector(".kbd")?.textContent;
-    const faq = [...document.querySelectorAll(".mb16")].map(d => d.textContent).find(s => /(appel de balle|call for the ball)/i.test(s) && /(Appuyez|Press)/.test(s)) || "";
+    const faq = [...document.querySelectorAll(".mb16")].map(d => d.textContent).find(s => /(appel de balle|call for the ball)/i.test(s) && /(Appuie|Press)/.test(s)) || "";
     const syn = [...document.querySelectorAll(".grid.g2 .small")].map(d => d.textContent).join(" || ");
     return { tableKey, faq, syn };
   })()`);
-  const faqKey = (/(?:Appuyez sur|Press) (\S+) /.exec(r.faq) || [])[1];
-  info(`${tag} : tableau = ${r.tableKey}, FAQ = ${faqKey} (« ${r.faq.slice(r.faq.indexOf(lang === "en" ? "Press" : "Appuyez"), r.faq.indexOf(lang === "en" ? "Press" : "Appuyez") + 60)}… »)`);
+  const faqKey = (/(?:Appuie sur|Press) (\S+) /.exec(r.faq) || [])[1];
+  info(`${tag} : tableau = ${r.tableKey}, FAQ = ${faqKey} (« ${r.faq.slice(r.faq.indexOf(lang === "en" ? "Press" : "Appuie"), r.faq.indexOf(lang === "en" ? "Press" : "Appuie") + 60)}… »)`);
   if (r.tableKey !== want || faqKey !== want) throw new Error(`touches divergentes : tableau ${r.tableKey}, FAQ ${faqKey}, attendu ${want}`);
   if (lang === "en") {
     const fr = ["Informatique", "Cybersécurité", "Chimie", "Bancaire", "Physique", "Electronique", "Biologie", "Médecine", "Agroalimentaire", "Mathématiques"].filter(w => r.syn.includes(w));
     if (fr.length) throw new Error("domaines non traduits : " + fr.join(", "));
     if (!r.syn.includes("Computer Science / Cybersecurity") || !r.syn.includes("Biology / Medicine / Agri-Food")) throw new Error("synergies : " + r.syn.slice(0, 200));
   }
-  await evaluate(`[...document.querySelectorAll(".mb16")].find(d => /(Appuyez|Press)/.test(d.textContent))?.scrollIntoView({ block: "center" })`); await sleep(200); await shot(tag);
+  await evaluate(`[...document.querySelectorAll(".mb16")].find(d => /(Appuie|Press)/.test(d.textContent))?.scrollIntoView({ block: "center" })`); await sleep(200); await shot(tag);
 }
 if (run("td008")) {
   await step("TD-008 : FAQ et tableau identiques (FR AZERTY, FR QWERTY, EN QWERTY, EN AZERTY + B, FR + B) ; synergies traduites", async () => {
@@ -306,7 +307,7 @@ const tapEl = async sel => {
 };
 const tapText = (text, scope = "button") => tapEl(`[...document.querySelectorAll(${JSON.stringify(scope)})].find(b => b.textContent.toLowerCase().includes(${JSON.stringify(text.toLowerCase())}) && !b.disabled)`);
 // géométrie du bouton ☰ : taille, aria-label, chevauchements avec le score et les boutons d'action
-const menuGeom = () => evaluate(`(() => { const b = document.querySelector(".touch-menu"); if (!b) return null; const r = b.getBoundingClientRect(); const ov = (a, c) => a.left < c.right && a.right > c.left && a.top < c.bottom && a.bottom > c.top; const top = document.querySelector(".hud-top")?.getBoundingClientRect(); const btns = [...document.querySelectorAll(".touch-btns button")].map(e => e.getBoundingClientRect()); return { w: +r.width.toFixed(1), h: +r.height.toFixed(1), aria: b.getAttribute("aria-label"), ovTop: top ? ov(r, top) : null, nOv: btns.filter(c => ov(r, c)).length }; })()`);
+const menuGeom = () => evaluate(`(() => { const b = document.querySelector(".tc-menu"); if (!b) return null; const r = b.getBoundingClientRect(); const ov = (a, c) => a.left < c.right && a.right > c.left && a.top < c.bottom && a.bottom > c.top; const top = document.querySelector(".bug")?.getBoundingClientRect(); const btns = [...document.querySelectorAll(".tc-pad button")].map(e => e.getBoundingClientRect()); return { w: +r.width.toFixed(1), h: +r.height.toFixed(1), aria: b.getAttribute("aria-label"), ovTop: top ? ov(r, top) : null, nOv: btns.filter(c => ov(r, c)).length }; })()`);
 const checkMenuBtn = async (want, tag) => {
   const g = await menuGeom();
   if (!g) throw new Error(tag + " : bouton ☰ absent (pointer: coarse non détecté ?)");
@@ -324,7 +325,7 @@ if (run("w033")) {
     const g = await checkMenuBtn("Ouvrir le menu", "390×844");
     info(`w033 390×844 : ☰ ${g.w}×${g.h}px aria « ${g.aria} », score et boutons dégagés`);
     await shot("w033-fr-390-hud");
-    await tapEl(`document.querySelector(".touch-menu")`);
+    await tapEl(`document.querySelector(".tc-menu")`);
     await waitFor(`!!document.querySelector(".hud-menu")`, 20000);
     await waitFor(`window.__llGame.room.paused === true`, 20000);
     const a = await simState(); await sleep(3000); const b = await simState();
@@ -342,7 +343,7 @@ if (run("w033")) {
     await startArena("en");
     const g = await checkMenuBtn("Open menu", "1024×768");
     info(`w033 1024×768 : ☰ ${g.w}×${g.h}px aria « ${g.aria} », score et boutons dégagés`);
-    await tapEl(`document.querySelector(".touch-menu")`);
+    await tapEl(`document.querySelector(".tc-menu")`);
     await waitFor(`!!document.querySelector(".hud-menu") && window.__llGame.room.paused === true`, 20000);
     await shot("w033-en-1024-menu");
     await tapText(LBL.en.resume); await waitFor(`!document.querySelector(".hud-menu")`, 10000);
@@ -356,7 +357,8 @@ if (run("w033")) {
     await realClickText(LBL.en.kickoff);
     await waitFor(`!!document.querySelector(".arena-root canvas") && !!window.__ll3d?.latest`, 30000);
     await waitFor(`window.__llGame?.room && window.__llGame.room.canPause === false`, 20000);
-    await tapEl(`document.querySelector(".touch-menu")`);
+    await waitFor(`!!document.querySelector(".tc-menu")`, 20000); // les commandes tactiles arrivent avec les premières images du match
+    await tapEl(`document.querySelector(".tc-menu")`);
     await waitFor(has("Menu — the match goes on"), 20000);
     if (await evaluate(`window.__llGame.room.paused`)) throw new Error("salle publique suspendue à tort");
     // le match continue pendant le menu (instantanés reçus, sans pause serveur)
@@ -365,7 +367,7 @@ if (run("w033")) {
     await shot("w033-en-1024-menu-live");
     info(`w033 en ligne : menu ouvert par ☰, « Menu — the match goes on », ticks ${k0} → ${k1} pendant le menu`);
     await tapText(LBL.en.resume); await waitFor(`!document.querySelector(".hud-menu")`, 10000);
-    await tapEl(`document.querySelector(".touch-menu")`); await waitFor(`!!document.querySelector(".hud-menu")`, 10000);
+    await tapEl(`document.querySelector(".tc-menu")`); await waitFor(`!!document.querySelector(".hud-menu")`, 10000);
     await realClickText(LBL.en.quit); await waitFor(has(LBL.en.lvl), 20000);
     await cmd("Emulation.clearDeviceMetricsOverride");
     await cmd("Emulation.setTouchEmulationEnabled", { enabled: false });
@@ -392,7 +394,7 @@ if (run("td004")) {
   };
   for (const q of ["low", "medium", "high"]) {
     await step(`TD-004 : qualité ${q} — caméra traversante d'origine, obstacles estompés (2 tailles, 2 caméras, 4 positions)`, async () => {
-      await size(1366, 768); await prefs({ lang: "fr", settings: { quality: q, adaptiveQuality: false, camera: "near" } });
+      await size(1366, 768); await prefs({ lang: "fr", settings: { quality: q, adaptiveQuality: false, camera: "near", controls: { camAssist: false } } }); // plan de D-001 mesuré sans l'orientation automatique vers le but (W-052, réglable)
       await startArena("fr");
       const out = [];
       for (const [w, h] of [[886, 620], [1366, 768]]) {

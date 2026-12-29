@@ -11,9 +11,9 @@ les comptes sont stockés dans un fichier JSON (`data/lableague.json`).
   - **Hostinger Cloud / Business (Node.js Web App)** — déploiement depuis hPanel ;
   - ou **VPS Hostinger** — contrôle total (recommandé si vous voulez beaucoup de joueurs simultanés).
 
-> ⚠️ Le mode en ligne repose sur les WebSockets. Vérifiez dans hPanel que votre offre Node.js les laisse
-> passer (c'est le cas sur VPS). Si ce n'est pas le cas, le jeu solo contre les bots fonctionne quand même :
-> il tourne entièrement dans le navigateur.
+> ⚠️ Le mode en ligne repose sur les WebSockets, une ligne directe entre le navigateur et le serveur. La documentation
+> des offres Web et Cloud de Hostinger dit les refuser ; en pratique, SliceX Tennis les utilise sur ces offres. À revérifier
+> après une mise en ligne. Sans WebSocket, le solo contre les bots fonctionne quand même : il tourne dans le navigateur.
 
 ## Variables d'environnement
 
@@ -23,29 +23,33 @@ les comptes sont stockés dans un fichier JSON (`data/lableague.json`).
 | `HOST` | `0.0.0.0` | Interface d'écoute. |
 | `DATA_DIR` | `./data` | Dossier du fichier de données (doit être **persistant** et **sauvegardé**). |
 | `DATA_FILE` | `$DATA_DIR/lableague.json` | Chemin complet du fichier de données (prioritaire sur `DATA_DIR`). |
-| `TRUST_PROXY` | `1` | `1` : l'IP client est lue dans la dernière entrée de `X-Forwarded-For` (ajoutée par le proxy Hostinger/Nginx). Mettez `0` si le serveur est exposé **sans** proxy. |
+| `TRUST_PROXY` | `1` | Nombre de relais placés devant l'application, pour retrouver l'adresse réelle du joueur dans `X-Forwarded-For` : `1` = un proxy (Nginx), `2` = un réseau de diffusion (CDN) puis un proxy, `0` = aucun. Le journal affiche le nombre de relais vus à la première requête. |
 | `BACKUP_KEEP` | `7` | Nombre de copies quotidiennes conservées dans `backups/` (voir « Sauvegarde et restauration »). |
 
 Voir `.env.example`. Aucun secret n'est requis : les mots de passe sont hachés avec scrypt et un sel aléatoire.
 
-## Option A — Hostinger Cloud / Business (application Node.js dans hPanel)
+## Option A — Hostinger Web ou Cloud (application Node.js)
 
-1. **Préparer l'archive** sur votre poste :
-   ```bash
-   npm ci
-   npm test
-   npm run build
-   ```
-   Le dossier `dist/` contient le site construit.
-2. Dans **hPanel → Sites web → Ajouter → Application Node.js** (libellé selon la version de hPanel) :
-   - importez le dépôt Git (ou l'archive du projet **avec** `dist/`) ;
-   - **Version de Node** : 20 ou 22 ;
-   - **Commande de build** : `npm ci && npm run build` (ou laissez vide si vous envoyez déjà `dist/`) ;
-   - **Commande de démarrage** : `npm start` (lance `node server/index.js`) ;
-   - **Fichier d'entrée** si demandé : `server/index.js`.
-3. Ajoutez la variable `DATA_DIR` vers un dossier persistant de votre espace (par ex. `/home/<compte>/lableague-data`).
-4. Démarrez l'application, puis ouvrez `https://votre-domaine/api/health` : la réponse doit être `{"ok":true,…}`.
-5. Activez le **SSL** (Let's Encrypt) dans hPanel : le client passe automatiquement en `wss://`.
+Hostinger construit le jeu lui-même depuis la branche `main` du dépôt GitHub (relié une fois dans hPanel : *Sites web →
+Gérer → Avancé → Git*).
+
+| Réglage | Valeur | Pourquoi |
+| --- | --- | --- |
+| Type d'application | **Other** | Détecté comme « Vite », le projet deviendrait un simple site statique : ni comptes, ni jeu en ligne |
+| Version de Node.js | 22 | 20 est le minimum |
+| Gestionnaire de paquets | npm | Le fichier `.npmrc` garde les outils de construction |
+| Script de construction | `build` | Produit `dist/` |
+| Fichier d'entrée | **`app.cjs`** | Le lanceur de Hostinger charge l'application avec `require()` ; ce fichier démarre `server/index.js` |
+| Dossier de sortie | vide | L'entrée est à la racine |
+| Variable `DATA_DIR` | un dossier **hors du site**, par ex. `/home/<compte>/lableague-data` | Chaque mise à jour remplace le dossier du site : des comptes rangés dedans seraient effacés |
+
+À savoir sur ces offres :
+
+- **Veille** : sans visiteur pendant 5 minutes, l'application s'arrête, puis redémarre à la visite suivante. Les comptes
+  sont écrits sur disque 1,5 s après chaque changement. Une page du jeu ouverte suffit à garder le serveur éveillé.
+- **Mise à jour** : les matchs en ligne en cours sont interrompus. L'ancienne version cesse d'écrire dès que la nouvelle
+  démarre (fichier `lableague.json.owner`), pour ne pas écraser les comptes récents. Une seule instance à la fois.
+- **Vérification** : `https://votre-domaine/api/health` répond `{"ok":true,…}`.
 
 ## Option B — VPS Hostinger (Ubuntu) avec PM2 et Nginx
 

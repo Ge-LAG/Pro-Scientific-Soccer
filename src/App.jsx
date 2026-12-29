@@ -17,7 +17,12 @@ import ManagerHub from "./pages/manager/ManagerHub.jsx";
 import ManagerRoomPage from "./pages/manager/ManagerRoomPage.jsx";
 import SeasonPage from "./pages/manager/SeasonPage.jsx";
 import ArenaHub from "./pages/arena/ArenaHub.jsx";
+import Career from "./pages/Career.jsx";
+import TrainingHub from "./pages/TrainingHub.jsx";
+import { NAV } from "./ui/shell.js";
 import { reloadOnChunkError } from "./net/reload.js";
+import { startPadNav } from "./ui/padNav.js";
+import { UpdateBanner } from "./ui/UpdateBanner.jsx";
 // Three.js chargé à la demande ; si les fichiers ont changé (nouvelle version déployée), on recharge la page une fois.
 const ArenaRoomPage = lazy(() => import("./pages/arena/ArenaRoomPage.jsx").catch(reloadOnChunkError));
 const LookEditor = lazy(() => import("./pages/LookEditor.jsx").catch(reloadOnChunkError));
@@ -34,20 +39,9 @@ function useHashRoute() {
 
 function Shell({ path, navigate }) {
   const { t, lang, setLang } = useI18n();
-  const { user } = useSession();
+  const { user, serverUp } = useSession();
   const game = useGame();
   const seg = path.split("/").filter(Boolean);
-  const nav = [
-    { to: "/", label: t("nav.home"), match: p => p === "/" },
-    { to: "/manager", label: t("nav.manager"), match: p => p.startsWith("/manager") },
-    { to: "/arena", label: t("nav.arena"), match: p => p.startsWith("/arena") },
-    { to: "/roster", label: t("nav.roster"), match: p => p.startsWith("/roster") || p.startsWith("/player") },
-    { to: "/powerups", label: t("nav.powerups"), match: p => p === "/powerups" },
-    { to: "/club", label: t("nav.club"), match: p => p === "/club" },
-    { to: "/look", label: t("nav.look"), match: p => p.startsWith("/look") },
-    { to: "/leaderboard", label: t("nav.leaderboard"), match: p => p === "/leaderboard" || p.startsWith("/u/") },
-    { to: "/help", label: t("nav.help"), match: p => p === "/help" },
-  ];
   useEffect(() => { if (seg[0] === "join" && seg[1]) game.join(seg[1].toUpperCase()); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
 
   let page;
@@ -64,6 +58,8 @@ function Shell({ path, navigate }) {
     case "help": page = <Help navigate={navigate} />; break;
     case "settings": page = <Settings navigate={navigate} />; break;
     case "look": page = <Suspense fallback={<Spinner label={t("common.loading")} />}><LookEditor id={seg[1]} tab={seg[2]} navigate={navigate} /></Suspense>; break;
+    case "career": page = <Career navigate={navigate} />; break;
+    case "training": page = <TrainingHub navigate={navigate} />; break;
     case "bench": page = <Suspense fallback={<Spinner label={t("common.loading")} />}><Bench navigate={navigate} /></Suspense>; break;
     case "manager": page = seg[1] === "play" ? <ManagerRoomPage navigate={navigate} /> : seg[1] === "season" ? <SeasonPage navigate={navigate} /> : <ManagerHub navigate={navigate} />; break;
     case "arena": page = seg[1] === "play" ? <Suspense fallback={<Spinner label={t("common.loading")} />}><ArenaRoomPage navigate={navigate} /></Suspense> : <ArenaHub navigate={navigate} />; break;
@@ -74,11 +70,13 @@ function Shell({ path, navigate }) {
 
   return (
     <div className="app">
+      {!path.includes("/play") && <UpdateBanner />}
       {!fullscreenGame && (
         <header className="header">
           <div className="brand" onClick={() => navigate("/")} role="link" tabIndex={0} onKeyDown={e => e.key === "Enter" && navigate("/")}>🧬 LAB LEAGUE <small>5v5</small></div>
-          <nav className="nav" aria-label={t("nav.label")}>{nav.map(n => <button key={n.to} className={n.match(path) ? "active" : ""} onClick={() => navigate(n.to)}>{n.label}</button>)}</nav>
+          <nav className="nav" aria-label={t("nav.label")}>{NAV.map(n => <button key={n.to} className={n.match(path) ? "active" : ""} aria-current={n.match(path) ? "page" : undefined} onClick={() => navigate(n.to)}>{t(n.key)}</button>)}</nav>
           <div className="header-right">
+            {serverUp === false && <span className="chip off-chip" role="status" title={t("net.offlineNote")}>📴 <span>{t("net.offline")}</span></span>}
             {game.joined && !path.includes("/play") && <button className="btn small magenta" onClick={() => navigate(game.joined.mode === "manager" ? "/manager/play" : "/arena/play")}>● {t("nav.backToMatch")}</button>}
             <select className="select" style={{ width: "auto", padding: "6px 8px", fontSize: 13 }} value={lang} onChange={e => setLang(e.target.value)} aria-label={t("settings.language")}>{LANGS.map(l => <option key={l.id} value={l.id}>{l.id.toUpperCase()}</option>)}</select>
             <button className="btn small ghost" onClick={() => navigate(user ? "/profile" : "/account")}>{user ? `👤 ${user.pseudo}` : t("nav.login")}</button>
@@ -87,13 +85,15 @@ function Shell({ path, navigate }) {
         </header>
       )}
       <main className="main">{page}</main>
-      {!fullscreenGame && <footer className="footer">{t("footer.text")}</footer>}
+      {!fullscreenGame && <footer className="footer"><div className="morelinks">{NAV.filter(n => !n.tab).map(n => <button key={n.to} className="linkbtn" onClick={() => navigate(n.to)}>{n.icon} {t(n.key)}</button>)}</div>{t("footer.text")}</footer>}
+      {!fullscreenGame && <nav className="tabbar" aria-label={t("nav.label")}>{NAV.filter(n => n.tab).map(n => <button key={n.to} className={n.match(path) ? "active" : ""} aria-current={n.match(path) ? "page" : undefined} onClick={() => navigate(n.to)}><i aria-hidden="true">{n.icon}</i>{t(n.key)}</button>)}</nav>}
     </div>
   );
 }
 
 function WithGame() {
   const [path, navigate] = useHashRoute();
+  useEffect(() => startPadNav(), []); // menus pilotables à la manette
   return <GameProvider navigate={navigate}><Shell path={path} navigate={navigate} /></GameProvider>;
 }
 

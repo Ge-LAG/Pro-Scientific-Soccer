@@ -8,11 +8,11 @@ import { attrName, domainWord } from "../../shared/data/content.js";
 import { useBindings } from "../ui/bindings.js";
 import { STAT_BUDGET, STAT_MIN, STAT_MAX } from "../../shared/data/stats.js";
 
-const SKILLS = ["cut", "feint", "roulette", "stepover", "nutmeg", "wallpass", "wallkick"];
+const SKILLS = ["cut", "feint", "roulette", "stepover", "nutmeg", "elastico", "dragback", "sombrero", "rainbow", "grandpont", "fakeshot", "wallpass", "wallkick"];
 const STAT_ROWS = [["Finition", "finition"], ["Tacle", "tacle"], ["Dribble", "dribble"], ["Endurance", "endurance"], ["Force", "force"], ["Vitesse", "vitesse"], ["Vision", "vision"], ["Sang-froid", "sangfroid"], ["Réflexes", "reflexes"]];
 
 // actions présentées dans l'aide (libellés selon les réglages : disposition du clavier, réaffectations, manette)
-export const CONTROLS = ["sprint", "shoot", "pass", "lob", "skill", "tackle", "press", "switch", "call", "pu1", "pu2", "cam", "board", "menu"];
+export const CONTROLS = ["sprint", "shoot", "pass", "lob", "skill", "ult", "tackle", "press", "switch", "call", "pu1", "pu2", "cam", "board", "menu"];
 
 export default function Help({ navigate }) {
   const { t, lang } = useI18n(); const keys = useBindings();
@@ -51,6 +51,10 @@ export default function Help({ navigate }) {
             <tbody>{SKILLS.map(k => <tr key={k}><td><b>{t("skill." + k)}</b></td><td className="small">{t("help.skillHow." + k)}</td><td className="small muted">{t("help.skillEffect." + k)}</td></tr>)}</tbody></table>
         </div>
       </Card>
+      <div className="grid g2 split mt16">
+        <Card><Kicker color="var(--gold)">💡 {t("help.eureka")}</Kicker><p className="small" style={{ lineHeight: 1.7 }}>{t("help.eurekaText", { ult: keys.keyOf("ult") })}</p></Card>
+        <Card><Kicker color="var(--cyan)">🤸 {t("help.air")}</Kicker><p className="small" style={{ lineHeight: 1.7 }}>{t("help.airText", { shoot: keys.keyOf("shoot") })}</p></Card>
+      </div>
       <Card className="mt16">
         <Kicker color="var(--violet)">🛡️ {t("help.defense")}</Kicker>
         <p className="small" style={{ lineHeight: 1.7 }}>{t("help.defenseText", { tackle: keys.keyOf("tackle"), press: keys.keyOf("press") })}</p>

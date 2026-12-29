@@ -7,6 +7,9 @@ import { Card, Kicker, Avatar, Spinner, Seg, useToast } from "../../ui/component
 import { PLAYERS, getPlayer, pText, keeperRating, sanitizeLoadout } from "../../../shared/data/content.js";
 import { LoadoutPicker } from "../../ui/LoadoutPicker.jsx";
 import { BOT_LEVELS } from "../../../shared/action/bot.js";
+import { MasteryBar } from "../../ui/Rewards.jsx";
+import { TALENTS, BOOTS_BY_ID, defaultBuild } from "../../../shared/data/builds.js";
+import { getSignature, sigText } from "../../../shared/data/signatures.js";
 import { ArenaGame } from "./ArenaGame.jsx";
 
 export default function ArenaRoomPage({ navigate }) {
@@ -22,7 +25,7 @@ export default function ArenaRoomPage({ navigate }) {
 }
 
 function ArenaLobby({ room, onLeave, navigate }) {
-  const { t, lang } = useI18n(); const game = useGame(); const toast = useToast(); const { club, loadouts, setLoadout } = useSession();
+  const { t, lang } = useI18n(); const game = useGame(); const toast = useToast(); const { club, loadouts, setLoadout, career } = useSession();
   const mySlot = room.you.slot; const me = mySlot != null ? room.slots[mySlot] : null;
   const sentTeams = useRef(null);
   useEffect(() => {
@@ -82,10 +85,11 @@ function ArenaLobby({ room, onLeave, navigate }) {
                     <Avatar player={p} size={34} showNum={false} /><span className="tiny" style={{ fontWeight: 700 }}>{p.nom}</span>
                   </button>); })}
               </div>
-              {me.charId && (() => { const p = getPlayer(me.charId); return (
+              {me.charId && (() => { const p = getPlayer(me.charId), build = career.builds[p.id] || defaultBuild(); return (
                 <div className="mt16 small" style={{ lineHeight: 1.5 }}>
                   <div className="row between"><span><b style={{ color: p.color }}>{p.nom}</b> · {pText(p, lang).poste}</span>{navigate && <button className="btn small ghost" onClick={() => navigate("/look/" + p.id)}>🎨 {t("look.customize")}</button>}</div>
                   <div className="tiny muted mt8">🏃 {p.attributs.Vitesse} · 🎯 {p.attributs.Finition} · 🪄 {p.attributs.Dribble} · 🛡️ {p.attributs.Tacle} · 🧤 {keeperRating(p)}</div>
+                  <button type="button" className="prep-line" onClick={() => navigate("/look/" + p.id + "/prep")} title={t("prep.open")}><MasteryBar charId={p.id} xp={career.mastery[p.id] || 0} /><span>{getSignature(p.id).icon} {sigText(p.id, lang).name}</span><span className="muted">{[...Object.values(build.talents || {}).map(x => TALENTS[x]).filter(Boolean), BOOTS_BY_ID[build.boots]].filter(Boolean).map(o => `${o.icon} ${o[lang].name}`).join(" · ")}</span></button>
                   <Kicker color="var(--magenta)">⚡ {t("ah.loadout")}</Kicker>
                   <p className="tiny muted mb8">{t("ah.loadoutHelp")}</p>
                   <LoadoutPicker charId={p.id} value={me.loadout} mode="arena" onChange={ids => { const v = sanitizeLoadout(p.id, ids); setLoadout(p.id, v); game.send({ t: "a.loadout", ids: v }); }} />

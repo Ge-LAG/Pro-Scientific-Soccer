@@ -1,10 +1,14 @@
 // Rendu tactique 2D du match Manager (canvas) : terrain néon, joueurs, ballon interpolé, effets.
 import { getPlayer } from "../../shared/data/content.js";
+import { portraitOf } from "../ui/portraits.js";
 
 const W = 100, H = 60, S = 10, M = 34; // unités terrain → pixels, marge
 const CW = W * S + M * 2, CH = H * S + M * 2;
 const px = x => M + x * S, py = y => M + y * S;
 const lerp = (a, b, t) => a + (b - a) * t;
+// portraits des scientifiques, chargés une seule fois ; tant qu'ils ne sont pas prêts, on affiche les initiales
+const faces = new Map();
+function faceOf(id) { let f = faces.get(id); if (!f) { const url = portraitOf(id); f = new Image(); if (url) f.src = url; faces.set(id, f); } return f.complete && f.naturalWidth ? f : null; }
 
 export function createPitchRenderer(canvas) {
   const ctx = canvas.getContext("2d");
@@ -37,6 +41,7 @@ export function createPitchRenderer(canvas) {
     raf = requestAnimationFrame(frame);
     const dt = 1 / 60;
     ctx.clearRect(0, 0, CW, CH);
+    const zoom = canvas.clientWidth < 560 ? 1.55 : 1; // sur téléphone, le terrain est petit : on grossit les joueurs et leurs noms
     ctx.drawImage(bg, 0, 0, CW, CH);
     if (!cur || !meta) return;
     const t = Math.min(1, (now - curAt) / Math.max(16, interval));
@@ -59,7 +64,7 @@ export function createPitchRenderer(canvas) {
         if (!team.ids.has(id)) continue;
         const a = prev.p[id] || cur.p[id], c = cur.p[id];
         const x = lerp(a[0], c[0], t), y = lerp(a[1], c[1], t);
-        drawPlayer(ctx, getPlayer(id), x, y, c[2], team, cur.ball.o === id, active.has(id), debuff.has(id), id === team.keeper, now, cur.teams?.[side]?.cards?.[id]);
+        drawPlayer(ctx, getPlayer(id), x, y, c[2], team, cur.ball.o === id, active.has(id), debuff.has(id), id === team.keeper, now, cur.teams?.[side]?.cards?.[id], zoom);
       }
     }
     // ballon + traînée
@@ -92,8 +97,8 @@ function goal(ctx, x, c) {
   ctx.restore();
 }
 
-function drawPlayer(ctx, p, x, y, stamina, team, hasBall, pu, debuff, keeper, now, card) {
-  const X = px(x), Y = py(y), r = 15;
+function drawPlayer(ctx, p, x, y, stamina, team, hasBall, pu, debuff, keeper, now, card, zoom = 1) {
+  const X = px(x), Y = py(y), r = 18 * zoom;
   const tc = team.colors[0], dc = p.color;
   if (pu) { const k = (Math.sin(now / 120) + 1) / 2; ctx.save(); ctx.shadowColor = dc; ctx.shadowBlur = 25; ctx.strokeStyle = hexA(dc, 0.5 + k * 0.5); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(X, Y, r + 7 + k * 4, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
   if (debuff) { ctx.strokeStyle = "rgba(255,0,229,.5)"; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.arc(X, Y, r + 5, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
@@ -108,9 +113,11 @@ function drawPlayer(ctx, p, x, y, stamina, team, hasBall, pu, debuff, keeper, no
   ctx.lineWidth = 3; ctx.strokeStyle = stamina > 55 ? "#B8FF00" : stamina > 30 ? "#FFD700" : "#FF3366";
   ctx.beginPath(); ctx.arc(X, Y, r + 3.5, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * stamina) / 100); ctx.stroke();
   // texte
-  ctx.fillStyle = "#fff"; ctx.font = "800 12px Rajdhani, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.shadowColor = "#000"; ctx.shadowBlur = 4; ctx.fillText(p.nom.slice(0, 2).toUpperCase(), X, Y + 0.5);
-  ctx.font = "700 11px Rajdhani, sans-serif"; ctx.fillText(p.nom, X, Y + r + 12); ctx.shadowBlur = 0;
+  const face = faceOf(p.id);
+  if (face) { ctx.save(); ctx.beginPath(); ctx.arc(X, Y, r - 1.5, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(face, X - r, Y - r, r * 2, r * 2); ctx.restore(); }
+  ctx.fillStyle = "#fff"; ctx.font = `800 ${13 * zoom}px "Barlow Condensed", sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.shadowColor = "#000"; ctx.shadowBlur = 4; if (!face) ctx.fillText(p.nom.slice(0, 2).toUpperCase(), X, Y + 0.5);
+  ctx.font = `700 ${14 * zoom}px "Barlow Condensed", sans-serif`; ctx.fillText(p.nom, X, Y + r + 11 * zoom); ctx.shadowBlur = 0;
   if (card) { ctx.fillStyle = card === "R" ? "#FF3366" : "#FFD700"; ctx.fillRect(X + r - 2, Y - r - 4, 7, 10); }
 }
 

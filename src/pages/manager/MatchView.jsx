@@ -1,3 +1,4 @@
+import { kitOf } from "../../../shared/club.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../../i18n/index.jsx";
 import { useSession, useConnMessages } from "../../store/session.jsx";
@@ -77,7 +78,7 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
     Promise.all([import("../../three/arenaView.js"), import("../../three/managerAdapter.js")]).catch(reloadOnChunkError).then(([{ createArenaView }, { createManagerAdapter }]) => {
       if (cancelled || !box3dRef.current) return;
       adapterRef.current = createManagerAdapter(setup);
-      const teams = [{ name: setup.home.name, color: setup.home.colors[0] }, { name: setup.away.name, color: setup.away.colors[0] }];
+      const teams = [setup.home, setup.away].map(c => kitOf({ name: c.name, colors: c.colors, crest: c.crest || "" }));
       const side = i => (i < 5 ? "home" : "away");
       const slots = [...setup.home.lineup, ...setup.away.lineup].map((charId, i) => ({ slot: i, team: i < 5 ? 0 : 1, charId, look: setup[side(i)].looks?.[charId] || null, loadout: setup[side(i)].loadouts?.[charId] || null }));
       setSlots3d(slots);
@@ -167,7 +168,7 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
       </Card>
 
       {ended && report ? <ReportView report={report} setup={setup} me={me} navigate={navigate} onLeave={onLeave} /> : (
-        <div className="grid split" style={{ gridTemplateColumns: "1fr 340px" }}>
+        <div className="grid split" style={{ gridTemplateColumns: "minmax(0, 1fr) 340px" }}>
           <div>
             <div className="row mb8"><div className="seg" role="radiogroup" aria-label={t("mr.view")}>{["2d", "3d"].map(v => <button key={v} role="radio" aria-checked={(view3d ? "3d" : "2d") === v} className={(view3d ? "3d" : "2d") === v ? "on" : ""} onClick={() => setSettings({ managerView: v })}>{t("mr.view." + v)}</button>)}</div></div>
             <div className="pitch-wrap mv-pitch" style={{ position: "relative" }} ref={wrapRef}>
@@ -261,7 +262,7 @@ function TeamHead({ team, you, away }) {
   return (
     <div className={"team" + (away ? " away" : "")}>
       {!away && <Crest club={team} />}
-      <div style={{ minWidth: 0 }}><div style={{ fontWeight: 800, fontFamily: "var(--f-ui)", fontSize: 18, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: team.colors[0] }}>{team.name}</div><div className="tiny muted">{team.bot ? "🤖 " + t("mr.bot") : "👤 " + (team.pseudo || "")}{you ? ` · ${t("mr.you")}` : ""}</div></div>
+      <div style={{ minWidth: 0 }}><div className="team-name" style={{ fontWeight: 800, fontFamily: "var(--f-ui)", fontSize: 18, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: team.colors[0] }}>{team.name}</div><div className="tiny muted team-who">{team.bot ? "🤖 " + t("mr.bot") : "👤 " + (team.pseudo || "")}{you ? ` · ${t("mr.you")}` : ""}</div></div>
       {away && <Crest club={team} />}
     </div>
   );

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gameplay : zone verte, jeu aérien, 13 gestes et 16 frappes signatures · METHOD V6</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V6</a><span>work · W-050</span></header><main>
+<article data-method data-revision="1" data-owner="Claude (agent)" id="W-050" data-title="Gameplay : zone verte, jeu aérien, 13 gestes et 16 frappes signatures" data-summary="Tir au bon moment, têtes, volées et retournés, six nouveaux gestes, jauge Eurêka et une frappe signature par scientifique." data-tags="gameplay tir zone verte tete volee retourne dribble geste eureka signature effets" data-kind="work" data-status="review" data-components="arena-sim render-3d">
+<p class="eyebrow">work / W-050</p><h1>Gameplay : zone verte, jeu aérien, 13 gestes et 16 frappes signatures</h1>
+<dl><dt>Sprint</dt><dd>Vague 7 (M11) — Plaisir de jeu, carrière, téléphone</dd><dt>Résultat attendu</dt><dd>Chaque action demande un petit choix ou un bon moment, et chaque scientifique possède un coup spécial à lui.</dd><dt>Pourquoi (PO)</dt><dd>Demande directe de Guillaume : se mettre à la place d'un joueur, lister les améliorations, puis les réaliser.</dd><dt>Périmètre et points d'entrée</dt><dd><code>shared/action/sim.js</code>, <code>shared/data/signatures.js</code>, <code>src/three/signatureVisuals.js</code>, <code>src/three/visual/avatar/anim.js</code>.</dd><dt>Hors périmètre</dt><dd>Hors-jeu, corners, cartons.</dd><dt>Dépendances</dt><dd>W-025 (gestes), W-026 (défense).</dd></dl>
+<h2>Critères d'acceptation</h2>
+<p data-criterion="A1">Relâcher la frappe dans la zone verte donne un meilleur tir ; la charge peut être annulée par une feinte.</p>
+<p data-criterion="A2">Têtes, volées et retournés se déclenchent sur ballon aérien.</p>
+<p data-criterion="A3">Treize gestes, enchaînables, dont la réussite dépend du Dribble.</p>
+<p data-criterion="A4">Seize frappes signatures différentes, qui restent arrêtables par le gardien.</p>
+<p data-criterion="A5">Les bots utilisent ces actions ; npm test et build verts.</p>
+<h2>Preuves</h2>
+<p data-evidence-for="A1" data-result="pass" data-check="node --test tests/gameplay8.test.js" data-ref="../../tests/gameplay8.test.js" data-by="Claude (agent)" data-date="2026-12-29">Zone verte, annulation et effet testés dans la simulation.</p>
+<p data-evidence-for="A2" data-result="pass" data-check="node --test tests/gameplay8.test.js" data-ref="../../tests/gameplay8.test.js" data-by="Claude (agent)" data-date="2026-12-29">Les trois gestes aériens sont testés.</p>
+<p data-evidence-for="A3" data-result="pass" data-check="node --test tests/gameplay8.test.js tests/gameplay6.test.js" data-ref="../../tests/gameplay8.test.js" data-by="Claude (agent)" data-date="2026-12-29">Anciens et nouveaux gestes testés.</p>
+<p data-evidence-for="A4" data-result="pass" data-check="déclenchement des 16 frappes dans Chromium" data-ref="../evidence/W-050/16-signatures.jpg" data-by="Claude (agent)" data-date="2026-12-29">Les 16 vont jusqu'au vol du ballon, avec leurs effets, sans erreur dans la console.</p>
+<p data-evidence-for="A5" data-result="pass" data-check="npm test (185/185) ; npm run build" data-ref="../../tests/arena-sim.test.js" data-by="Claude (agent)" data-date="2026-12-29">Suite complète verte.</p>
+<h2>Non vérifié</h2><p>Mesures faites avec un rendu logiciel, sans carte graphique : la fluidité et la beauté en qualité Haute ou Ultra restent à juger sur un vrai ordinateur. L'équilibrage (fréquence des frappes signatures, difficulté) demande des retours de vrais joueurs.</p>
+<p>Définition de fini commune : <a href="../docs/roadmap.html#roadmap">feuille de route, section « Définition de fini »</a>. L'acceptation reste à Guillaume.</p></article></main><footer>METHOD 6.1.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

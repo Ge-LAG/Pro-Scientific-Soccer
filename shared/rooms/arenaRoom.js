@@ -5,13 +5,19 @@ import { ArenaSim, TICK_HZ, ROLES, bestSwitchTarget } from "../action/sim.js";
 import { ArenaBrain, BOT_LEVELS } from "../action/bot.js";
 import { PLAYERS, getPlayer, sanitizeLoadout, defaultLoadout, sanitizeStats } from "../data/content.js";
 import { sanitizeAppearance } from "../data/appearance.js";
+import { sanitizeBuild } from "../data/builds.js";
+import { DRILL_BY_ID, DRILL_SECONDS } from "../data/drills.js";
+import { Drill } from "../action/drills.js";
 import { ROLE_SCORE } from "../manager/ai.js";
 import { makeRng, randomSeed } from "../rng.js";
+import { sanitizeClub, kitOf, rivalColor } from "../club.js";
 
 // bits des boutons envoyés par le client
-export const BTN = { sprint: 1, shoot: 2, pass: 4, lob: 8, tackle: 16, pu: 32, aimFace: 64, call: 128, skill: 256, pu2: 512, press: 1024 };
-const EDGE = BTN.pass | BTN.lob | BTN.tackle | BTN.pu | BTN.call | BTN.skill | BTN.pu2; // press est maintenu
-const STAT_KEYS = ["goals", "assists", "saves", "tackles", "shots"];
+export const BTN = { sprint: 1, shoot: 2, pass: 4, lob: 8, tackle: 16, pu: 32, aimFace: 64, call: 128, skill: 256, pu2: 512, press: 1024, ult: 2048 };
+const MAX_CATCH_UP = 5, EARLY_MS = 4; // pas rattrapés au plus par réveil ; tolérance d'un réveil un peu en avance
+const EDGE = BTN.pass | BTN.lob | BTN.tackle | BTN.pu | BTN.call | BTN.skill | BTN.pu2 | BTN.ult; // press est maintenu
+const STAT_KEYS = ["goals", "assists", "saves", "tackles", "shots", "steals", "perfect", "aerial", "skills", "signatures", "sigGoals", "aerialGoals"];
+const AERIAL = new Set(["header", "volley", "bicycle"]);
 const SWITCH_MS = 250; // délai minimal entre deux changements de joueur
 const HALVES = [60, 120, 180, 300];
 
@@ -20,20 +26,36 @@ export class ArenaRoom extends BaseRoom {
     super({ ...o, mode: "arena" });
     const hs = HALVES.includes(this.opts.halfSeconds) ? this.opts.halfSeconds : 180;
     const training = !!this.opts.training && !this.opts.public;
+    // atelier : uniquement en local (aucun résultat n'est enregistré côté serveur pendant la partie)
+    const drill = typeof this.opts.drill === "string" && DRILL_BY_ID[this.opts.drill] && !this.lobby?.onResults ? this.opts.drill : null, drillChar = getPlayer(this.opts.charId) ? this.opts.charId : drill ? DRILL_BY_ID[drill].char : null;
     this.opts = { halfSeconds: training ? 300 : hs, botLevel: training ? "training" : BOT_LEVELS[this.opts.botLevel] ? this.opts.botLevel : "normal", public: !!this.opts.public, quick: !!this.opts.quick, training };
+    // match immédiat : le gros bouton « Jouer » de l'accueil saute le salon (en local contre les bots seulement)
+    if (!drill && this.opts.public === false && this.autoLocal(o)) Object.assign(this.opts, { autostart: true, charId: drillChar });
+    if (drill) Object.assign(this.opts, { drill, charId: drillChar, halfSeconds: DRILL_SECONDS, botLevel: "normal", public: false, quick: false, training: false });
     this.rng = makeRng(randomSeed());
-    this.slots = Array.from({ length: 10 }, (_, i) => ({ slot: i, team: i < 5 ? 0 : 1, memberId: null, identity: null, pseudo: null, userId: null, charId: null, left: false, loadout: null, look: null, stats: null, pick: null }));
+    this.slots = Array.from({ length: 10 }, (_, i) => ({ slot: i, team: i < 5 ? 0 : 1, memberId: null, identity: null, pseudo: null, userId: null, charId: null, left: false, loadout: null, look: null, stats: null, build: null, level: 1, pick: null }));
     // statistiques par humain (identité), créditées au pilote du joueur AU MOMENT de l'action (tir, tacle, arrêt,
     // dernière touche avant un but) : changer de joueur ne permet pas de s'approprier l'action d'un bot
     this.acc = Object.create(null);
     this.touchBy = new Array(10).fill(null); this.lastSeen = -1;
     this.teams = [{ name: "Labo Alpha", color: "#00F0FF" }, { name: "Labo Oméga", color: "#FF00E5" }];
+    this.kitTeam = null; // équipe qui porte le club de l'hôte
+    this.ownKit = false; // équipes déjà réglées (club de l'hôte, choix au salon ou revanche)
     this.sim = null; this.brain = null; this.evSent = 0; this.inputs = {}; this.startAt = null;
     this.paused = false;
   }
 
+  autoLocal(o) { return !!o.opts?.autostart && !this.lobby?.onResults; }
+
   // revanche : mêmes noms et couleurs d'équipes que le match terminé (réglés par l'hôte au salon)
-  rematchPrepare(room) { room.teams = this.teams.map(t => ({ ...t })); }
+  rematchPrepare(room) { room.teams = this.teams.map(t => ({ ...t })); room.ownKit = true; }
+
+  // partie privée ou solo : l'équipe de l'hôte porte son club (nom, couleurs, écusson) ; en public, couleurs neutres
+  wearClub(s, client) {
+    if (this.ownKit || this.opts.public || !client.club || client.id !== this.hostId) return;
+    this.ownKit = true; const club = sanitizeClub(client.club, { name: this.teams[s.team].name, colors: [this.teams[s.team].color, "#0a0a12"], crest: "" }), o = this.teams[1 - s.team];
+    this.teams[s.team] = kitOf(club); o.color = rivalColor(club.colors[0], o.color); this.kitTeam = s.team;
+  }
 
   isPublicJoinable() { return this.opts.public && this.phase !== "ended" && this.humanCount() < 10; }
   humanCount() { return this.slots.filter(s => s.memberId).length; }
@@ -57,11 +79,13 @@ export class ArenaRoom extends BaseRoom {
     // revanche : le votant retrouve sa place (même équipe) si elle est libre
     if (!s && this.rematchSeats?.has(id)) { const i = this.rematchSeats.get(id); if (Number.isInteger(i) && this.slots[i] && !this.slots[i].memberId) s = this.slots[i]; }
     if (!s) s = this.freeSlot();
-    if (s) this.occupy(s, client, id);
+    if (s) { this.occupy(s, client, id); if (this.phase === "lobby") this.wearClub(s, client); }
     this.broadcastState();
     if (this.phase === "playing" || this.phase === "ended") this.send(client.id, { t: "a.init", slots: this.slotInfo(), teams: this.teams, events: this.sim.events.slice(-20) });
     if (this.results) this.send(client.id, { t: "a.end", ...this.results });
     if (this.paused && !this.canPause()) this.setPaused(false); // un autre humain arrive : le match reprend
+    if (this.opts.drill && this.phase === "lobby" && s) { if (this.slots[4] !== s && !this.slots[4].memberId) { this.moveTo(client.id, 4); s = this.slots[4]; } s.charId = this.opts.charId; for (const o of this.slots) if (o !== s && o.charId === s.charId) o.charId = this.suggestChar(o.slot); this.applyProfile(s, client); this.start(); }
+    if (this.opts.autostart && this.phase === "lobby" && s) { if (this.opts.charId) { for (const o of this.slots) if (o !== s && o.charId === this.opts.charId) o.charId = s.charId; s.charId = this.opts.charId; this.applyProfile(s, client); } this.start(); }
     if (this.opts.quick && this.phase === "lobby" && !this.startAt) { this.startAt = Date.now() + 12000; this.after(12000, () => this.start()); this.broadcastState(); }
     return s ? s.slot : "spec";
   }
@@ -91,6 +115,8 @@ export class ArenaRoom extends BaseRoom {
     const look = client.looks?.[s.charId]; s.look = look ? sanitizeAppearance(look, s.charId) : null;
     if (this.phase === "lobby" || !this.sim) s.stats = client.statAlloc?.[s.charId] ? sanitizeStats(s.charId, client.statAlloc[s.charId]) : null;
     if (this.phase === "lobby" || !this.sim) s.loadout = sanitizeLoadout(s.charId, client.loadouts?.[s.charId]);
+    // préparation (talents, crampons, célébration) : limitée au niveau de maîtrise réel du compte
+    if (this.phase === "lobby" || !this.sim) { s.level = client.levelOf?.(s.charId) || 1; s.build = sanitizeBuild(client.builds?.[s.charId], s.level); }
   }
   onProfile(clientId) {
     const m = this.members.get(clientId); const s = typeof m?.seat === "number" ? this.slots[m.seat] : null;
@@ -105,6 +131,7 @@ export class ArenaRoom extends BaseRoom {
     const a = this.acc[identity] || (this.acc[identity] = Object.fromEntries(STAT_KEYS.map(k => [k, 0])));
     a[key]++;
   }
+  combo(identity, n) { if (identity && n > 0) { this.credit(identity, "skills"); const a = this.acc[identity]; a.combo = Math.max(a.combo || 0, n); } }
   // à chaque tick : qui pilotait le joueur qui a (eu) le ballon
   trackTouches() {
     const b = this.sim.ball;
@@ -114,10 +141,13 @@ export class ArenaRoom extends BaseRoom {
   }
   accountEvents(evs) {
     for (const e of evs) {
-      if (e.type === "SHOT") { this.touchBy[e.slot] = this.pilotOf(e.slot); this.credit(this.pilotOf(e.slot), "shots"); }
+      if (e.type === "SHOT") { this.touchBy[e.slot] = this.pilotOf(e.slot); this.credit(this.pilotOf(e.slot), "shots"); if (e.timing === "perfect") this.credit(this.pilotOf(e.slot), "perfect"); if (AERIAL.has(e.kind)) this.credit(this.pilotOf(e.slot), "aerial"); }
+      else if (e.type === "SIG_KICK") { const id = this.pilotOf(e.slot); this.touchBy[e.slot] = id; this.credit(id, "shots"); this.credit(id, "signatures"); if (e.perfect) this.credit(id, "perfect"); }
+      else if (e.type === "SKILL") { if (e.ok) this.combo(this.pilotOf(e.slot), e.combo || 1); }
+      else if (e.type === "INTERCEPT") this.credit(this.pilotOf(e.slot), "steals");
       else if (e.type === "TACKLE") this.credit(this.pilotOf(e.slot), "tackles");
       else if (e.type === "SAVE") this.credit(this.pilotOf(e.slot), "saves");
-      else if (e.type === "GOAL" && e.slot >= 0) { this.credit(this.touchBy[e.slot], "goals"); if (e.assist >= 0) this.credit(this.touchBy[e.assist], "assists"); }
+      else if (e.type === "GOAL" && e.slot >= 0) { this.credit(this.touchBy[e.slot], "goals"); if (e.how === "signature") this.credit(this.touchBy[e.slot], "sigGoals"); if (AERIAL.has(e.how)) this.credit(this.touchBy[e.slot], "aerialGoals"); if (e.assist >= 0) this.credit(this.touchBy[e.assist], "assists"); }
     }
   }
 
@@ -127,7 +157,7 @@ export class ArenaRoom extends BaseRoom {
     this.removeMember(clientId);
     if (s) {
       s.memberId = null;
-      if (this.phase === "lobby") Object.assign(s, { identity: null, pseudo: null, userId: null, charId: null, loadout: null, look: null, stats: null });
+      if (this.phase === "lobby") Object.assign(s, { identity: null, pseudo: null, userId: null, charId: null, loadout: null, look: null, stats: null, build: null, level: 1 });
       else { s.left = true; if (this.sim) { this.sim.setControl(s.slot, false); this.brain?.forget(s.slot); } }
       delete this.inputs[s.slot];
     }
@@ -186,6 +216,8 @@ export class ArenaRoom extends BaseRoom {
     Object.assign(t, { memberId: cur.memberId, identity: cur.identity, pseudo: cur.pseudo, userId: cur.userId, left: false, pick: cur.pick || cur.charId });
     Object.assign(cur, { memberId: null, identity: null, pseudo: null, userId: null, left: false, pick: null });
     m.seat = t.slot;
+    // la jauge Eurêka suit le pilote : l'inspiration est la sienne
+    { const a = this.sim.players[cur.slot], b = this.sim.players[t.slot]; if (!a.sig && !b.sig) [a.eureka, b.eureka] = [b.eureka, a.eureka]; }
     this.sim.setControl(cur.slot, false); this.brain.forget(cur.slot);
     this.sim.setControl(t.slot, true, t.pseudo); this.brain.forget(t.slot);
     // les entrées en cours (direction, boutons maintenus) passent au nouveau joueur
@@ -201,18 +233,20 @@ export class ArenaRoom extends BaseRoom {
     if (!target || target.memberId) return;
     const cur = typeof m.seat === "number" ? this.slots[m.seat] : null;
     const keepChar = cur?.charId, keepLoadout = cur?.loadout;
-    if (cur) Object.assign(cur, { memberId: null, identity: null, pseudo: null, userId: null, charId: null, loadout: null, look: null, stats: null });
+    if (cur) Object.assign(cur, { memberId: null, identity: null, pseudo: null, userId: null, charId: null, loadout: null, look: null, stats: null, build: null, level: 1 });
     this.occupy(target, m.client, BaseRoom.identity(m.client));
+    if (cur && clientId === this.hostId && this.kitTeam === cur.team && target.team !== cur.team) { this.teams.reverse(); this.kitTeam = target.team; } // le club suit l'hôte dans l'autre équipe
     if (keepChar && !this.slots.some(o => o !== target && o.charId === keepChar)) { target.charId = keepChar; this.applyProfile(target, m.client); if (keepLoadout) target.loadout = keepLoadout; }
     this.broadcastState();
   }
 
   onInput(slot, msg) {
     const prev = this.inputs[slot];
-    const b = (msg.b | 0) & 2047;
+    const b = (msg.b | 0) & 4095;
     const num = v => (Number.isFinite(v) ? v : 0);
     // les boutons « front » (passe, tacle…) sont conservés jusqu'au tick suivant
-    this.inputs[slot] = { mx: Math.max(-1, Math.min(1, num(msg.mx))), mz: Math.max(-1, Math.min(1, num(msg.mz))), aim: num(msg.aim), b, edge: ((prev?.edge || 0) | (b & EDGE)) };
+    this.inputs[slot] = { mx: Math.max(-1, Math.min(1, num(msg.mx))), mz: Math.max(-1, Math.min(1, num(msg.mz))), aim: num(msg.aim), b, edge: ((prev?.edge || 0) | (b & EDGE)),
+      sa: b & BTN.skill && Number.isFinite(msg.sa) ? msg.sa : (prev?.edge || 0) & BTN.skill ? prev.sa ?? null : null }; // direction d'un geste glissé (tactile)
   }
 
   // ── Match ────────────────────────────────────────────────
@@ -223,16 +257,27 @@ export class ArenaRoom extends BaseRoom {
       // les bots emportent leur power-up d'origine + un autre au hasard
       if (!s.memberId || !s.loadout) { const own = getPlayer(s.charId).powerUps; s.loadout = s.memberId ? defaultLoadout(s.charId) : [own[0].id, own[1 + Math.floor(this.rng() * (own.length - 1))]?.id || own[0].id]; }
       s.pick = s.memberId ? s.charId : null;
-      if (!s.memberId) s.stats = null; // les bots jouent le profil par défaut
+      if (!s.memberId) { s.stats = null; s.build = null; s.level = 1; } // les bots jouent le profil par défaut
     }
     this.phase = "playing";
-    this.sim = new ArenaSim({ seed: randomSeed(), halfSeconds: this.opts.halfSeconds, slots: this.slots.map(s => ({ charId: s.charId, name: s.pseudo || undefined, human: !!s.memberId, loadout: s.loadout, stats: s.stats || undefined })) });
+    this.sim = new ArenaSim({ seed: randomSeed(), halfSeconds: this.opts.halfSeconds, slots: this.slots.map(s => ({ charId: s.charId, name: s.pseudo || undefined, human: !!s.memberId, loadout: s.loadout, stats: s.stats || undefined, build: s.build || undefined })) });
+    this.drill = this.opts.drill ? new Drill(this.sim, this.opts.drill, this.slots.find(s => s.memberId)?.slot ?? 4) : null;
     this.acc = Object.create(null); this.touchBy = new Array(10).fill(null); this.lastSeen = -1;
     this.brain = new ArenaBrain(this.sim, this.opts.botLevel);
     this.evSent = 0; this.snapCount = 0;
     this.broadcast({ t: "a.init", slots: this.slotInfo(), teams: this.teams, events: [] });
     this.broadcastState();
-    this.every(1000 / TICK_HZ, () => this.step());
+    this.clockAt = performance.now();
+    this.every(1000 / TICK_HZ, () => this.pump(performance.now()));
+  }
+
+  // Horloge du match : un appareil lent réveille la salle en retard. On joue alors les pas manqués (5 au plus d'un coup),
+  // sinon tout le match passerait au ralenti ; un retard plus long est abandonné pour éviter un bond en avant.
+  pump(now) {
+    if (this.phase !== "playing" || this.paused) { this.clockAt = now; return; }
+    const dt = 1000 / TICK_HZ, late = Math.floor((now - this.clockAt + EARLY_MS) / dt), n = Math.min(MAX_CATCH_UP, late);
+    this.clockAt = late > MAX_CATCH_UP ? now : this.clockAt + n * dt;
+    for (let i = 0; i < n && this.phase === "playing" && !this.paused; i++) this.step();
   }
 
   step() {
@@ -243,11 +288,11 @@ export class ArenaRoom extends BaseRoom {
       const i = this.inputs[s.slot];
       if (!i) { sim.setInput(s.slot, {}); continue; }
       const bits = (i.b & ~EDGE) | i.edge;
-      sim.setInput(s.slot, { mx: i.mx, mz: i.mz, aim: i.aim, sprint: !!(bits & BTN.sprint), shoot: !!(i.b & BTN.shoot), pass: !!(bits & BTN.pass), lob: !!(bits & BTN.lob), tackle: !!(bits & BTN.tackle), pu: !!(bits & BTN.pu), pu2: !!(bits & BTN.pu2), press: !!(i.b & BTN.press), aimFace: !!(bits & BTN.aimFace), call: !!(bits & BTN.call), skill: !!(bits & BTN.skill) });
+      sim.setInput(s.slot, { mx: i.mx, mz: i.mz, aim: i.aim, sprint: !!(bits & BTN.sprint), shoot: !!(i.b & BTN.shoot), pass: !!(bits & BTN.pass), lob: !!(bits & BTN.lob), tackle: !!(bits & BTN.tackle), pu: !!(bits & BTN.pu), pu2: !!(bits & BTN.pu2), press: !!(i.b & BTN.press), aimFace: !!(bits & BTN.aimFace), call: !!(bits & BTN.call), skill: !!(bits & BTN.skill), ult: !!(bits & BTN.ult), sa: i.sa ?? null });
       i.edge = 0;
     }
-    this.brain.update();
-    const running = sim.step();
+    this.brain.update(); this.drill?.before();
+    const running = sim.step(); this.drill?.after();
     this.trackTouches();
     // diffusion ~20 Hz (2 ticks sur 3) + systématique lors d'un événement
     const ev = sim.events.slice(this.evSent);
@@ -265,23 +310,24 @@ export class ArenaRoom extends BaseRoom {
     const personal = id => { const a = this.acc[id] || zero; return 6 + a.goals * 1.1 + a.assists * 0.7 + a.saves * 0.35 + a.tackles * 0.2; };
     const humans = [...new Set(this.slots.filter(s => s.userId && s.identity).map(s => s.identity))].map(id => ({ id, r: personal(id) })).sort((x, y) => y.r - x.r);
     const mvpId = humans[0] && humans[0].r >= Math.max(...ratings) - 0.4 ? humans[0].id : null;
-    const entries = [];
+    const entries = [], guest = {}; // guest : feuille de match des invités, appliquée par leur navigateur (progression locale)
     for (const s of this.slots) {
-      if (!s.userId) continue;
+      if (!s.identity || this.drill || this.opts.training) continue;
       const st = this.acc[s.identity] || zero; const gf = sim.score[s.team], ga = sim.score[1 - s.team];
       const vsHuman = this.slots.some(o => o.team !== s.team && o.userId);
       const pick = s.pick || s.charId; const mvpMine = mvpId === s.identity;
-      entries.push({ userId: s.userId, slot: s.slot, entry: { mode: "arena", result: gf > ga ? "W" : gf < ga ? "L" : "D", vsHuman, oppElo: null, goalsFor: gf, goalsAgainst: ga, goals: st.goals, assists: st.assists, saves: st.saves, tackles: st.tackles, shots: st.shots, mvp: mvpMine, charId: pick, clubName: this.teams[s.team].name, opponentName: this.teams[1 - s.team].name, date: new Date().toISOString(), abandoned: s.left } });
+      const row = { userId: s.userId, slot: s.slot, entry: { mode: "arena", result: gf > ga ? "W" : gf < ga ? "L" : "D", vsHuman, oppElo: null, goalsFor: gf, goalsAgainst: ga, goals: st.goals, assists: st.assists, saves: st.saves, tackles: st.tackles, shots: st.shots, ...Object.fromEntries(["steals", "perfect", "aerial", "skills", "signatures", "sigGoals", "aerialGoals", "combo"].map(k => [k, st[k] || 0])), mvp: mvpMine, charId: pick, clubName: this.teams[s.team].name, opponentName: this.teams[1 - s.team].name, date: new Date().toISOString(), abandoned: s.left } };
+      if (s.userId) entries.push(row); else guest[s.slot] = { ...row.entry, solo: this.humanCount() <= 1 };
     }
     const progression = {};
     try { const res = entries.length && this.lobby?.onResults ? await this.lobby.onResults(entries.map(({ userId, entry }) => ({ userId, entry }))) : []; for (const r of res || []) { const e = entries.find(x => x.userId === r.userId); if (e) progression[e.slot] = r; } } catch (err) { console.error("[arena] résultats", err); }
-    this.results = { score: [...sim.score], ratings, mvp, stats: sim.stats, slots: this.slotInfo(), teams: this.teams, progression };
+    this.results = { score: [...sim.score], ratings, mvp, stats: sim.stats, slots: this.slotInfo(), teams: this.teams, progression, guest, drill: this.drill ? { id: this.drill.id, score: this.drill.score } : null };
     this.broadcast({ t: "a.end", ...this.results });
     this.broadcastState();
     this.after(10 * 60 * 1000, () => this.lobby?.closeRoom(this));
   }
 
-  slotInfo() { return this.slots.map(s => ({ slot: s.slot, team: s.team, charId: s.charId, pseudo: s.pseudo, human: !!s.memberId, left: s.left, loadout: s.loadout, look: s.look, stats: s.stats })); }
+  slotInfo() { return this.slots.map(s => ({ slot: s.slot, team: s.team, charId: s.charId, pseudo: s.pseudo, human: !!s.memberId, left: s.left, loadout: s.loadout, look: s.look, stats: s.stats, build: s.build, level: s.level })); }
 
   stateFor(clientId) {
     const m = this.members.get(clientId);

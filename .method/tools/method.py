@@ -408,6 +408,19 @@ def generated_views(root, entries, p):
             views[name] = render(root, entries, p, part, archive, fingerprint)
     return views
 
+def adopt_stored_times(root, entries):
+    """Validation compares contents (sha256), not dates: a fresh Git checkout gives every file a new mtime."""
+    stored = {}
+    for name in ('index.json', 'archive-index.json'):
+        try:
+            stored.update({e['path']: e for e in json.loads((root / name).read_text(encoding='utf-8'))['entries']})
+        except (OSError, ValueError, KeyError, TypeError):
+            return  # missing or damaged index: the comparison below reports it
+    for e in entries:
+        old = stored.get(e['path'])
+        if old and old.get('sha256') == e['sha256'] and old.get('size') == e['size']:
+            e['mtime_ns'] = old['mtime_ns']
+
 def verify_and_publish(root, write=False, ready=False, full=False):
     if write and full and (root / '.method-cache.json').exists():
         (root / '.method-cache.json').unlink()
@@ -420,6 +433,8 @@ def verify_and_publish(root, write=False, ready=False, full=False):
         for ident in (p['profile_id'], p['roadmap_id'], p['focus_id']):
             if by_id[ident]['has_placeholder']:
                 raise MethodError(f'Unfilled project record: {ident}')
+    if not write:
+        adopt_stored_times(root, entries)
     views = generated_views(root, entries, p)
     pages.update({name: Page(view, name) for name, view in views.items()})
     check_links(root, pages)

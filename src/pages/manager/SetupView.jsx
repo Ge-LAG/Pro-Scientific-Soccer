@@ -42,17 +42,17 @@ export function SetupView({ room }) {
   const submit = ready => { clearTimeout(syncTimer.current); game.send({ t: "m.setup", lineup, formation, strategy, ready }); };
   const pos = FORMATIONS[formation].positions;
   return (
-    <div className="grid split" style={{ gridTemplateColumns: "1.4fr 1fr" }}>
+    <div className="grid split" style={{ gridTemplateColumns: "minmax(0, 1.4fr) minmax(0, 1fr)" }}>
       <Card elevated>
         <div className="row between mb8"><Kicker>{t("setup.title")}</Kicker>{timed ? <span className="num" style={{ color: left < 10 ? "var(--coral)" : "var(--muted)" }} aria-label={t("setup.timeLeft", { n: left })}>⏱ {left}s</span> : <span className="chip" title={t("setup.noLimitHelp")}>⏳ {t("setup.noLimit")}</span>}</div>
-        <div className="pitch-wrap" style={{ aspectRatio: "5 / 3", position: "relative", background: "linear-gradient(90deg,#04200f,#073018,#04200f)" }}>
+        <div className="pitch-wrap setup-pitch" style={{ position: "relative", background: "linear-gradient(90deg,#04200f,#073018,#04200f)" }}>
           <div style={{ position: "absolute", inset: "4%", border: "2px solid rgba(220,255,255,.35)", borderRadius: 4 }} />
           <div style={{ position: "absolute", left: "50%", top: "4%", bottom: "4%", width: 2, background: "rgba(220,255,255,.25)" }} />
           {lineup.map((id, i) => { const p = getPlayer(id); const fp = pos[i]; return (
             <button key={id} onClick={() => click(id)} style={{ position: "absolute", left: `${6 + fp.x * 0.88}%`, top: `${4 + fp.y * 0.92}%`, transform: "translate(-50%,-50%)", background: "none", border: 0, cursor: "pointer", textAlign: "center", outline: sel === id ? "2px solid var(--gold)" : "none", borderRadius: 30, padding: 4 }}>
               <Avatar player={p} size={46} ring={i === 0 ? "#FFD700" : undefined} />
               <div className="tiny" style={{ fontWeight: 800, textShadow: "0 1px 3px #000" }}>{p.nom}</div>
-              <div className="tiny" style={{ color: "var(--gold)" }}>{t("role." + roles[i])}</div>
+              <div className="tiny sp-role" style={{ color: "var(--gold)" }}>{t("role." + roles[i])}</div>
               <ArchetypeBadge player={my(id)} small />
             </button>); })}
         </div>

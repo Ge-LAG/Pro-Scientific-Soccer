@@ -203,7 +203,7 @@ export function createBall({ quality = "high" } = {}) {
     const speed = vS.length();
     const target = smooth(8, 14, speed);
     intensity += (target - intensity) * (1 - Math.exp(-dt * (target > intensity ? 12 : 4)));
-    ribbon.visible = intensity > 0.01;
+    ribbon.visible = intensity > 0.01 && opacity > 0.9;
     if (ribbon.visible) {
       const hdr = 1 + smooth(14, 26, speed) * 0.9;
       for (let i = 0; i < TRAIL_N; i++) {
@@ -234,7 +234,7 @@ export function createBall({ quality = "high" } = {}) {
 
     // flou de mouvement étiré (longueur ≈ vitesse × obturateur)
     const ks = smooth(6, 20, speed);
-    smear.visible = ks > 0.02;
+    smear.visible = ks > 0.02 && opacity > 0.9;
     if (smear.visible) {
       const L = Math.min(1.1, speed * 0.03);
       _d.copy(vS).multiplyScalar(1 / Math.max(1e-3, speed));
@@ -262,6 +262,14 @@ export function createBall({ quality = "high" } = {}) {
     }
   }
 
+  // Ballon estompé (frappes « fantômes ») : 1 = opaque
+  let opacity = 1;
+  function setOpacity(v) {
+    opacity = clamp(v, 0, 1); const t = opacity < 0.99;
+    if (mat.transparent !== t) { mat.transparent = t; mat.needsUpdate = true; }
+    mat.opacity = opacity; shadow.visible = opacity > 0.5;
+  }
+
   // Ombres portées selon la qualité (optionnel)
   function setQuality(nq) { q = normLevel(nq); mesh.castShadow = atLeast(q, "high"); }
 
@@ -272,5 +280,5 @@ export function createBall({ quality = "high" } = {}) {
     smear.geometry.dispose(); smearMat.dispose();
   }
 
-  return { mesh, trail, update, setGlow, setQuality, dispose };
+  return { mesh, trail, update, setGlow, setOpacity, setQuality, dispose };
 }

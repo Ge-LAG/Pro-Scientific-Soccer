@@ -1,0 +1,17 @@
+Contrôles du 29/12/2026 (Chromium, réseau coupé par le navigateur)
+
+AVANT (version précédente, construite et servie à l'identique)
+  première visite, réseau coupé, rechargement : page d'erreur net::ERR_INTERNET_DISCONNECTED
+
+APRÈS
+  copie locale prête 0,25 s après l'arrivée (serveur local) ; 62 fichiers ; aucun fichier /api gardé
+  réussi  sans réseau : rechargement, compte affiché
+  réussi  pastille « Hors ligne »
+  réussi  salle en ligne demandée : message clair, retour à l'accueil
+  réussi  Arène jouée sans réseau jusqu'à la fin
+  réussi  récompense gardée (44 XP)
+  réussi  Manager contre l'IA lancé sans réseau
+  réussi  retour du réseau : compte du serveur à jour (44 XP, 1 match)
+  réussi  nouvelle version construite : bandeau affiché
+  réussi  après « Recharger » : nouveaux fichiers, une seule copie locale, plus de bandeau
+  erreurs de console : 0

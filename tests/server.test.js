@@ -167,6 +167,6 @@ test("en ligne : apparence visible de l'adversaire, 2 power-ups emportés, chang
   assert.equal(sw.slots[mate.slot].human, true); assert.equal(sw.slots[j.seat].human, false);
   assert.equal(sw.slots[jb.seat].human, true, "B garde son joueur");
   const snap = await A.wait(m => m.t === "a.snap");
-  assert.equal(snap.s.p[mate.slot].length, 13, "instantané : recharges des 2 power-ups et bits actifs");
+  assert.equal(snap.s.p[mate.slot].length, 15, "instantané : recharges des 2 power-ups et bits actifs");
   A.ws.close(); B.ws.close();
 });

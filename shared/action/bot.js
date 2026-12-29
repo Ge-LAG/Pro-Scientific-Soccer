@@ -1,14 +1,16 @@
 // IA des joueurs virtuels de l'Arène : produit les mêmes entrées qu'un humain (déplacement, sprint, tir, passe, tacle, power-up).
-import { FIELD, statOf, emptyInput } from "./sim.js";
+import { FIELD, DT, CHARGE_TIME, statOf, emptyInput, sweetSpot } from "./sim.js";
+import { EUREKA_MAX, SIG_WINDOW } from "../data/signatures.js";
 
 const hyp = Math.hypot;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+// timing : erreur maximale au relâchement (zone verte) ; flair : gestes techniques, reprises ; sig : frappes signatures
 export const BOT_LEVELS = {
-  training: { fr: "Entraînement", en: "Training", react: 0.5, effort: 0.55, tackleEager: 0.08, shootRange: 8, passSmart: 0.3, puUse: 0, keeperReact: 0.75 },
-  easy:   { fr: "Facile", en: "Easy",     react: 0.32, effort: 0.8,  tackleEager: 0.3,  shootRange: 11, passSmart: 0.4, puUse: 0.2, keeperReact: 0.55 },
-  normal: { fr: "Normal", en: "Normal",   react: 0.16, effort: 0.92, tackleEager: 0.55, shootRange: 13, passSmart: 0.75, puUse: 0.5, keeperReact: 0.3 },
-  hard:   { fr: "Expert", en: "Expert",   react: 0.06, effort: 1,    tackleEager: 0.85, shootRange: 15, passSmart: 1,   puUse: 0.85, keeperReact: 0.16 },
+  training: { fr: "Entraînement", en: "Training", react: 0.5, effort: 0.55, tackleEager: 0.08, shootRange: 8, passSmart: 0.3, puUse: 0, keeperReact: 0.75, timing: 0.6, flair: 0.1, sig: 0 },
+  easy:   { fr: "Facile", en: "Easy",     react: 0.32, effort: 0.8,  tackleEager: 0.3,  shootRange: 11, passSmart: 0.4, puUse: 0.2, keeperReact: 0.55, timing: 0.5, flair: 0.35, sig: 0.25 },
+  normal: { fr: "Normal", en: "Normal",   react: 0.16, effort: 0.92, tackleEager: 0.55, shootRange: 13, passSmart: 0.75, puUse: 0.5, keeperReact: 0.3, timing: 0.36, flair: 0.7, sig: 0.55 },
+  hard:   { fr: "Expert", en: "Expert",   react: 0.06, effort: 1,    tackleEager: 0.85, shootRange: 15, passSmart: 1,   puUse: 0.85, keeperReact: 0.16, timing: 0.22, flair: 1, sig: 1 },
 };
 
 export class ArenaBrain {
@@ -22,6 +24,7 @@ export class ArenaBrain {
   update() {
     const sim = this.sim;
     for (const p of sim.players) {
+      if (p.out) continue;
       if (p.human) {
         // gardien humain inactif : placement automatique (toute commande du joueur reprend la main)
         const hi = sim.inputs[p.slot];
@@ -32,7 +35,7 @@ export class ArenaBrain {
       }
       const m = this.mem_(p.slot);
       // temps de réaction : entre deux décisions, le bot garde sa trajectoire (sans répéter les actions ponctuelles)
-      if (sim.time < m.nextThink && !m.shootHold && sim.ball.owner !== p.slot) { sim.setInput(p.slot, { ...m.lastInput, pass: false, lob: false, tackle: false, skill: false, pu: false, pu2: false }); continue; }
+      if (sim.time < m.nextThink && !m.shootHold && !p.sig && sim.ball.owner !== p.slot) { sim.setInput(p.slot, { ...m.lastInput, pass: false, lob: false, tackle: false, skill: false, pu: false, pu2: false, ult: false }); continue; }
       const inp = this.think(p);
       if (!sim.isKeeper(p)) { inp.mx *= this.cfg.effort; inp.mz *= this.cfg.effort; if (this.cfg.effort < 1 && p.stamina < 60) inp.sprint = false; }
       m.lastInput = inp; m.nextThink = sim.time + this.cfg.react * (0.6 + sim.rng() * 0.8);
@@ -46,12 +49,18 @@ export class ArenaBrain {
     if (sim.phase === "goal" || sim.phase === "halftime" || sim.phase === "ended") return inp;
     if (sim.phase === "setpiece") return this.setPiece(p, inp);
     const owner = sim.owner();
+    if (p.sig) { // frappe signature : appui au moment du geste parfait, plus ou moins bien calé selon le niveau
+      const c = (SIG_WINDOW[0] + SIG_WINDOW[1]) / 2;
+      if (m.sigFor !== p.sig.t0) { m.sigFor = p.sig.t0; m.sigAt = c + (sim.rng() - 0.5) * (0.9 - this.cfg.sig * 0.55); }
+      inp.shoot = sim.time - p.sig.t0 >= m.sigAt; inp.aim = p.facing; return inp;
+    }
     const gx = sim.goalX(p.team), ownX = sim.ownGoalX(p.team), f = Math.sign(gx);
     const mates = sim.players.filter(q => q.team === p.team && q !== p);
     const opps = sim.players.filter(q => q.team !== p.team);
 
     // tir en cours de chargement
-    if (m.shootHold > 0 && owner === p) { m.shootHold--; inp.shoot = m.shootHold > 0; inp.aim = m.aim; this.steer(inp, p, p.x + Math.cos(m.aim) * 3, p.z + Math.sin(m.aim) * 3, false); return inp; }
+    if (m.shootHold > 0 && owner === p) { m.shootHold--;
+      if (m.trick && m.shootHold < 8 && p.charging) { inp[m.trick] = true; inp.aim = m.aim; inp.shoot = true; m.trick = null; m.shootHold = 0; return inp; } inp.shoot = m.shootHold > 0; inp.aim = m.aim; this.steer(inp, p, p.x + Math.cos(m.aim) * 3, p.z + Math.sin(m.aim) * 3, false); return inp; }
     m.shootHold = 0;
 
     // power-up : dans les situations utiles
@@ -76,10 +85,12 @@ export class ArenaBrain {
 
     // ── Ballon libre : le mieux placé de chaque équipe y va ──
     if (!owner) {
+      this.volley(p, inp, gx, m);
       const t = this.interceptPoint(p);
       const chaser = sim.players.filter(q => q.team === p.team && !sim.isKeeper(q)).map(q => ({ q, d: hyp(q.x - b.x, q.z - b.z) })).sort((a, c) => a.d - c.d)[0];
-      if (chaser && chaser.q === p) { this.steer(inp, p, t.x, t.z, true); inp.aim = Math.atan2(t.z - p.z, t.x - p.x); return inp; }
-      return this.support(p, inp, f, gx, ownX, b, true);
+      if (chaser && chaser.q === p) { this.steer(inp, p, t.x, t.z, true); if (!inp.shoot) inp.aim = Math.atan2(t.z - p.z, t.x - p.x); return inp; }
+      const shoot = inp.shoot, aim = inp.aim; this.support(p, inp, f, gx, ownX, b, true); if (shoot) { inp.shoot = true; inp.aim = aim; }
+      return inp;
     }
 
     // ── Un coéquipier a le ballon : se démarquer ──
@@ -126,6 +137,8 @@ export class ArenaBrain {
       const clear = this.laneClear(p, caller, opps);
       if (clear || this.sim.rng() < 0.5) { inp.aim = Math.atan2(caller.z - p.z, caller.x - p.x); inp.pass = true; inp.lob = !clear; m.passWait = 12; caller.callUntil = 0; return inp; }
     }
+    // frappe signature : dans l'axe et à bonne distance
+    if (p.eureka >= EUREKA_MAX && dGoal < 19 && dGoal > 6 && this.sim.rng() < this.cfg.sig * 0.08) { inp.ult = true; inp.aim = Math.atan2(-p.z, gx - p.x); return inp; }
     // tir
     const angleOk = Math.abs(p.z) < 9 || dGoal < 8;
     const range = this.cfg.shootRange + (statOf(p, "Finition", sim) - 70) / 10;
@@ -133,8 +146,15 @@ export class ArenaBrain {
       const side = keeper && keeper.z > 0 ? -1 : 1; // opposé au gardien
       const tz = side * (FIELD.GOAL_HW - 0.5 - this.sim.rng() * 0.8);
       m.aim = Math.atan2(tz - p.z, gx - p.x);
-      m.shootHold = Math.round(clamp(4 + dGoal * 0.9 + (this.sim.rng() - 0.5) * 4, 3, 20));
+      const c = sweetSpot(p, sim).c + (this.sim.rng() - 0.5) * 2 * this.cfg.timing;
+      m.shootHold = Math.round(clamp(c * CHARGE_TIME / DT, 4, 25));
+      m.trick = keeper && Math.abs(gx - keeper.x) > 3.2 && dGoal > 6 ? "lob" : nearOpp && nearOpp.d < 2.6 && this.sim.rng() < 0.16 * this.cfg.flair ? "skill" : null; // piqué ou feinte de frappe
       inp.shoot = true; inp.aim = m.aim; return inp;
+    }
+    // centre : excentré près du but, on lève le ballon vers un partenaire dans la surface (têtes, volées)
+    if (Math.abs(p.z) > 5 && dGoal < 15 && m.passWait === 0 && this.sim.rng() < 0.05 + this.cfg.flair * 0.06) {
+      const t = mates.find(q => !sim.isKeeper(q) && hyp(gx - q.x, q.z) < 10 && Math.abs(q.z) < 5 && hyp(q.x - p.x, q.z - p.z) > 3.5);
+      if (t) { inp.aim = Math.atan2(t.z - p.z, t.x - p.x); inp.lob = true; m.passWait = 12; return inp; }
     }
     // passe si pressé ou si un partenaire est bien mieux placé
     const options = mates.filter(q => !sim.isKeeper(q)).map(q => {
@@ -152,12 +172,17 @@ export class ArenaBrain {
     }
     // gestes techniques quand un défenseur arrive au contact (plus fréquents pour les bons dribbleurs)
     const dr = statOf(p, "Dribble", sim);
+    // enchaînement : un second geste juste après un premier réussi (bons dribbleurs)
+    if (nearOpp && nearOpp.d < 2.6 && p.combo > 0 && p.combo < 3 && p.comboUntil > sim.time && p.chainAt <= sim.time && this.sim.rng() < 0.05 * this.cfg.flair * dr / 99) {
+      const a = p.facing + (sim.defenderAhead(p) ? 0 : (this.sim.rng() < 0.5 ? 1 : -1) * Math.PI / 2);
+      inp.skill = true; inp.aim = p.facing; inp.mx = Math.cos(a); inp.mz = Math.sin(a); return inp;
+    }
     if (nearOpp && nearOpp.d < 2 && p.skillCd <= sim.time && this.sim.rng() < this.cfg.passSmart * 0.12 * (0.3 + dr / 99)) {
       const wall = sim.nearWall(p); const r = this.sim.rng();
       const ahead = sim.defenderAhead(p);
       inp.skill = true; inp.aim = p.facing;
       if (wall.d < 2.5 && r < 0.35) { inp.mx = -wall.nx; inp.mz = -wall.nz; }                       // une-deux avec la paroi
-      else if (ahead && dr > 72 && r < 0.6) { inp.mx = Math.cos(p.facing); inp.mz = Math.sin(p.facing); } // petit pont
+      else if (ahead && dr > 72 && r < 0.6) { inp.mx = Math.cos(p.facing); inp.mz = Math.sin(p.facing); inp.sprint = p.stamina > 30; } // petit pont (sombrero en pleine course)
       else if (r < 0.7) { inp.mx = 0; inp.mz = 0; }                                                  // feinte de corps
       else if (r < 0.85) { inp.mx = -Math.cos(p.facing); inp.mz = -Math.sin(p.facing); }             // roulette
       else { const s = r < 0.93 ? 1 : -1; inp.mx = -Math.sin(p.facing) * s; inp.mz = Math.cos(p.facing) * s; } // crochet
@@ -202,6 +227,15 @@ export class ArenaBrain {
     return inp;
   }
 
+  // ballon en l'air (ou vif) qui arrive près du but adverse : reprise, volée, tête ou retourné
+  volley(p, inp, gx, m) {
+    const sim = this.sim, b = sim.ball, d = hyp(b.x - p.x, b.z - p.z);
+    if (d > 3 || hyp(gx - p.x, p.z) > 13 || b.last >= 0 && sim.players[b.last].team !== p.team) { m.vol = 0; return; }
+    if (!m.vol) { m.vol = sim.rng() < this.cfg.flair * 0.6 ? 1 : 2; m.lead = 0.12 + sim.rng() * this.cfg.timing * 1.6; } // décidé une fois par ballon
+    const closing = (b.vx - p.vx) * (p.x - b.x) + (b.vz - p.vz) * (p.z - b.z) > 0;
+    if (m.vol === 1 && closing && d < 1 + hyp(b.vx - p.vx, b.vz - p.vz) * m.lead) { inp.shoot = true; m.aim = Math.atan2(-p.z, gx - p.x); inp.aim = m.aim; }
+  }
+
   support(p, inp, f, gx, ownX, ref, loose) {
     const sim = this.sim; const base = sim.basePos(p);
     const role = p.role; const bx = ref.x;
@@ -219,6 +253,7 @@ export class ArenaBrain {
   keeper(p, inp, owner, gx, ownX, f, mates, opps) {
     const sim = this.sim, b = sim.ball, m = this.mem_(p.slot);
     const fIn = -Math.sign(ownX); // direction vers le terrain
+    if (p.eureka >= EUREKA_MAX && owner && owner.team !== p.team && hyp(ownX - owner.x, owner.z) < 11 && sim.rng() < this.cfg.sig * 0.05) inp.ult = true; // sauvetage Eurêka
     if (owner === p) {
       // relance après un court instant
       if (!m.holdT) m.holdT = sim.time;

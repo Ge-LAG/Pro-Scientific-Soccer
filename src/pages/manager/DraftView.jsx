@@ -24,9 +24,9 @@ export function DraftView({ room }) {
         {mine ? `🎯 ${t("draft.yourTurn")}` : `⏳ ${t("draft.theirTurn", { name: turnSeat.bot ? turnSeat.club.name : turnSeat.pseudo || turnSeat.club.name })}`}
         <span className="num" style={{ marginLeft: 12, fontSize: 16 }}>{t("draft.pick", { n: d.turn + 1 })} · {left}s</span>
       </div>
-      <div className="grid split" style={{ gridTemplateColumns: "260px 1fr 260px" }}>
+      <div className="grid split draft-grid" style={{ gridTemplateColumns: "260px minmax(0, 1fr) 260px" }}>
         <Picks seat={seats.home} active={turnSide === "home"} you={me === "home"} />
-        <div>
+        <div className="draft-main">
           <div className="row between mb8"><Kicker>{t("draft.available", { n: avail.length })}</Kicker>{me !== "spec" && <div className="row">{mine && <button className="btn small ghost" onClick={() => game.send({ t: "m.autopick" })}>🤖 {t("draft.auto")}</button>}<button className="btn small ghost" onClick={() => game.send({ t: "m.autodraft" })} title={t("draft.autoAllHint")}>⚡ {t("draft.autoAll")}</button></div>}</div>
           <div className="draft-pool">
             {avail.map(p => (
@@ -61,8 +61,8 @@ function Picks({ seat, active, you }) {
   return (
     <Card style={{ borderColor: active ? seat.club.colors[0] : undefined, boxShadow: active ? `0 0 24px ${seat.club.colors[0]}33` : undefined }}>
       <div className="row nowrap mb8"><Crest club={seat.club} size={38} /><div><div style={{ fontWeight: 800 }}>{seat.club.name}</div><div className="tiny muted">{seat.bot ? "🤖" : "👤"} {seat.pseudo || ""}{you ? ` (${t("mr.you")})` : ""}</div></div></div>
-      {players.map(p => <div key={p.id} className="row nowrap mb8"><Avatar player={p} size={28} showNum={false} /><span className="small" style={{ fontWeight: 700 }}>{p.nom}</span><span className="tiny muted grow">{pText(p, lang).poste}</span><RoleFit player={p} /></div>)}
-      {Array.from({ length: 8 - players.length }).map((_, i) => <div key={i} className="tiny muted mb8" style={{ border: "1px dashed rgba(255,255,255,.1)", borderRadius: 8, padding: 6, textAlign: "center" }}>—</div>)}
+      {players.map(p => <div key={p.id} className="row nowrap mb8"><Avatar player={p} size={28} showNum={false} /><span className="small" style={{ fontWeight: 700 }}>{p.nom}</span><span className="tiny muted grow pick-role">{pText(p, lang).poste}</span><RoleFit player={p} /></div>)}
+      {Array.from({ length: 8 - players.length }).map((_, i) => <div key={i} className="tiny muted mb8 pick-empty" style={{ border: "1px dashed rgba(255,255,255,.1)", borderRadius: 8, padding: 6, textAlign: "center" }}>—</div>)}
       {syn.length > 0 && <div className="mt8">{syn.map(s => <span key={s.id} className="chip mb8" style={{ color: "var(--lime)", marginRight: 4 }}>🔗 {s[lang]}</span>)}</div>}
     </Card>
   );

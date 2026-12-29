@@ -48,12 +48,22 @@ export function publicUser(user) {
   return structuredClone(rest);
 }
 
-export async function openDb(filePath) {
+// onSuperseded : appelé si un autre serveur a pris la main sur le même fichier (mise à jour en ligne : l'ancienne version
+// tourne encore un instant). L'ancien serveur n'écrit alors plus rien, sinon il effacerait les comptes créés entre-temps.
+export async function openDb(filePath, { onSuperseded = null, ownerCheckMs = 15000 } = {}) {
   const memory = filePath === ':memory:';
   let data = emptyData();
+  const owner = `${process.pid}.${randomBytes(6).toString('hex')}`, ownerFile = `${filePath}.owner`;
+  let superseded = false, ownerTimer = null;
+  async function stillOwner() {
+    if (!onSuperseded || memory) return true;
+    if (!superseded && (await fsp.readFile(ownerFile, 'utf8').catch(() => owner)) !== owner) { superseded = true; if (ownerTimer) clearInterval(ownerTimer); onSuperseded(); }
+    return !superseded;
+  }
 
   if (!memory) {
     await fsp.mkdir(path.dirname(path.resolve(filePath)), { recursive: true });
+    if (onSuperseded) { await writeAtomic(ownerFile, owner); ownerTimer = setInterval(stillOwner, ownerCheckMs); ownerTimer.unref?.(); } // avant la lecture : l'ancien serveur cesse d'écrire
     try {
       const raw = await fsp.readFile(filePath, 'utf8');
       data = { ...emptyData(), ...JSON.parse(raw) };
@@ -87,7 +97,7 @@ export async function openDb(filePath) {
     if (memory) return Promise.resolve();
     if (timer) { clearTimeout(timer); timer = null; }
     saving = saving.catch(() => {}).then(async () => {
-      if (!dirty) return;
+      if (!dirty || !(await stillOwner())) return;
       dirty = false;
       try { await writeAtomic(filePath, JSON.stringify(data)); }
       catch (e) { dirty = true; throw e; }
@@ -210,6 +220,7 @@ export async function openDb(filePath) {
       closed = true;
       if (timer) { clearTimeout(timer); timer = null; }
       if (backupTimer) { clearInterval(backupTimer); backupTimer = null; }
+      if (ownerTimer) { clearInterval(ownerTimer); ownerTimer = null; }
       await flush();
     },
   };
