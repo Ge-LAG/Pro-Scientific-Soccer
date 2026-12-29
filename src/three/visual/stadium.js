@@ -1,6 +1,8 @@
 // L'Arène du Labo : terrain stylisé (tonte, grain, lignes lumineuses), cage de verre à reflets, buts à filets souples,
 // tribunes + foule animée (ola, variété d'attitudes, flashs), néons HDR pour le bloom, tours d'éclairage à faisceaux,
 // bandeaux LED défilants, écran géant. Qualité réglable à chaud via setQuality().
+import { BRAND } from "../../../shared/brand.js";
+import { drawWordmark, drawBrandLockup } from "../../ui/brandCanvas.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { NEON, rng, makeCanvas, canvasTexture, fadeTexture, glowTexture, disposeTree } from "./util.js";
@@ -10,8 +12,9 @@ const HL = 20, HW = 12;                       // demi-longueur / demi-largeur du
 const GOAL_HW = 2.5, GOAL_H = 2.2, GOAL_D = 1.2;
 const WALL_H = 4;
 const ROWS = 7, ROW_D = 0.9, ROW_RISE = 0.5, ROW_H0 = 0.9;
-// intensités HDR (> 1 = capté par le bloom)
-const HDR = { strip: 2.3, team: 1.7, lamp: 4.2, led: 1.55, screen: 1.25, lines: 0.6 };
+// intensités HDR (> 1 = capté par le bloom). Volontairement sages : le ballon et les maillots doivent rester les
+// éléments les plus lumineux de l'image, le décor néon vient derrière.
+const HDR = { strip: 1.3, team: 1.2, lamp: 2.2, led: 1.12, screen: 1.0, lines: 0.16 };
 const CROWD = { low: 260, medium: 760, high: 1450, ultra: 1800 };
 const FLASHES = { low: 0, medium: 140, high: 260, ultra: 360 };
 const SHADOW = { high: [2048, 2.5], ultra: [3072, 3.5] };
@@ -59,13 +62,13 @@ function drawMarkings(g, s, glow) {
   g.save();
   g.lineCap = "round"; g.lineJoin = "round";
   // halo cyan
-  g.strokeStyle = glow ? "rgba(0,240,255,0.4)" : "rgba(0,240,255,0.22)"; g.fillStyle = g.strokeStyle;
-  g.lineWidth = 0.2 * s; g.shadowColor = NEON.cyan; g.shadowBlur = (glow ? 0.6 : 0.35) * s;
+  g.strokeStyle = glow ? "rgba(0,240,255,0.3)" : "rgba(0,240,255,0.12)"; g.fillStyle = g.strokeStyle;
+  g.lineWidth = 0.2 * s; g.shadowColor = NEON.cyan; g.shadowBlur = (glow ? 0.4 : 0.2) * s;
   shapes();
   // cœur blanc net
   g.shadowBlur = 0.12 * s; g.shadowColor = "#bffcff";
-  g.strokeStyle = "rgba(242,255,255,0.98)"; g.fillStyle = "rgba(242,255,255,0.98)";
-  g.lineWidth = 0.1 * s;
+  g.strokeStyle = "rgba(196,214,220,0.94)"; g.fillStyle = g.strokeStyle; // blanc cassé : un blanc pur au soleil des projecteurs éblouit
+  g.lineWidth = 0.09 * s;
   shapes();
   // emblème atomique au centre
   g.shadowBlur = 0.4 * s; g.shadowColor = NEON.cyan;
@@ -138,19 +141,19 @@ function ledTexture() {
   bg.addColorStop(0, "#06061a"); bg.addColorStop(0.5, "#030309"); bg.addColorStop(1, "#08041a");
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   const items = [
-    ["LAB LEAGUE", NEON.cyan], ["L'ARÈNE DU LABO", NEON.magenta], ["E = mc²", NEON.lime],
-    ["SCIENTIFIC FOOTBALL 5v5", NEON.gold], ["∫ BUT · dt", NEON.coral], ["H₂O · NaCl · ADN", NEON.violet],
+    [BRAND.name, NEON.cyan], ["L'ARÈNE DU LABO", NEON.magenta], ["E = mc²", NEON.lime],
+    ["SCIENCE × FOOTBALL 5v5", NEON.gold], ["∫ BUT · dt", NEON.coral], ["H₂O · NaCl · ADN", NEON.violet],
   ];
   let size = 66, widths, total;
-  const measure = () => { g.font = `900 italic ${size}px ${FONT}`; widths = items.map(([t]) => g.measureText(t).width); total = widths.reduce((a, b) => a + b, 0); };
+  const measure = () => { g.font = `900 italic ${size}px ${FONT}`; widths = items.map(([t]) => (t === BRAND.name ? drawWordmark(g, -9999, 0, size * 0.72).width : g.measureText(t).width)); total = widths.reduce((a, b) => a + b, 0); };
   measure();
   while (total > W * 0.8 && size > 30) { size -= 2; measure(); }
   const gap = (W - total) / items.length;
   let x = gap / 2;
   g.textBaseline = "middle";
   items.forEach(([t, col], i) => {
-    g.shadowColor = col; g.shadowBlur = 16; g.fillStyle = col;
-    g.fillText(t, x, H / 2 + 4);
+    g.shadowColor = col; g.shadowBlur = 8; g.fillStyle = col;
+    if (t === BRAND.name) drawWordmark(g, x, (H - size * 0.72) / 2, size * 0.72); else g.fillText(t, x, H / 2 + 4); // lettrage du logo pour le nom du jeu
     g.shadowBlur = 0; g.fillStyle = "rgba(255,255,255,0.75)";
     const cx = x + widths[i] + gap / 2;
     g.beginPath(); g.moveTo(cx - 7, H / 2); g.lineTo(cx, H / 2 - 7); g.lineTo(cx + 7, H / 2); g.lineTo(cx, H / 2 + 7); g.fill();
@@ -192,12 +195,10 @@ function screenTexture() {
   for (let x = 0; x < W; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
   for (let y = 0; y < H; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
   g.textAlign = "center"; g.textBaseline = "middle";
-  g.font = `900 120px ${FONT}`;
-  g.shadowColor = NEON.cyan; g.shadowBlur = 30; g.fillStyle = "#bff9ff";
-  g.fillText("LAB LEAGUE", W / 2, H * 0.42);
+  drawBrandLockup(g, W / 2, H * 0.12, H * 0.56, { align: "center" });
   g.font = `700 44px "Segoe UI", Arial, sans-serif`;
-  g.shadowColor = NEON.magenta; g.fillStyle = NEON.magenta;
-  g.fillText("L'ARÈNE DU LABO", W / 2, H * 0.72);
+  g.shadowColor = NEON.magenta; g.shadowBlur = 12; g.fillStyle = NEON.magenta;
+  g.fillText("L'ARÈNE DU LABO", W / 2, H * 0.84);
   return canvasTexture(c, { aniso: 4 });
 }
 
@@ -289,8 +290,15 @@ function planeFacing(w, h, center, normal, uvScaleX = 1, uvRange = null, segW = 
 function V(x, y, z) { return new THREE.Vector3(x, y, z); }
 
 // Matériau émissif HDR (néons) : couleurs par sommet × intensité
+// Une barre néon s'assombrit quand la caméra s'en approche : collée à l'objectif, elle voilait toute l'image.
 function neonMaterial(k) {
-  return new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(k, k, k) });
+  const m = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(k, k, k) });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vNeonV;").replace("#include <project_vertex>", "#include <project_vertex>\nvNeonV = mvPosition.xyz;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vNeonV;").replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= mix(0.12, 1.0, smoothstep(2.0, 14.0, length(vNeonV)));");
+  };
+  m.customProgramCacheKey = () => "labNeon1";
+  return m;
 }
 
 // Panneau LED / écran : défilement, grille de diodes estompée au loin, mode « BUT ! » teinté
@@ -408,7 +416,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
           float scan = exp(-d * d * 0.35) * uScan;
           float r = length(w) - (1.0 - uPulse) * 34.0;
           float ring = exp(-r * r * 0.25) * uPulse;
-          return line * (vec3(0.0, 0.94, 1.0) * (0.022 + scan * 0.45) + uPulseColor * ring * 2.2) + vec3(0.0, 0.3, 0.35) * scan * 0.05;
+          return line * (vec3(0.0, 0.94, 1.0) * (0.012 + scan * 0.16) + uPulseColor * ring * 0.9) + vec3(0.0, 0.3, 0.35) * scan * 0.05;
         }`)
       .replace("#include <map_fragment>", `
         #ifdef USE_MAP
@@ -468,7 +476,8 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
         float f = fract((vW.x + vW.z) * 0.012 + vW.y * 0.05 - uTime * 0.03);
         float diag = (1.0 - smoothstep(0.0, 0.025, abs(f - 0.5))) * 0.06;
         vec3 col = uColor * (t.rgb * t.a * 0.9 + fres * 0.12 + band + diag) + uFlashColor * uFlash * (0.08 + fres * 0.5);
-        col *= smoothstep(0.6, 3.5, length(vV)); // paroi collée à la caméra : presque invisible (lisibilité)
+        float near = length(vV);
+        col *= smoothstep(0.6, 3.5, near) * mix(0.2, 1.0, smoothstep(5.0, 16.0, near)); // paroi proche de la caméra : presque invisible (lisibilité)
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -504,7 +513,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     for (const sx of [-1, 1]) for (const z of [-8, -4, 4, 8]) pos.push([sx * HL, z]);
     const mull = new THREE.InstancedMesh(
       new THREE.BoxGeometry(0.06, WALL_H, 0.06),
-      new THREE.MeshStandardMaterial({ color: 0x1a2030, emissive: NEON.cyan, emissiveIntensity: 0.6, metalness: 0.6, roughness: 0.4 }),
+      new THREE.MeshStandardMaterial({ color: 0x1a2030, emissive: NEON.cyan, emissiveIntensity: 0.3, metalness: 0.6, roughness: 0.4 }),
       pos.length,
     );
     pos.forEach(([x, z], i) => { _m.makeTranslation(x, WALL_H / 2, z); mull.setMatrixAt(i, _m); });
@@ -512,7 +521,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   }
 
   // ── Buts ──
-  const postMat = new THREE.MeshStandardMaterial({ color: 0xf4fbff, emissive: 0xe6fdff, emissiveIntensity: 0.3, roughness: 0.25, metalness: 0.35 });
+  const postMat = new THREE.MeshStandardMaterial({ color: 0xd9e1ea, emissive: 0xe6fdff, emissiveIntensity: 0.05, roughness: 0.25, metalness: 0.35 });
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b8, roughness: 0.35, metalness: 0.75 });
   const netTex = netTexture();
   extraTex.push(netTex);
@@ -757,7 +766,8 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
           transformed.xy = labRot(transformed.xy, vec2(0.0, 0.0), sway);
           float jump = max(0.0, sin(uTime * (3.0 + rnd * 3.5) + aPhase * 6.2831));
           float bob = step(rnd2, 0.3) * 0.035 + 0.012;
-          transformed.y += jump * (bob + exc * 0.34 * step(0.3, rnd)) + wave * 0.3;`);
+          transformed.y += jump * (bob + exc * 0.34 * step(0.3, rnd)) + wave * 0.3;
+          transformed *= smoothstep(6.0, 9.0, distance(cameraPosition, ip)); // aucun spectateur devant l'objectif`);
       sh.fragmentShader = sh.fragmentShader
         .replace("#include <common>", `#include <common>
           varying float vHead; varying float vSkin; varying float vLegs;`)
@@ -765,7 +775,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.055, 0.08) + diffuseColor.rgb * 0.12, vLegs * 0.85);
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.86, 0.58, 0.41), vec3(0.11, 0.045, 0.02), vSkin), vHead);`);
     };
-    mat.customProgramCacheKey = () => "labCrowd2";
+    mat.customProgramCacheKey = () => "labCrowd3";
     const mesh = new THREE.InstancedMesh(geo, mat, n);
     const o = new THREE.Object3D();
     for (let i = 0; i < n; i++) {
@@ -912,7 +922,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   group.add(beams);
   parts.beams = beams;
   // halos des projecteurs (faux bloom, surtout utile en « low »)
-  const haloMat = new THREE.SpriteMaterial({ map: glowTexture(), color: 0xdff6ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5 });
+  const haloMat = new THREE.SpriteMaterial({ map: glowTexture(), color: 0xdff6ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.3 });
   const halos = lampSpots.map(p => {
     const s = new THREE.Sprite(haloMat);
     s.position.copy(p); s.scale.setScalar(6); s.renderOrder = 6;
@@ -979,8 +989,8 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   group.add(stars);
 
   // ── Éclairage : soleil (clé) chaud, contre-jour froid, débouchage chaud, accent magenta ──
-  const hemi = new THREE.HemisphereLight(0xaebcff, 0x2a1830, 0.95);
-  const sun = new THREE.DirectionalLight(0xfff0e0, 2.7);
+  const hemi = new THREE.HemisphereLight(0xaebcff, 0x2a1830, 1.0);
+  const sun = new THREE.DirectionalLight(0xfff0e0, 2.35);
   sun.position.set(15, 26, 16);
   sun.target.position.set(0, 0, 0);
   const rim = new THREE.DirectionalLight(0x66dcff, 1.25); rim.position.set(-18, 11, -24);
@@ -1031,7 +1041,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     beams.visible = mid;
     beamU.uIntensity.value = q === "ultra" ? 0.17 : hi ? 0.16 : 0.13;
     for (const s of halos) s.scale.setScalar(mid ? 5 : 9);
-    haloMat.opacity = mid ? 0.35 : 0.6;
+    haloMat.opacity = mid ? 0.22 : 0.34;
     for (const k of ["home", "away"]) if (teamLights[k]) teamLights[k].visible = mid;
     stars.visible = mid;
     pitchU.uDetail.value = mid ? 1 : 0;
@@ -1063,7 +1073,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   function flash(color = "#ffffff", opts = {}) {
     flashLight.color.set(color);
     flashLight.groundColor.set(color).multiplyScalar(0.3);
-    flashI = 2.2;
+    flashI = 0.8;
     excite = 1;
     goalPulse = 1;
     _c1.set(color);
@@ -1144,8 +1154,8 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     // halo derrière le filet : atténué quand la caméra est tout près du but (il ne doit pas masquer le jeu)
     for (const m of goalPanels) { const d = cam ? Math.hypot(cam.x - m.userData.side * (HL + 0.6), cam.z) : 99; m.opacity = pulse * (0.35 + 0.65 * THREE.MathUtils.smoothstep(d, 3, 10)); }
     pitchU.uPulse.value = goalPulse > 0.02 ? goalPulse : 0;
-    pitchMat.emissiveIntensity = HDR.lines * (1 + goalPulse * 0.8);
-    glassU.uFlash.value = flashI * 0.25;
+    pitchMat.emissiveIntensity = HDR.lines * (1 + goalPulse * 1.5);
+    glassU.uFlash.value = flashI * 0.12;
     for (const k of ["home", "away"]) { const u = nets[k].mat.uniforms.uT; u.value = Math.min(99, u.value + dt); }
     if (ball) trackBall(ball, dt);
   }

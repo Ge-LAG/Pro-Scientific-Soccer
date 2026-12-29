@@ -5,6 +5,9 @@ import { cleanCareer, cleanSoloEntry, hasProgress } from "../../shared/career.js
 import { applySoloResult, applyDrillResult, defaultStats } from "../../shared/progression.js";
 import { masteryLevel, sanitizeBuild } from "../../shared/data/builds.js";
 import { createOutbox, isOffline } from "../net/outbox.js";
+import { withAudioDefaults } from "../audio/settings.js";
+import { useAudioSettingsSync } from "../audio/lazy.js";
+import { DEFAULT_AUDIO } from "../audio/mix.js";
 
 const SessionCtx = createContext(null);
 const ls = {
@@ -14,7 +17,9 @@ const ls = {
 
 const outbox = createOutbox(ls); // actions faites sans réseau par un joueur connecté
 export const DEFAULT_CLUB = { name: "Labo Alpha", colors: ["#00f0ff", "#0a0a12"], crest: "🧬", formation: "2-2", strategy: "equilibre" };
-export const DEFAULT_SETTINGS = { volume: 0.7, quality: "auto", adaptiveQuality: true, sensitivity: 1, invertY: false, camera: "near", showHelp: true, voice: true, hints: true };
+export const DEFAULT_SETTINGS = { volume: 0.7, quality: "auto", adaptiveQuality: true, sensitivity: 1, invertY: false, camera: "near", showHelp: true, voice: true, hints: true,
+  // son : volume par famille, sourdine, commentaire et sous-titres, voix des joueurs (off | few | all)
+  muted: false, muteWhenHidden: true, reducedAudio: null, audio: { ...DEFAULT_AUDIO }, subtitles: true, voiceRate: 1.1, voiceFr: null, voiceEn: null, barks: "few" };
 
 async function api(path, { method = "GET", body, token } = {}) {
   const r = await fetch(path, { method, headers: { ...(body ? { "content-type": "application/json" } : {}), ...(token ? { authorization: "Bearer " + token } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -35,7 +40,7 @@ export function SessionProvider({ children }) {
   const [user, setUserState] = useState(() => (ls.get("ll.token") ? ls.get("ll.user") : null)); const userRef = useRef(user);
   const setUser = useCallback(u => { userRef.current = typeof u === "function" ? u(userRef.current) : u; ls.set("ll.user", userRef.current); setUserState(userRef.current); }, []);
   const [club, setClubState] = useState(() => ls.get("ll.club", DEFAULT_CLUB));
-  const [settings, setSettingsState] = useState(() => ({ ...DEFAULT_SETTINGS, ...ls.get("ll.settings", {}) }));
+  const [settings, setSettingsState] = useState(() => withAudioDefaults(ls.get("ll.settings", {}), DEFAULT_SETTINGS));
   const [guestName, setGuestNameState] = useState(() => ls.get("ll.guestName", ""));
   // personnalisation de SES scientifiques : apparence (visible de tous) et 2 power-ups emportés
   const [looks, setLooksState] = useState(() => ls.get("ll.looks", {}));
@@ -106,13 +111,14 @@ export function SessionProvider({ children }) {
     const n = { ...s, ...patch }; ls.set("ll.settings", n); if (token) patchMe({ settings: n }, 900);
     return n;
   }), [token]);
+  useAudioSettingsSync(settings, setSettings); // réglages → moteur audio (chargé à la demande, démarré au premier geste)
   const setGuestName = useCallback(n => { setGuestNameState(n); ls.set("ll.guestName", n); }, []);
 
   // profil du compte : le serveur fait foi s'il a des données, sinon on y envoie les préférences locales
   function adoptProfile(u, tk) {
     const hasLooks = u.looks && Object.keys(u.looks).length, hasLo = u.loadouts && Object.keys(u.loadouts).length, hasSt = u.statAlloc && Object.keys(u.statAlloc).length; // (u.stats = progression, à ne pas confondre)
     const known = u.settings && typeof u.settings === "object" ? Object.fromEntries(Object.entries(u.settings).filter(([k]) => k !== "quality" && k !== "adaptiveQuality")) : {}; // la qualité graphique dépend de l'appareil
-    if (Object.keys(known).length) setSettingsState(s => { const n = { ...s, ...known }; ls.set("ll.settings", n); return n; });
+    if (Object.keys(known).length) setSettingsState(s => { const n = withAudioDefaults({ ...s, ...known }, DEFAULT_SETTINGS); ls.set("ll.settings", n); return n; });
     const body = {}; if (!hasLooks && Object.keys(profileRef.current.looks).length) body.looks = profileRef.current.looks; if (!hasLo && Object.keys(profileRef.current.loadouts).length) body.loadouts = profileRef.current.loadouts;
     if (!hasSt && Object.keys(profileRef.current.statAlloc || {}).length) body.statAlloc = profileRef.current.statAlloc;
     if (hasSt) { profileRef.current = { ...profileRef.current, statAlloc: u.statAlloc }; setStatAllocState(u.statAlloc); ls.set("ll.statAlloc", u.statAlloc); }

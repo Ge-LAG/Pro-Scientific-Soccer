@@ -5,10 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n/index.jsx";
 import { useSession } from "../store/session.jsx";
 import { Seg } from "./components.jsx";
-import { ACTIONS, KEY_PRESETS, controlsOf, resolveBindings, codeLabel, padLabel, conflicts, detectLayout } from "../three/controls.js";
+import { ACTIONS, KEY_ONLY_ACTIONS, KEY_PRESETS, keysWith, controlsOf, resolveBindings, codeLabel, padLabel, conflicts, detectLayout } from "../three/controls.js";
 
-export const ACTION_ICONS = { up: "⬆️", down: "⬇️", left: "⬅️", right: "➡️", sprint: "🏃", shoot: "🎯", pass: "👟", lob: "🌈", skill: "🌀", tackle: "🦶", press: "🧲", switch: "🔄", call: "🙋", pu1: "⚡", pu2: "⚡", ult: "💡", cam: "🎥", board: "📋", menu: "⏸️" };
-const GROUP = { up: "move", down: "move", left: "move", right: "move", sprint: "move", shoot: "ball", pass: "ball", lob: "ball", skill: "ball", tackle: "def", press: "def", switch: "meta", call: "meta", pu1: "pu", pu2: "pu", ult: "pu", cam: "sys", board: "sys", menu: "sys" };
+export const ACTION_ICONS = { up: "⬆️", down: "⬇️", left: "⬅️", right: "➡️", sprint: "🏃", shoot: "🎯", pass: "👟", lob: "🌈", skill: "🌀", tackle: "🦶", press: "🧲", switch: "🔄", call: "🙋", pu1: "⚡", pu2: "⚡", ult: "💡", cam: "🎥", board: "📋", menu: "⏸️", mute: "🔇" };
+const GROUP = { up: "move", down: "move", left: "move", right: "move", sprint: "move", shoot: "ball", pass: "ball", lob: "ball", skill: "ball", tackle: "def", press: "def", switch: "meta", call: "meta", pu1: "pu", pu2: "pu", ult: "pu", cam: "sys", board: "sys", menu: "sys", mute: "sys" };
 const GROUP_COLOR = { move: "#B8FF00", ball: "#00F0FF", def: "#8B5CF6", meta: "#FFD700", pu: "#FF00E5", sys: "#8a93a8" };
 
 // clavier visuel (bloc gauche + flèches), positions physiques
@@ -50,12 +50,10 @@ export function ControlsPanel() {
         e.preventDefault(); e.stopPropagation();
         const cap = capRef.current; if (!cap) return;
         if (e.code === "Escape" && cap.action !== "menu") { setCapture(null); return; }
-        const keys = { ...b.keys };
-        const list = [...(keys[cap.action] || [])];
+        const list = [...(b.keys[cap.action] || [])];
         if (e.code === "Backspace" || e.code === "Delete") list.splice(cap.index, 1);
         else list[cap.index] = e.code;
-        keys[cap.action] = [...new Set(list.filter(Boolean))].slice(0, 3);
-        set({ keys }); setCapture(null);
+        set({ keys: keysWith(c, b.keys, cap.action, [...new Set(list.filter(Boolean))].slice(0, 3)) }); setCapture(null);
       };
       window.addEventListener("keydown", onKey, true);
       return () => window.removeEventListener("keydown", onKey, true);
@@ -124,7 +122,7 @@ export function ControlsPanel() {
             <tr key={a}>
               <td className="small"><span className="dot" style={{ background: GROUP_COLOR[GROUP[a]] }} /> {ACTION_ICONS[a]} {t("controls." + a)}</td>
               <td><div className="row" style={{ gap: 4 }}>{[0, 1].map(i => (i < b.keys[a].length + 1 ? keyChip(a, i) : null))}</div></td>
-              <td>{["up", "down", "left", "right"].includes(a) ? <span className="tiny muted">{t("controls.leftStick")}</span> : <div className="row" style={{ gap: 4 }}>{[0, 1].map(i => (i < (b.pad[a]?.length || 0) + 1 ? padChip(a, i) : null))}</div>}</td>
+              <td>{["up", "down", "left", "right"].includes(a) ? <span className="tiny muted">{t("controls.leftStick")}</span> : KEY_ONLY_ACTIONS.includes(a) ? <span className="tiny muted">—</span> : <div className="row" style={{ gap: 4 }}>{[0, 1].map(i => (i < (b.pad[a]?.length || 0) + 1 ? padChip(a, i) : null))}</div>}</td>
             </tr>))}</tbody>
         </table>
       </div>

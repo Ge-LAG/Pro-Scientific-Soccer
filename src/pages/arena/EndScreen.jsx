@@ -1,5 +1,6 @@
 // Fin de match ou d'atelier : résultat, récompenses, tableau des joueurs.
 import { useI18n } from "../../i18n/index.jsx";
+import { useStinger } from "../../audio/useAudio.js";
 import { Card, Avatar } from "../../ui/components.jsx";
 import { Rematch } from "../../ui/Rematch.jsx";
 import { Rewards, useReward, MissionRow } from "../../ui/Rewards.jsx";
@@ -12,6 +13,9 @@ export function EndScreen({ end, clips = 0, onHighlights, slots, mySlot, local, 
   const note = reward?.pending ? <p className="tiny muted center mt8">{t("rewards.saving")}</p> : reward?.failed ? <p className="tiny center mt8" style={{ color: "var(--coral)" }}>{t(reward.failed === "RATE_LIMITED" ? "rewards.limited" : "rewards.failed")}</p> : null;
   const ok = reward && !reward.pending && !reward.failed ? reward : null;
   const buttons = <div className="end-actions">{rematch ? <Rematch rematch={rematch} onVote={onRematch} onJoin={onJoinRematch} /> : <button className="btn lime big" data-autofocus onClick={again}>🔄 {t(end.drill ? "drill.again" : "report.again")}</button>}{clips > 0 && <button className="btn magenta big" onClick={onHighlights}>🎬 {t("hl.open", { n: clips })}</button>}<button className="btn ghost" data-back onClick={onLeave}>🏠 {t("arena.backToMenu")}</button></div>;
+  // jingle de résultat, puis « niveau gagné » si le grade monte
+  const mine = mySlot != null ? slots[mySlot].team : -1, diff = mine < 0 ? 0 : end.score[mine] - end.score[1 - mine];
+  useStinger(end.drill ? (medalOf(DRILL_BY_ID[end.drill.id], end.drill.score) ? "win" : null) : mine < 0 || training ? null : diff > 0 ? "win" : diff < 0 ? "lose" : "draw", !!ok?.gradeUp);
   if (end.drill) {
     const d = DRILL_BY_ID[end.drill.id], m = medalOf(d, end.drill.score);
     return (

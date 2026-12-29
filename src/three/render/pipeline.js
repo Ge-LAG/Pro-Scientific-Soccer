@@ -12,20 +12,20 @@ import { normLevel } from "./quality.js";
 
 // Préréglages par niveau. maxRatio = plafond du pixel ratio (avant l'échelle adaptative).
 export const PIPELINE_PRESETS = {
-  low: { composer: false, maxRatio: 1, exposure: 1.0 },
+  low: { composer: false, maxRatio: 1, exposure: 1.06 },
   medium: {
-    composer: true, maxRatio: 1, exposure: 1.0, msaa: 0, aa: "smaa", ao: false,
-    bloom: { strength: 0.45, radius: 0.3, threshold: 1.0, scale: 0.5 },
+    composer: true, maxRatio: 1, exposure: 1.12, msaa: 0, aa: "smaa", ao: false,
+    bloom: { strength: 0.26, radius: 0.24, threshold: 1.08, scale: 0.5 },
     grade: { vignette: 0.32, contrast: 0.14, saturation: 1.1, grain: 0, chroma: 0, split: 0.5 },
   },
   high: {
-    composer: true, maxRatio: 1.5, exposure: 1.0, msaa: 0, aa: "smaa", ao: false,
-    bloom: { strength: 0.5, radius: 0.35, threshold: 1.0, scale: 1 },
+    composer: true, maxRatio: 1.5, exposure: 1.12, msaa: 0, aa: "smaa", ao: false,
+    bloom: { strength: 0.28, radius: 0.28, threshold: 1.08, scale: 1 },
     grade: { vignette: 0.36, contrast: 0.16, saturation: 1.12, grain: 0.028, chroma: 0, split: 0.7 },
   },
   ultra: {
-    composer: true, maxRatio: 2, exposure: 1.0, msaa: 4, aa: "smaa", ao: true,
-    bloom: { strength: 0.55, radius: 0.38, threshold: 1.0, scale: 1 },
+    composer: true, maxRatio: 2, exposure: 1.12, msaa: 4, aa: "smaa", ao: true,
+    bloom: { strength: 0.3, radius: 0.3, threshold: 1.08, scale: 1 },
     grade: { vignette: 0.38, contrast: 0.17, saturation: 1.13, grain: 0.032, chroma: 0.0012, split: 0.8 },
   },
 };
@@ -274,10 +274,11 @@ export function createPipeline(renderer, scene, camera, { quality = "high", ao, 
     const bloom = new UnrealBloomPass(new THREE.Vector2(width * pr, height * pr), b.strength, b.radius, b.threshold);
     bloom.highPassUniforms.smoothWidth.value = 0.3; // seuil progressif : le néon « s'allume » sans cassure
     // garde-fou : un pixel NaN/Inf (ou une « luciole » extrême) ne doit pas contaminer tout l'écran via le flou.
+    // Le plafond bas (3) évite aussi qu'une source très vive (projecteur, éclair) ne voile toute l'image.
     // max() écarte NaN (sémantique D3D/ANGLE ; isnan() y est supprimé par le compilateur)
     bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace(
       "vec4 texel = texture2D( tDiffuse, vUv );",
-      "vec4 texel = texture2D( tDiffuse, vUv ); texel.rgb = min(max(texel.rgb, vec3(0.0)), vec3(32.0));");
+      "vec4 texel = texture2D( tDiffuse, vUv ); texel.rgb = min(max(texel.rgb, vec3(0.0)), vec3(3.0));");
     if (b.scale !== 1) scaledSetSize(bloom, b.scale);
     composer.addPass(bloom);
     const final = new FinalPass();

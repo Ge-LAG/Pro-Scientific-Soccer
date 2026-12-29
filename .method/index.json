@@ -685,10 +685,10 @@
       ],
       "kind": "project",
       "status": "active",
-      "sha256": "1deaaff3859dcfa7679172a7a433ca22001d4f517306914955fe19db871818ec",
-      "chars": 7377,
-      "size": 9761,
-      "mtime_ns": 1798551654184900810,
+      "sha256": "beff76f8948146cd94ac440b8d5318176d0c9e3d5b0c83d9a6d405a5877c52ec",
+      "chars": 7805,
+      "size": 10271,
+      "mtime_ns": 1798570282219613480,
       "revision": 9,
       "owner": "CTO",
       "reviewed": "",
@@ -706,7 +706,7 @@
       "evidence_digest": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "37d041f4af6a35c2e448a5e0ebd10a731df0e6c133e847edbba1af1afed18d58",
+      "body_digest": "8fba10d8815271a382bef82869b95f86ff63e6eeab03d139d59bd0125e0178c3",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
@@ -770,7 +770,11 @@
         "../work/W-051.html#W-051",
         "../work/W-052.html#W-052",
         "../work/W-053.html#W-053",
-        "../work/W-054.html#W-054"
+        "../work/W-054.html#W-054",
+        "../work/W-055.html#W-055",
+        "../work/W-056.html#W-056",
+        "../work/W-057.html#W-057",
+        "../work/W-058.html#W-058"
       ],
       "anchors": [
         "roadmap"
@@ -8032,6 +8036,412 @@
       ],
       "anchors": [
         "W-054"
+      ]
+    },
+    {
+      "id": "W-055",
+      "path": "work/W-055.html",
+      "title": "Musique du menu et sons de match",
+      "summary": "La musique d’origine revient au menu ; les matchs ont ballon, foule, sifflet, commentaire et sous-titres.",
+      "tags": [
+        "son",
+        "musique",
+        "foule",
+        "commentaire",
+        "sous-titres",
+        "audio",
+        "hors-ligne"
+      ],
+      "kind": "work",
+      "status": "review",
+      "sha256": "486c299ffd6c0f1d15e5fb17b33cc556d3fb7ac7738d168e1f3218e0f86b73eb",
+      "chars": 1812,
+      "size": 3920,
+      "mtime_ns": 1798569820706087428,
+      "revision": 1,
+      "owner": "Claude (agent)",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [
+        "client",
+        "audio",
+        "server"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "Au menu, la musique d’origine joue après le premier geste ; elle se coupe en un bouton."
+        },
+        {
+          "id": "A2",
+          "text": "En match (Arène et Manager, 2D et 3D), on entend ballon, foule, sifflet et but, une seule fois chacun."
+        },
+        {
+          "id": "A3",
+          "text": "Les sons fonctionnent sur iPhone et sans réseau, sans alourdir l’installation."
+        },
+        {
+          "id": "A4",
+          "text": "Tout son utile est aussi écrit (sous-titres), en français et en anglais."
+        }
+      ],
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/W-055/controles.txt",
+          "check": "Niveau sonore mesuré à la sortie du navigateur, PC et téléphone simulé",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A1",
+          "text": "Musique « Midnight Drive » de congusbongus, licence CC0."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/audio-match.test.js",
+          "check": "tests/audio-match.test.js ; niveau sonore mesuré",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A2",
+          "text": "Le même but reçu par les vues 2D et 3D ne sonne qu’une fois."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/sound-delivery.test.js",
+          "check": "tests/sound-delivery.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A3",
+          "text": "Lecture par morceaux ; la musique (2 Mo) est gardée après la première écoute."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/audio-commentator.test.js",
+          "check": "tests/audio-commentator.test.js ; tests/i18n.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A4",
+          "text": "Sous-titres lisibles sur PC, téléphone en portrait et en paysage."
+        }
+      ],
+      "body_digest": "6f2dabd544f318e94a67936fae067c04e47931f11b49f836c5c812f8ce592f64",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "../../LICENCES.md",
+        "../evidence/W-055/controles.txt",
+        "../../tests/audio-match.test.js",
+        "../../tests/sound-delivery.test.js",
+        "../../tests/audio-commentator.test.js",
+        "../docs/roadmap.html#roadmap"
+      ],
+      "anchors": [
+        "W-055"
+      ]
+    },
+    {
+      "id": "W-056",
+      "path": "work/W-056.html",
+      "title": "Menu principal vivant et nom Pro Scientific Soccer",
+      "summary": "Le scientifique choisi joue dans le menu ; le nom Pro Scientific Soccer remplace La League partout.",
+      "tags": [
+        "menu",
+        "accueil",
+        "heros",
+        "animation",
+        "nom",
+        "marque",
+        "logo",
+        "affiches",
+        "cartes"
+      ],
+      "kind": "work",
+      "status": "review",
+      "sha256": "8ecdb473d22603aa6da9941dbc2b166e3fab9e678020b98b6c3743c8bf038ccb",
+      "chars": 1917,
+      "size": 4018,
+      "mtime_ns": 1798569820706188913,
+      "revision": 1,
+      "owner": "Claude (agent)",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [
+        "client",
+        "server"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "Chaque scientifique enchaîne au moins une frappe, un geste technique, un geste défensif et sa frappe signature."
+        },
+        {
+          "id": "A2",
+          "text": "Le menu reste utilisable sur un appareil lent, sans 3D ou avec les effets réduits."
+        },
+        {
+          "id": "A3",
+          "text": "Le nom Pro Scientific Soccer apparaît dans l’en-tête, l’onglet, l’application installée, le stade et les partages."
+        },
+        {
+          "id": "A4",
+          "text": "L’accueil est lisible sur PC et sur téléphone, en portrait et en paysage, sans erreur."
+        }
+      ],
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../../tests/hero-moves.test.js",
+          "check": "tests/hero-moves.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A1",
+          "text": "Seize gestes en tout ; le ballon part du pied, de la tête ou des gants, sans saut d’image."
+        },
+        {
+          "result": "pass",
+          "ref": "../../src/ui/HeroStage.jsx",
+          "check": "src/ui/HeroStage.jsx : image fixe d’abord, scène ensuite",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A2",
+          "text": "La scène se simplifie seule, puis rend la main à l’image fixe."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/brand.test.js",
+          "check": "tests/brand.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A3",
+          "text": "Les anciens et nouveaux noms du jeu ne peuvent pas servir de pseudo."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-056/accueil-pc.jpg",
+          "check": "Captures 1440 × 900, 390 × 844 et 844 × 390",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A4",
+          "text": "Voir aussi la capture sur téléphone ."
+        }
+      ],
+      "body_digest": "a56a5eadb28f1266cce35e172bdb84d83ee01fc74d4ba4ebfdcf21c81d068bdd",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "../../tests/hero-moves.test.js",
+        "../../src/ui/HeroStage.jsx",
+        "../../tests/brand.test.js",
+        "../evidence/W-056/accueil-pc.jpg",
+        "../evidence/W-056/accueil-tel.jpg",
+        "../docs/roadmap.html#roadmap"
+      ],
+      "anchors": [
+        "W-056"
+      ]
+    },
+    {
+      "id": "W-057",
+      "path": "work/W-057.html",
+      "title": "Éblouissement réduit en match",
+      "summary": "Les halos ne voilent plus l’image ; le but reste spectaculaire sans écran blanc.",
+      "tags": [
+        "graphisme",
+        "eblouissement",
+        "neon",
+        "halo",
+        "lumiere",
+        "confort"
+      ],
+      "kind": "work",
+      "status": "review",
+      "sha256": "1c2bb3926d6f1bb1cad422d743c716aac057e4515e805798bc151ac1ebfb720a",
+      "chars": 1746,
+      "size": 3811,
+      "mtime_ns": 1798570495797628504,
+      "revision": 1,
+      "owner": "Claude (agent)",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [
+        "client",
+        "rendering"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "Près de son but, moins de 15 % de l’image est très claire (58 % avant)."
+        },
+        {
+          "id": "A2",
+          "text": "Un but ne blanchit plus l’écran."
+        },
+        {
+          "id": "A3",
+          "text": "Le style néon et les couleurs des équipes restent reconnaissables."
+        },
+        {
+          "id": "A4",
+          "text": "Dans le Manager, la vue Stade 3D remplit tout son cadre et rien ne masque le but devant la caméra."
+        }
+      ],
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/W-057/mesures.txt",
+          "check": "Même scène figée, avant et après",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A1",
+          "text": "12 % en qualité haute."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-057/avant-apres.jpg",
+          "check": "Même scène figée, avant et après",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A2",
+          "text": "Part presque blanche : 22 % avant, 2,5 % après."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-057/avant-apres.jpg",
+          "check": "Comparaison visuelle de cinq vues",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A3",
+          "text": "Lignes, vitres, buts et panneaux gardent leurs teintes."
+        },
+        {
+          "result": "pass",
+          "ref": "../../scripts/smoke-browser.mjs",
+          "check": "scripts/smoke-browser.mjs : contrôle automatique de la taille de l'image",
+          "by": "Claude (agent)",
+          "date": "2026-12-29",
+          "waiver": "",
+          "for": "A4",
+          "text": "691 × 432 dans un cadre de 960 × 600 avant ; 960 × 600 après."
+        }
+      ],
+      "body_digest": "c686fe786631fdc80a2b1b927d2c9b8b714159547ee65c3a27301031400386f9",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "../evidence/W-057/mesures.txt",
+        "../evidence/W-057/avant-apres.jpg",
+        "../evidence/W-057/avant-apres.jpg",
+        "../../scripts/smoke-browser.mjs",
+        "../docs/roadmap.html#roadmap"
+      ],
+      "anchors": [
+        "W-057"
+      ]
+    },
+    {
+      "id": "W-058",
+      "path": "work/W-058.html",
+      "title": "Refonte graphique sous Blender et suite du gameplay",
+      "summary": "Brouillon à arbitrer : refaire personnages, tenues et stade sous Blender, en commençant par un seul personnage.",
+      "tags": [
+        "blender",
+        "graphisme",
+        "personnages",
+        "stade",
+        "gameplay",
+        "domaine",
+        "brouillon"
+      ],
+      "kind": "work",
+      "status": "draft",
+      "sha256": "80e34385bcb0999a8f2d2bf4a4a98764b82e4040fcec4dcdec5331fc66a0a035",
+      "chars": 1522,
+      "size": 2735,
+      "mtime_ns": 1798570343081626225,
+      "revision": 1,
+      "owner": "Claude (agent)",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [
+        "client",
+        "rendering"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "Le personnage d'essai est jugé meilleur que l'actuel par Guillaume, dans le menu et en match."
+        },
+        {
+          "id": "A2",
+          "text": "Le jeu reste fluide sur un téléphone courant et le téléchargement reste dans la limite fixée."
+        },
+        {
+          "id": "A3",
+          "text": "Le Vestiaire et les apparences déjà enregistrées fonctionnent toujours."
+        }
+      ],
+      "evidence": [],
+      "body_digest": "8908c1cef84d0076f972a8a079e21e60ee95abbdc1ea5b38dcd776ac3804f211",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html"
+      ],
+      "anchors": [
+        "W-058"
       ]
     }
   ]

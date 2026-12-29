@@ -5,7 +5,11 @@ import { useSession, useConnMessages } from "../../store/session.jsx";
 import { useGame } from "../../game/GameProvider.jsx";
 import { Card, Kicker, Crest, Avatar } from "../../ui/components.jsx";
 import { createPitchRenderer } from "../../render2d/pitch.js";
-import { createSfx } from "../../audio/sfx.js";
+import { createMatchAudio } from "../../audio/matchAudio.js";
+import { useMatchCommentary } from "../../audio/useCommentary.js";
+import { Subtitles } from "../../audio/Subtitles.jsx";
+import { loadAudio } from "../../audio/loader.js";
+import { createManagerAdapter } from "../../three/managerAdapter.js";
 import { getPlayer, getPowerUp, defaultLoadout, narrText, puText, STRATEGIES, STRATEGY_BY_ID, pText, attrName, TEAM_TALKS, TEAM_TALK_BY_ID } from "../../../shared/data/content.js";
 import { CamBar } from "../../ui/CamBar.jsx";
 import { matchupFactor, TICKS_PER_MIN } from "../../../shared/manager/engine.js";
@@ -13,9 +17,9 @@ import { bestResponse } from "../../../shared/manager/ai.js";
 import { useToast } from "../../ui/components.jsx";
 import { ReportView } from "./ReportView.jsx";
 import { reloadOnChunkError } from "../../net/reload.js";
-import { speak, stopSpeaking } from "../../audio/voice.js";
 
 const EV_COLORS = { GOAL: "var(--lime)", MISS: "var(--coral)", SAVE: "var(--cyan)", TACKLE: "var(--violet)", INTERCEPT: "var(--violet)", FOUL: "var(--coral)", YELLOW: "var(--gold)", RED: "var(--coral)", DRIBBLE: "var(--magenta)", PASS: "var(--muted)", POWERUP: "var(--gold)", SUB: "var(--cyan)", STRATEGY: "var(--gold)", POST: "var(--coral)", PENALTY: "var(--gold)", BLOCK: "var(--violet)" };
+const TV_LISTENER = { x: 0, z: 26, yaw: 0 }; // écoute depuis le bord du terrain (vue 2D)
 const SHOWN = new Set(["TALK", "GOAL", "MISS", "SAVE", "TACKLE", "INTERCEPT", "FOUL", "YELLOW", "RED", "DRIBBLE", "PASS", "POWERUP", "SUB", "STRATEGY", "POST", "PENALTY", "BLOCK", "HALFTIME", "SECOND_HALF", "END", "RETURN"]);
 
 export function eventText(ev, t, lang) {
@@ -42,9 +46,9 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
   const { t, lang } = useI18n(); const { conn, settings, setSettings } = useSession(); const game = useGame();
   const view3d = settings.managerView === "3d" && room.phase !== "ended";
   const toast = useToast();
-  const box3dRef = useRef(null); const v3Ref = useRef(null); const adapterRef = useRef(null);
+  const box3dRef = useRef(null); const v3Ref = useRef(null); const adapterRef = useRef(null); if (!adapterRef.current) adapterRef.current = createManagerAdapter(init.setup);
   const me = room.you.seat; const setup = init.setup;
-  const canvasRef = useRef(null); const rendRef = useRef(null); const sfxRef = useRef(null);
+  const canvasRef = useRef(null); const rendRef = useRef(null); const audioRef = useRef(null);
   const [snap, setSnap] = useState(null);
   const [feed, setFeed] = useState(() => init.events.filter(e => SHOWN.has(e.type)));
   const [banner, setBanner] = useState(null);
@@ -66,28 +70,35 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
   useEffect(() => {
     // salle déjà terminée (rechargement pendant le rapport) : pas de vue tactique à créer
     if (canvasRef.current) { rendRef.current = createPitchRenderer(canvasRef.current); rendRef.current.setMeta(meta); }
-    sfxRef.current = createSfx(); sfxRef.current.setVolume(settings.volume); if (room.phase !== "ended") sfxRef.current.whistle("start");
-    const unlock = () => sfxRef.current?.unlock(); window.addEventListener("pointerdown", unlock, { once: true });
-    return () => { rendRef.current?.destroy(); sfxRef.current?.dispose(); window.removeEventListener("pointerdown", unlock); stopSpeaking(); };
+    return () => rendRef.current?.destroy();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // son du match : un seul pour les deux vues (2D et Stade 3D), foule comprise
+  useEffect(() => { const a = createMatchAudio({ teamOf: i => (i < 5 ? 0 : 1) }); audioRef.current = a; if (room.phase === "ended") a.end(); return () => { a.dispose(); audioRef.current = null; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (room.phase === "ended") audioRef.current?.end(); }, [room.phase]);
+  useEffect(() => { audioRef.current?.setMenu(!!room.paused && room.phase !== "ended"); }, [room.paused, room.phase]);
+  // jingle de résultat avec le rapport
+  useEffect(() => {
+    if (!report || me === "spec") return; const T = report.report.teams, d = T[me].score - T[me === "home" ? "away" : "home"].score; let dead = false;
+    loadAudio().then(m => { if (!dead) m.engine.music.stinger(d > 0 ? "win" : d < 0 ? "lose" : "draw"); }, () => {}); return () => { dead = true; };
+  }, [!!report]); // eslint-disable-line react-hooks/exhaustive-deps
+  const commTeams = useMemo(() => [setup.home, setup.away], [setup]);
+  const comm = useMatchCommentary({ t, lang, paused: !!room.paused, getSlots: () => adapterRef.current.slots() || [], teams: commTeams });
   useEffect(() => { rendRef.current?.setMeta(meta); }, [meta]);
   // vue Stade 3D (chargée à la demande) : le match Manager rejoué dans l'arène vitrée
   useEffect(() => {
     if (!view3d || room.phase === "ended") return;
     let cancelled = false;
-    Promise.all([import("../../three/arenaView.js"), import("../../three/managerAdapter.js")]).catch(reloadOnChunkError).then(([{ createArenaView }, { createManagerAdapter }]) => {
+    import("../../three/arenaView.js").catch(reloadOnChunkError).then(({ createArenaView }) => {
       if (cancelled || !box3dRef.current) return;
-      adapterRef.current = createManagerAdapter(setup);
       const teams = [setup.home, setup.away].map(c => kitOf({ name: c.name, colors: c.colors, crest: c.crest || "" }));
       const side = i => (i < 5 ? "home" : "away");
-      const slots = [...setup.home.lineup, ...setup.away.lineup].map((charId, i) => ({ slot: i, team: i < 5 ? 0 : 1, charId, look: setup[side(i)].looks?.[charId] || null, loadout: setup[side(i)].loadouts?.[charId] || null }));
+      const slots = adapterRef.current.slots() || [...setup.home.lineup, ...setup.away.lineup].map((charId, i) => ({ slot: i, team: i < 5 ? 0 : 1, charId, look: setup[side(i)].looks?.[charId] || null, loadout: setup[side(i)].loadouts?.[charId] || null }));
       setSlots3d(slots);
-      v3Ref.current = createArenaView(box3dRef.current, { slots, teams, mySlot: null, settings: { ...settings, sensitivity: 1, specCam: cam }, interactive: false, replays: false, onInput: () => {} });
+      v3Ref.current = createArenaView(box3dRef.current, { slots, teams, mySlot: null, settings: { ...settings, sensitivity: 1, specCam: cam }, interactive: false, replays: false, onInput: () => {}, audio: audioRef.current || undefined });
       if (follow >= 0) v3Ref.current.setFollow(follow);
     });
-    return () => { cancelled = true; v3Ref.current?.dispose(); v3Ref.current = null; adapterRef.current = null; };
+    return () => { cancelled = true; v3Ref.current?.dispose(); v3Ref.current = null; };
   }, [view3d, room.phase === "ended"]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { sfxRef.current?.setVolume(settings.volume); }, [settings.volume]);
 
   useConnMessages(conn, m => {
     if (m.t !== "m.snap") return;
@@ -95,16 +106,16 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
     // les compositions évoluent (remplacements, exclusions)
     for (const side of ["home", "away"]) { meta[side].keeper = s.teams[side].lineup[0]; for (const id of s.teams[side].lineup) meta[side].ids.add(id); }
     rendRef.current?.push(s, 100 / (room.opts.speed || 1));
-    if (v3Ref.current && adapterRef.current) { const r = adapterRef.current.convert(s, m.ev, 0.1 / (room.opts.speed || 1)); if (r.changed) { v3Ref.current.setSlots(r.slots); setSlots3d(r.slots); } v3Ref.current.pushSnapshot(r.snap, r.events); }
+    const spd = room.opts.speed || 1, r = adapterRef.current.convert(s, m.ev, 0.1 / spd), v3 = v3Ref.current;
+    if (v3) { if (r.changed) { v3.setSlots(r.slots); setSlots3d(r.slots); } v3.pushSnapshot(r.snap, r.events); }
+    // en 3D, la caméra de la vue place les sons ; en 2D, on écoute depuis le bord du terrain
+    audioRef.current?.frame(r.snap, v3 ? {} : { listener: TV_LISTENER }); for (const ev of r.events) audioRef.current?.event(ev);
+    comm.hud({ mySlot: null, owner: r.snap.b[6], phase: r.snap.ph, half: s.half, clock: Math.max(0, ((room.opts.halfTicks || 1200) * s.half - s.t) / 10), score: s.score, players: r.snap.p.map(p => ({ x: p[0], z: p[1] })), ball: [r.snap.b[0], r.snap.b[2]], speed: spd });
+    for (const ev of r.lines) comm.event(ev);
     if (m.ev?.length) {
       for (const ev of m.ev) {
         rendRef.current?.fx(ev);
-        const sfx = sfxRef.current;
-        if (settings.voice !== false && (ev.type === "GOAL" || ((ev.type === "SAVE" || ev.type === "POWERUP" || ev.type === "RED") && ev.n && Math.random() < 0.5))) speak(eventText(ev, t, lang), lang, true);
-        if (ev.type === "GOAL") { sfx?.goal(); setBanner({ side: ev.side, pid: ev.pid, at: Date.now() }); setTimeout(() => setBanner(null), 2600); }
-        else if (ev.type === "SAVE") sfx?.save(); else if (ev.type === "TACKLE") sfx?.tackle(); else if (ev.type === "POWERUP") sfx?.powerUp();
-        else if (ev.type === "FOUL" || ev.type === "YELLOW" || ev.type === "RED") sfx?.whistle("foul"); else if (ev.type === "HALFTIME" || ev.type === "END") sfx?.whistle("end");
-        else if (ev.type === "MISS" || ev.type === "POST") sfx?.kick(0.8);
+        if (ev.type === "GOAL") { setBanner({ side: ev.side, pid: ev.pid, at: Date.now() }); setTimeout(() => setBanner(null), 2600); }
         // conseil tactique : l'adversaire change de stratégie → meilleure réponse selon la matrice
         if (ev.type === "STRATEGY" && me !== "spec" && ev.side !== me && settings.hints !== false) {
           const br = STRATEGY_BY_ID[bestResponse(ev.strat)];
@@ -115,7 +126,7 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
       if (shown.length) setFeed(f => [...f, ...shown].slice(-80));
     }
     const now = performance.now();
-    if (now - lastUi.current > 180 || s.phase !== snap?.phase) { lastUi.current = now; setSnap(s); sfxRef.current?.crowd(0.25 + Math.min(0.5, Math.abs(s.ball.x - 50) / 100)); }
+    if (now - lastUi.current > 180 || s.phase !== snap?.phase) { lastUi.current = now; setSnap(s); }
     lastScore.current = s.score.join("-");
   });
 
@@ -175,6 +186,7 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
               <canvas ref={canvasRef} aria-label={t("mr.pitchLabel")} style={view3d ? { visibility: "hidden" } : undefined} />
               {view3d && <div ref={box3dRef} style={{ position: "absolute", inset: 0 }} />}
               {view3d && <CamBar mode={cam} follow={follow} slots={slots3d} onMode={chooseCam} onFollow={chooseFollow} fullscreen={fs} onFullscreen={toggleFs} onZoom={d => v3Ref.current?.zoomCam(d)} />}
+              <Subtitles sub={comm.subtitle} label={t("comm.region")} placement="pitch" />
               {banner && <div className="overlay-center"><div className="goal-flash">{t("mr.goal")}</div><div className="h2" style={{ color: setup[banner.side].colors[0] }}>{getPlayer(banner.pid)?.nom} · {setup[banner.side].name}</div></div>}
               {s?.phase === "halftime" && (
                 <div className="overlay-center" style={{ background: "rgba(0,0,0,.6)", pointerEvents: "auto" }}>

@@ -1,6 +1,6 @@
-# Déployer Lab League sur Hostinger
+# Déployer Pro Scientific Soccer sur Hostinger
 
-Lab League est **une seule application Node.js** : elle sert le site (fichiers de `dist/`), l'API (`/api`)
+Pro Scientific Soccer est **une seule application Node.js** : elle sert le site (fichiers de `dist/`), l'API (`/api`)
 et le temps réel WebSocket (`/ws`) sur **un seul port**. Aucune base de données externe n'est nécessaire :
 les comptes sont stockés dans un fichier JSON (`data/lableague.json`).
 

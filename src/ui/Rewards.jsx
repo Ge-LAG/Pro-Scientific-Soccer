@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "../i18n/index.jsx";
 import { useSession } from "../store/session.jsx";
-import { Avatar } from "./components.jsx";
+import { Avatar, Icon } from "./components.jsx";
 import { getPlayer } from "../../shared/data/content.js";
 import { ACHIEVEMENTS } from "../../shared/progression.js";
 import { getMission } from "../../shared/career.js";
@@ -10,9 +10,12 @@ import { masteryProgress, masteryTitle, TALENT_TIERS, BOOTS_BY_ID, CELEBRATIONS 
 
 export const unlockText = (u, lang) => (u.kind === "talent" ? `✨ ${TALENT_TIERS.find(x => x.id === u.id)?.[lang]}` : u.kind === "boots" ? `${BOOTS_BY_ID[u.id]?.icon} ${BOOTS_BY_ID[u.id]?.[lang].name}` : (c => `${c?.icon} ${c?.[lang]}`)(CELEBRATIONS.find(x => x.id === u.id)));
 
-export function MissionRow({ m }) {
-  const { lang } = useI18n(); const d = getMission(m.id); if (!d) return null; const done = m.done ?? m.prog >= m.target;
-  return <div className={"mission" + (done ? " done" : "") + (m.just ? " just" : "")}><b aria-hidden="true">{done ? "✅" : d.icon}</b><div><span>{d[lang]}</span><div className="progress"><div style={{ width: `${Math.min(100, m.prog / m.target * 100)}%` }} /></div></div><i className="num">{m.prog}/{m.target}</i></div>;
+// pictogrammes des missions (les données gardent leurs emojis, utiles hors de l'interface)
+const MISSION_ICON = { goals: "ball", assists: "pass", perfect: "target", skills: "sparkles", combo: "link", tackles: "shield", steals: "magnet", aerial: "runner", signature: "bulb", win: "trophy", play: "flask", drill: "grad" };
+
+export function MissionRow({ m, onGo }) {
+  const { t, lang } = useI18n(); const d = getMission(m.id); if (!d) return null; const done = m.done ?? m.prog >= m.target;
+  return <div className={"mission" + (done ? " done" : "") + (m.just ? " just" : "")}><b aria-hidden="true"><Icon name={done ? "check-circle" : MISSION_ICON[m.id] || "target"} /></b><div><span>{d[lang]}</span><div className="progress"><div style={{ width: `${Math.min(100, m.prog / m.target * 100)}%` }} /></div></div><i className="num">{m.prog}/{m.target}</i>{onGo && !done && <button className="btn gold small go" onClick={onGo} aria-label={t("missions.go") + " : " + d[lang]}>{t("missions.go")}</button>}</div>;
 }
 
 export function MasteryBar({ charId, xp, gained = 0, size = 44 }) {

@@ -1,4 +1,4 @@
-# ⚽🧬 Lab League — Scientific Football Manager 5v5
+# ⚽🧬 Pro Scientific Soccer (anciennement « Lab League »)
 
 Jeu de football **5 contre 5 de scientifiques**, jouable **en ligne dans le navigateur**, « 2 en 1 » :
 

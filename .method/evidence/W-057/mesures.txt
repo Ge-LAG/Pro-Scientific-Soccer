@@ -1,0 +1,20 @@
+W-057 — éblouissement en match, 29/12/2026
+Même scène figée, 960 × 540, rendu logiciel. Part de l'image presque blanche (luminance > 0,85), part très claire (> 0,60), luminosité moyenne (0-255).
+
+Qualité haute          presque blanc        très clair           moyenne
+                       avant    après       avant    après       avant   après
+près de son but         7,48    0,76        57,82    12,34       64,1    38,6
+milieu de terrain       2,21    0,45        10,92     4,75       36,2    26,0
+attaque                 2,31    0,60        11,89     4,75       36,9    25,0
+but marqué             21,92    2,46        59,46    18,10       65,1    36,4
+frappe signature        4,10    1,63        31,46    20,45       47,2    36,5
+
+Qualité basse (sans halo), avant le réglage final de lumière générale
+près de son but        10,53    2,63        22,40    12,32       44,3    38,3
+milieu de terrain       3,03    1,23         6,32     4,80       27,6    25,0
+attaque                 3,12    1,67         5,63     4,50       25,4    23,2
+but marqué             13,89    7,07        23,44    15,82       40,8    33,4
+frappe signature        7,76    6,18        14,99    12,94       30,6    28,8
+
+Manager, vue Stade 3D (caméra derrière le but, après correction) : 2,8 % presque blanc, 16,6 % très clair, moyenne 34,7.
+Mesures faites avant le dernier réglage de la vitre et des spectateurs proches, qui ne peut qu'assombrir le premier plan (sauf la ligne Manager, mesurée après).

@@ -231,7 +231,7 @@ export function createEffects(scene, { quality = "high" } = {}) {
   });
   disposables.push(ringGeo, ...rings.map(r => r.m.material));
   let ringCursor = 0;
-  function ring(pos, colorHex = "#ffffff", { radius = 3, duration = 0.6, bright = 1.5 } = {}) {
+  function ring(pos, colorHex = "#ffffff", { radius = 3, duration = 0.6, bright = 0.95 } = {}) {
     const r = rings[ringCursor];
     ringCursor = (ringCursor + 1) % RING_N;
     r.m.position.set(pos.x, Math.max(0.03, pos.y < 0.5 ? 0.03 : pos.y), pos.z);
@@ -274,7 +274,7 @@ export function createEffects(scene, { quality = "high" } = {}) {
   });
   disposables.push(domeGeo, ...domes.map(d => d.m.material));
   let domeCursor = 0;
-  function shockwave(pos, colorHex = "#ffffff", { radius = 7, duration = 0.75, bright = 2.2 } = {}) {
+  function shockwave(pos, colorHex = "#ffffff", { radius = 7, duration = 0.75, bright = 0.9 } = {}) {
     const d = domes[domeCursor]; domeCursor = (domeCursor + 1) % DOME_N;
     d.m.position.set(pos.x, 0, pos.z);
     d.m.material.uniforms.uColor.value.set(colorHex).multiplyScalar(bright);
@@ -330,7 +330,7 @@ export function createEffects(scene, { quality = "high" } = {}) {
   });
   disposables.push(...flashes.map(f => f.s.material));
   let flashCursor = 0;
-  function flash(pos, colorHex, size, dur, bright = 1.6) {
+  function flash(pos, colorHex, size, dur, bright = 0.9) {
     const f = flashes[flashCursor];
     flashCursor = (flashCursor + 1) % FLASH_N;
     f.s.position.set(pos.x, pos.y, pos.z);
@@ -414,17 +414,18 @@ export function createEffects(scene, { quality = "high" } = {}) {
       const p = { x: pos.x, y: pos.y + height, z: pos.z };
       sparks(p, colorHex, { count: 70, speed: 8, up: 0, life: 1.3, gravity: 2.5, drag: 1.1, stretch: 0.05, bright: 3 });
       burst(p, colorHex, { count: 36, speed: 6, size: 0.45, gravity: 1.5, life: 1.4, up: 0, drag: 1.3, bright: 1.6 });
-      flash(p, colorHex, 7, 0.45, 1.3);
+      flash(p, colorHex, 6, 0.4, 0.6);
     });
   }
 
   function goalExplosion(pos, colorHex = NEON.gold) {
     const g = { x: pos.x, y: 0, z: pos.z };
-    burst(pos, colorHex, { count: 200, speed: 10, size: 0.5, gravity: 4.5, life: 1.7, up: 0.7, drag: 0.9, bright: 1.6 });
-    burst(pos, "#ffffff", { count: 60, speed: 13, size: 0.3, gravity: 3, life: 1.0, up: 0.5, drag: 1.2 });
+    // la fête vient des confettis, des gerbes et des anneaux colorés, pas d'un écran blanc : les éclats blancs restent brefs et petits
+    burst(pos, colorHex, { count: 150, speed: 11, size: 0.36, gravity: 4.5, life: 1.6, up: 0.7, drag: 0.9, bright: 0.8 });
+    burst(pos, "#ffffff", { count: 24, speed: 14, size: 0.18, gravity: 3, life: 0.8, up: 0.5, drag: 1.2, bright: 0.8 });
     burst(pos, NEON.gold, { count: 50, speed: 7, size: 0.26, gravity: 2, life: 2.2, up: 1.1, drag: 0.6 });
-    sparks(pos, colorHex, { count: 110, speed: 16, up: 0.45, life: 0.9, gravity: 9, drag: 1.2, stretch: 0.045, bright: 3 });
-    sparks(pos, "#ffffff", { count: 40, speed: 20, up: 0.3, life: 0.5, gravity: 6, drag: 1.5 });
+    sparks(pos, colorHex, { count: 110, speed: 16, up: 0.45, life: 0.9, gravity: 9, drag: 1.2, stretch: 0.045, bright: 1.7 });
+    sparks(pos, "#ffffff", { count: 24, speed: 20, up: 0.3, life: 0.45, gravity: 6, drag: 1.5, bright: 1.4 });
     // canons à confettis depuis les poteaux, vers l'intérieur et le haut
     const inward = -Math.sign(pos.x || 1);
     for (const sz of [-1, 1]) {
@@ -434,13 +435,10 @@ export function createEffects(scene, { quality = "high" } = {}) {
       streamers(c, [colorHex, "#ffffff", NEON.gold, colorHex], Math.ceil(NST / 2), { dir });
     }
     confettiBurst(pos, colorHex, 120);
-    ring(g, colorHex, { radius: 10, duration: 1.3 });
-    ring(g, "#ffffff", { radius: 5, duration: 0.6, bright: 2 });
-    ring(g, colorHex, { radius: 16, duration: 2.0 });
-    shockwave(g, colorHex, { radius: 8, duration: 0.8, bright: 1.8 });
-    later(0.12, () => shockwave(g, "#ffffff", { radius: 4.5, duration: 0.5, bright: 1.1 }));
-    flash(pos, colorHex, 9, 0.55);
-    flash(pos, "#ffffff", 4, 0.25, 2.2);
+    ring(g, colorHex, { radius: 10, duration: 1.3, bright: 0.8 });
+    ring(g, colorHex, { radius: 16, duration: 2.0, bright: 0.6 });
+    shockwave(g, colorHex, { radius: 8, duration: 0.8, bright: 0.65 });
+    flash(pos, colorHex, 5, 0.4, 0.7);
     // feux d'artifice depuis les coins de la tribune derrière le but
     const bx = Math.sign(pos.x || 1) * 22.5;
     const n = SCALE >= 1 ? 6 : SCALE >= 0.6 ? 4 : 2;

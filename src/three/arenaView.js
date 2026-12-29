@@ -3,7 +3,7 @@
 // Envoie les entrées du joueur via onInput et les demandes de changement de joueur via onSwitch.
 import * as THREE from "three";
 import { createStadium, createAvatar, createBall, createEffects } from "./visual/index.js";
-import { createSfx } from "../audio/sfx.js";
+import { createMatchAudio } from "../audio/matchAudio.js";
 import { createInput } from "./input.js";
 import { controlsOf } from "./controls.js";
 import { createPuVisuals } from "./puVisuals.js";
@@ -45,7 +45,8 @@ export function createArenaView(container, options) {
   const stadium = createStadium(scene, { quality, homeColor: teams[0].color, awayColor: teams[1].color });
   const effects = createEffects(scene, { quality });
   const ball = createBall({ quality }); scene.add(ball.mesh); scene.add(ball.trail);
-  const sfx = createSfx(); sfx.setVolume(settings.volume ?? 0.7);
+  // son du match : un seul propriétaire. L'Arène crée le sien ; le Manager passe le sien (options.audio), partagé avec sa vue 2D
+  const audio = options.audio || createMatchAudio({ teamOf: s => slots[s]?.team, mySlot: () => mySlot });
   const puVisuals = createPuVisuals(scene, effects);
   const sigVis = createSignatureVisuals(scene, effects, ball); let sigRun = null, lastSig = null; // frappe signature : { slot, at, side, mine }
   // qualité adaptative : on baisse vite si les images/s chutent, on remonte prudemment (jamais au-dessus du choix du joueur)
@@ -58,7 +59,7 @@ export function createArenaView(container, options) {
   const passRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 32), new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
   passRing.rotation.x = -Math.PI / 2; passRing.position.y = 0.03; passRing.visible = false; scene.add(passRing);
   // repère du joueur contrôlé (anneau au sol, suit le changement de joueur)
-  const meRing = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.78, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  const meRing = new THREE.Mesh(new THREE.RingGeometry(0.68, 0.76, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide }));
   meRing.rotation.x = -Math.PI / 2; meRing.position.y = 0.035; meRing.visible = false; scene.add(meRing);
   let controls = controlsOf(settings);
   const input = interactive ? createInput(canvas, { sensitivity: settings.sensitivity, invertY: settings.invertY, controls }) : spectatorInput();
@@ -113,7 +114,7 @@ export function createArenaView(container, options) {
   function applyFx(s) {
     reducedFx = reducedFxOn(s);
     rig.setShake(!reducedFx);
-    pipeline.setGrade({ bloomStrength: reducedFx ? 0.28 : null, chroma: reducedFx ? 0 : null, grain: reducedFx ? 0 : null });
+    pipeline.setGrade({ bloomStrength: reducedFx ? 0.16 : null, chroma: reducedFx ? 0 : null, grain: reducedFx ? 0 : null });
   }
   applyFx(settings);
 
@@ -144,13 +145,14 @@ export function createArenaView(container, options) {
   function handleEvent(ev) {
     const key = ev.id + ":" + ev.type + ":" + ev.t; if (seen.has(key)) return; seen.add(key);
     if (seen.size > 4000) seen.clear();
+    if (!options.audio) audio.event(ev);
     const pos = posOf(ev.slot) || new THREE.Vector3(latest?.b[0] || 0, 0.2, latest?.b[2] || 0);
     const color = ev.slot >= 0 ? getPlayer(slots[ev.slot]?.charId)?.color || "#fff" : "#fff";
     const mine = ev.slot === mySlot && mySlot != null;
     switch (ev.type) {
       case "GOAL": {
         rig.shake(0.35); const gx = ev.team === 0 ? FIELD.HX : -FIELD.HX; lastGoalSlot = ev.own ? -1 : ev.slot;
-        if (sigVis.phase === "flight" || ev.how === "signature") sigVis.end(new THREE.Vector3(gx, latest?.b[1] || 1.2, latest?.b[2] || 0), true); effects.goalExplosion(new THREE.Vector3(gx, 1.1, 0), teams[ev.team].color); if (!reducedFx) { stadium.flash(teams[ev.team].color, { side: gx > 0 ? 1 : -1 }); pipeline.flash?.(teams[ev.team].color, 0.2); } sfx.goal();
+        if (sigVis.phase === "flight" || ev.how === "signature") sigVis.end(new THREE.Vector3(gx, latest?.b[1] || 1.2, latest?.b[2] || 0), true); effects.goalExplosion(new THREE.Vector3(gx, 1.1, 0), teams[ev.team].color); if (!reducedFx) { stadium.flash(teams[ev.team].color, { side: gx > 0 ? 1 : -1 }); pipeline.flash?.(teams[ev.team].color, 0.06); }
         stadium.netImpact?.(Math.sign(gx), new THREE.Vector3(gx, latest?.b[1] || 1, latest?.b[2] || 0));
         if (mySlot != null && slots[mySlot].team === ev.team) input.rumble?.(0.8, 0.6, 450);
         if (options.replays !== false) replay = { start: ev.t - REPLAY.before, end: ev.t + REPLAY.after, beginAt: performance.now() / 1000 + REPLAY.delay, team: ev.team, gx };
@@ -160,41 +162,36 @@ export function createArenaView(container, options) {
         highlights?.goal({ t: ev.t, team: ev.team, slot: ev.slot, assist: ev.assist ?? -1, own: !!ev.own, score: ev.score, how: ev.how || null, gx, who: nameAt(ev.slot), helper: nameAt(ev.assist ?? -1), sig: ev.how === "signature" && lastSig ? { sig: lastSig.sig, f: lastSig.f, at: lastSig.at, perfect: lastSig.perfect } : null });
         break;
       }
-      case "SHOT": effects.kickSpark(pos, ev.timing === "perfect" ? "#B8FF00" : "#ffffff"); sfx.kick(Math.min(1, (ev.power || 20) / 30));
-        if (ev.timing === "perfect") { effects.ring(pos, "#B8FF00", { radius: 2.2, duration: 0.4 }); effects.sparks(pos, "#B8FF00", { count: 18, speed: 9 }); sfx.perfect?.(); if (mine) input.rumble?.(0.6, 0.9, 160); }
+      case "SHOT": effects.kickSpark(pos, ev.timing === "perfect" ? "#B8FF00" : "#ffffff");
+        if (ev.timing === "perfect") { effects.ring(pos, "#B8FF00", { radius: 2.2, duration: 0.4 }); effects.sparks(pos, "#B8FF00", { count: 18, speed: 9 }); if (mine) input.rumble?.(0.6, 0.9, 160); }
         if (HOW_COLOR[ev.kind]) { const q = new THREE.Vector3(latest?.b[0] ?? pos.x, latest?.b[1] ?? 1, latest?.b[2] ?? pos.z); effects.shockwave(q.clone().setY(0.1), HOW_COLOR[ev.kind], { radius: ev.kind === "bicycle" ? 4 : 2.4, duration: 0.45 }); effects.sparks(q, HOW_COLOR[ev.kind], { count: 26, speed: 10 }); if (ev.kind === "bicycle") rig.shake(0.18); } if (ev.power > 24) rig.shake(0.12); if (mine) input.rumble?.(0.35, 0.5, 110); rig.onShot(ev.slot); break;
-      case "EUREKA": effects.ring(pos, "#FFD700", { radius: 2.4, duration: 0.7 }); effects.burst(pos.clone().setY(1.6), "#FFD700", { count: 26, speed: 3, up: 1 }); if (mine) { sfx.eureka?.(); input.rumble?.(0.4, 0.8, 260); } break;
+      case "EUREKA": effects.ring(pos, "#FFD700", { radius: 2.4, duration: 0.7 }); effects.burst(pos.clone().setY(1.6), "#FFD700", { count: 26, speed: 3, up: 1 }); if (mine) input.rumble?.(0.4, 0.8, 260); break;
       case "SIGNATURE": {
         const sig = getSignature(slots[ev.slot]?.charId), av = avatars[ev.slot]; if (!sig || !av) break;
-        sigRun = { slot: ev.slot, at: ev.t, u: 0, side: pos.z > 0 ? 1 : -1, mine, gx: slots[ev.slot].team === 0 ? FIELD.HX : -FIELD.HX }; sigVis.start(sig, av); sfx.charge?.(); break;
+        sigRun = { slot: ev.slot, at: ev.t, u: 0, side: pos.z > 0 ? 1 : -1, mine, gx: slots[ev.slot].team === 0 ? FIELD.HX : -FIELD.HX }; sigVis.start(sig, av); break;
       }
-      case "SIG_TIMING": sigVis.timing(ev.res); if (ev.res === "perfect") sfx.perfect?.(); if (mine) input.rumble?.(ev.res === "perfect" ? 0.9 : 0.2, 0.6, 180); break;
+      case "SIG_TIMING": sigVis.timing(ev.res); if (mine) input.rumble?.(ev.res === "perfect" ? 0.9 : 0.2, 0.6, 180); break;
       case "SIG_KICK": {
         const sig = getSignature(slots[ev.slot]?.charId); if (!sig || !ev.f) break;
-        lastSig = { sig, f: ev.f, at: ev.at, perfect: ev.perfect, replayed: false }; if (sigRun) sigRun.kick = ev.at; sigVis.kick(sig, ev.f, ev.at, ev.perfect); sfx.blast?.(); rig.shake(0.4);
-        if (!reducedFx) { pipeline.flash?.(sig.color, ev.perfect ? 0.45 : 0.28); stadium.flash?.(sig.color, {}); } if (mine) input.rumble?.(1, 1, 320); break;
+        lastSig = { sig, f: ev.f, at: ev.at, perfect: ev.perfect, replayed: false }; if (sigRun) sigRun.kick = ev.at; sigVis.kick(sig, ev.f, ev.at, ev.perfect); rig.shake(0.4);
+        if (!reducedFx) { pipeline.flash?.(sig.color, ev.perfect ? 0.16 : 0.09); stadium.flash?.(sig.color, {}); } if (mine) input.rumble?.(1, 1, 320); break;
       }
-      case "SIG_SAVE": effects.shockwave(pos, "#00F0FF", { radius: 5, duration: 0.6 }); effects.ring(pos, "#00F0FF", { radius: 3, duration: 0.8 }); sfx.powerUp(); break;
-      case "SAVE": if (ev.sig && sigVis.phase === "flight") { sigVis.end(new THREE.Vector3(latest?.b[0] || pos.x, latest?.b[1] || 1, latest?.b[2] || pos.z), false); rig.shake(0.3); } effects.ring(pos, "#00F0FF", { radius: 2, duration: 0.6 }); sfx.save(); break;
-      case "TACKLE": effects.burst(pos, "#8B5CF6", { count: 18, speed: 3 }); effects.dust?.(pos); effects.sparks?.(pos.clone().setY(0.6), "#FFFFFF", { count: 10 }); sfx.tackle(); if (ev.victim === mySlot) input.rumble?.(0.9, 0.4, 220); else if (mine) input.rumble?.(0.4, 0.3, 120); break;
+      case "SIG_SAVE": effects.shockwave(pos, "#00F0FF", { radius: 5, duration: 0.6 }); effects.ring(pos, "#00F0FF", { radius: 3, duration: 0.8 }); break;
+      case "SAVE": if (ev.sig && sigVis.phase === "flight") { sigVis.end(new THREE.Vector3(latest?.b[0] || pos.x, latest?.b[1] || 1, latest?.b[2] || pos.z), false); rig.shake(0.3); } effects.ring(pos, "#00F0FF", { radius: 2, duration: 0.6 }); break;
+      case "TACKLE": effects.burst(pos, "#8B5CF6", { count: 18, speed: 3 }); effects.dust?.(pos); effects.sparks?.(pos.clone().setY(0.6), "#FFFFFF", { count: 10 }); if (ev.victim === mySlot) input.rumble?.(0.9, 0.4, 220); else if (mine) input.rumble?.(0.4, 0.3, 120); break;
       case "POWERUP": {
-        effects.ring(pos, color, { radius: 4, duration: 0.9 }); effects.burst(pos, color, { count: 40, speed: 5, up: 3 }); sfx.powerUp(); if (mine) input.rumble?.(0.3, 0.7, 180);
+        effects.ring(pos, color, { radius: 4, duration: 0.9 }); effects.burst(pos, color, { count: 40, speed: 5, up: 3 }); if (mine) input.rumble?.(0.3, 0.7, 180);
         if (ev.effect === "shockwave") { (effects.shockwave || effects.ring)(pos, "#FFFFFF", { radius: 4.5, duration: 0.5 }); effects.dust?.(pos); rig.shake(0.18); for (const h of ev.hit || []) { const q = posOf(h); if (q) effects.burst(q, color, { count: 12, speed: 3, up: 1.5 }); } }
         if (ev.effect === "freezeNearest" && ev.victim >= 0) { const q = posOf(ev.victim); if (q) { effects.burst(q.setY(1), "#BFEFFF", { count: 36, speed: 2.2, up: 1.2, size: 1.2, gravity: -1 }); effects.ring(q.setY(0.1), "#9FE8FF", { radius: 1.3, duration: 1.4 }); } if (ev.victim === mySlot) input.rumble?.(0.6, 0.6, 300); }
         if (ev.effect === "dash") { effects.burst(pos, color, { count: 24, speed: 4, up: 0.4, drag: 2 }); effects.dust?.(pos); }
         break;
       }
-      case "FIREWALL": effects.ring(pos, "#39FF14", { radius: 3.2, duration: 0.7 }); sfx.tackle(); break;
-      case "POST": sfx.bounce(1); effects.kickSpark(new THREE.Vector3(latest.b[0], latest.b[1], latest.b[2]), "#ffffff"); rig.shake(0.1); break;
-      case "BOUNCE": sfx.bounce(Math.min(1, (ev.v || 3) / 10)); break;
-      case "FOUL": sfx.whistle("foul"); break;
-      case "HALFTIME": case "END": sfx.whistle("end"); break;
-      case "SECOND_HALF": sfx.whistle("start"); break;
-      case "INTERCEPT": sfx.pass(); break;
+      case "FIREWALL": effects.ring(pos, "#39FF14", { radius: 3.2, duration: 0.7 }); break;
+      case "POST": effects.kickSpark(new THREE.Vector3(latest.b[0], latest.b[1], latest.b[2]), "#ffffff"); rig.shake(0.1); break;
       case "CALL": effects.ring(pos, "#FFD700", { radius: 1.4, duration: 0.5 }); break;
       case "SKILL": effects.burst(pos, color, { count: ev.move === "roulette" ? 22 : 14, speed: 2.5, up: 0.5 });
-        if (ev.ok && (ev.combo || 0) > 1) { const hot = ["#00F0FF", "#B8FF00", "#FFD700", "#FF00E5"][Math.min(3, ev.combo - 2)]; effects.ring(pos, hot, { radius: 1 + ev.combo * 0.35, duration: 0.45 }); effects.sparks(pos.clone().setY(0.5), hot, { count: 8 + ev.combo * 5, speed: 6 }); } if (ev.move === "wallkick" || ev.move === "wallpass") effects.dust?.(pos); sfx.pass(); break;
-      case "FREEKICK": case "PENALTY": sfx.whistle("foul"); effects.ring(new THREE.Vector3(ev.x ?? pos.x, 0.05, ev.z ?? pos.z), ev.type === "PENALTY" ? "#FF3366" : "#FFD700", { radius: 1.2, duration: 1.2 }); break;
+        if (ev.ok && (ev.combo || 0) > 1) { const hot = ["#00F0FF", "#B8FF00", "#FFD700", "#FF00E5"][Math.min(3, ev.combo - 2)]; effects.ring(pos, hot, { radius: 1 + ev.combo * 0.35, duration: 0.45 }); effects.sparks(pos.clone().setY(0.5), hot, { count: 8 + ev.combo * 5, speed: 6 }); } if (ev.move === "wallkick" || ev.move === "wallpass") effects.dust?.(pos); break;
+      case "FREEKICK": case "PENALTY": effects.ring(new THREE.Vector3(ev.x ?? pos.x, 0.05, ev.z ?? pos.z), ev.type === "PENALTY" ? "#FF3366" : "#FFD700", { radius: 1.2, duration: 1.2 }); break;
     }
     onEvent?.(ev);
   }
@@ -252,7 +249,7 @@ export function createArenaView(container, options) {
       replayRt = tape.clip.start + Math.max(0, nowS - tape.beginAt) * REPLAY.speed;
       if (replayRt > tape.clip.end) { if (tape.i + 1 < highlights.clips.length) playClip(tape.i + 1); else stopTape(); replayRt = tape ? tape.clip.start : null; }
     }
-    if (tape && !tape.boom && replayRt >= tape.clip.t) { tape.boom = true; const c = teams[tape.clip.team].color, p = new THREE.Vector3(tape.clip.gx, 1.1, 0); if (sigVis.phase === "flight") sigVis.end(p, true); effects.goalExplosion(p, c); stadium.netImpact?.(Math.sign(tape.clip.gx), p); if (!reducedFx) stadium.flash(c, { side: tape.clip.gx > 0 ? 1 : -1 }); sfx.goal(); }
+    if (tape && !tape.boom && replayRt >= tape.clip.t) { tape.boom = true; const c = teams[tape.clip.team].color, p = new THREE.Vector3(tape.clip.gx, 1.1, 0); if (sigVis.phase === "flight") sigVis.end(p, true); effects.goalExplosion(p, c); stadium.netImpact?.(Math.sign(tape.clip.gx), p); if (!reducedFx) stadium.flash(c, { side: tape.clip.gx > 0 ? 1 : -1 }); audio.replayEvent({ type: "GOAL", team: tape.clip.team }, { horn: true }); }
     const S = sample(replayRt ?? undefined, tape?.clip.frames);
     const inp = input.read(dt); if (tape) inp.edges = new Set(); // les touches pilotent la lecture (interface), pas le jeu
     if (replayRt != null && (inp.edges.has("pass") || inp.edges.has("shootPress") || inp.edges.has("menu"))) { replay = null; replayRt = null; } // passer le ralenti
@@ -408,7 +405,7 @@ export function createArenaView(container, options) {
     // lignes de vitesse quand son joueur sprinte vite
     if (tape) effects.setSpeedLines?.(0, "#ffffff"); else if (mySlot != null && interactive && latest) { const P = latest.p[mySlot]; const sp = Math.hypot(P[2], P[3]); effects.setSpeedLines?.(P[6] & 1 && !reducedFx ? Math.min(1, Math.max(0, (sp - 6) / 3)) * 0.6 : 0, teams[slots[mySlot].team].color); }
     effects.update(dt, camera);
-    if (latest) { const ex = 0.3 + Math.min(0.5, Math.abs(latest.b[0]) / 40); sfx.crowd(ex); stadium.setCrowdExcitement?.(ex); }
+    if (latest) { const ex = 0.3 + Math.min(0.5, Math.abs(latest.b[0]) / 40); audio.frame(latest, { listener: { x: camera.position.x, z: camera.position.z, fx: _camDir.x, fz: _camDir.z } }); stadium.setCrowdExcitement?.(ex); }
     pipeline.render(dt);
     if (overlay.visible) overlay.update(renderer, realDt, { level: qm.level, scale: qm.scale });
 
@@ -512,10 +509,12 @@ export function createArenaView(container, options) {
     setFollow(slot) { rig.setFollow(slot); },
     zoomCam(d) { rig.setZoom(rig.zoom + d * 0.34); },
     switchTo: to => requestSwitch(to),
-    setSettings(s) { applyFx(s); sfx.setVolume(s.volume ?? 0.7); input.setSensitivity(s.sensitivity, s.invertY); controls = controlsOf(s); input.setControls?.(controls); qm.lock(s.adaptiveQuality === false ? qm.level : null); },
+    setSettings(s) { applyFx(s); input.setSensitivity(s.sensitivity, s.invertY); controls = controlsOf(s); input.setControls?.(controls); qm.lock(s.adaptiveQuality === false ? qm.level : null); },
     playHighlight: i => playClip(i), stopHighlights: () => stopTape(),
     toggleStats: () => overlay.toggle(),
-    unlockAudio: () => sfx.unlock(),
+    unlockAudio: () => audio.unlock(),
+    setAudioMenu: v => audio.setMenu(v), // menu ouvert : le match s'entend « derrière la porte »
+    get audio() { return audio.debug(); }, // vérifications (tests navigateur)
     touch: input.touch,
     device: () => input.state.device,
     lock: () => input.lock(),
@@ -530,7 +529,7 @@ export function createArenaView(container, options) {
     screenOf(slot, h = 1) { const g = avatars[slot]?.group; if (!g) return null; _proj.set(g.position.x, h, g.position.z).project(camera); return _proj.z > 1 ? null : { x: (_proj.x + 1) / 2, y: (1 - _proj.y) / 2 }; },
     dispose() {
       alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener("visibilitychange", onHidden); input.dispose(); rig.dispose(); window.removeEventListener("keydown", onF3); overlay.dispose(); pipeline.dispose();
-      for (const a of avatars) disposeAvatar(a); ball.dispose?.(); passRing.geometry.dispose(); passRing.material.dispose(); meRing.geometry.dispose(); meRing.material.dispose(); effects.dispose(); puVisuals.dispose(); sigVis.dispose(); stadium.dispose(); sfx.dispose();
+      for (const a of avatars) disposeAvatar(a); ball.dispose?.(); passRing.geometry.dispose(); passRing.material.dispose(); meRing.geometry.dispose(); meRing.material.dispose(); effects.dispose(); puVisuals.dispose(); sigVis.dispose(); stadium.dispose(); if (!options.audio) audio.dispose();
       renderer.dispose(); canvas.remove();
     },
   };

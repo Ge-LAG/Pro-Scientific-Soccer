@@ -5,7 +5,7 @@ const toX = x => (x - 50) * SX, toZ = y => (y - 30) * SX;
 
 // setup : composition initiale du match (apparences et power-ups emportés de chaque club)
 export function createManagerAdapter(setup = null) {
-  let prev = null, t = 0, facing = {}, evId = 0, slots = null, slotKey = "";
+  let prev = null, t = 0, restart = true, facing = {}, evId = 0, slots = null, slotKey = "";
   const gestures = new Map(); // slot → { action, until, dive } : gestes déduits du moteur (frappe, passe, tacle, plongeon)
   const gesture = (slot, action, dur, dive = 0) => { if (slot >= 0) gestures.set(slot, { action, until: t + dur, dive }); };
   const side = i => (i < 5 ? "home" : "away");
@@ -52,18 +52,21 @@ export function createManagerAdapter(setup = null) {
     const pb = prev ? [toX(prev.ball.x), toZ(prev.ball.y)] : [bx, bz];
     const shot = s.ball.k === "shot";
     const ball = [bx, shot ? 0.6 : 0.11, bz, (bx - pb[0]) / dt, 0, (bz - pb[1]) / dt, s.ball.o ? slotOf(s.ball.o) : -1];
-    const phase = s.phase === "goal" ? "goal" : s.phase === "halftime" ? "halftime" : s.phase === "ended" ? "ended" : "play";
+    // reprise du jeu : une image « coup d'envoi » avant « jeu » (le son du match siffle au passage de l'une à l'autre)
+    let phase = s.phase === "goal" ? "goal" : s.phase === "halftime" ? "halftime" : s.phase === "ended" ? "ended" : s.phase === "kickoff" ? "kickoff" : "play";
+    if (phase === "play" && restart) phase = "kickoff"; restart = phase === "goal" || phase === "halftime";
     // événements → effets et sons de la vue 3D
-    const events = [];
+    const events = [], lines = []; // lines : mêmes événements pour le commentaire (équipe, places, score, clé de narration)
     for (const e of ev || []) {
       const slot = e.pid ? slotOf(e.pid) : -1; const team = e.side === "home" ? 0 : e.side === "away" ? 1 : -1;
-      const map = { GOAL: "GOAL", SAVE: "SAVE", TACKLE: "TACKLE", INTERCEPT: "TACKLE", POWERUP: "POWERUP", FOUL: "FOUL", POST: "POST", HALFTIME: "HALFTIME", END: "END", SECOND_HALF: "SECOND_HALF", MISS: "SHOT" }[e.type];
+      const map = { GOAL: "GOAL", SAVE: "SAVE", TACKLE: "TACKLE", INTERCEPT: "TACKLE", POWERUP: "POWERUP", FOUL: "FOUL", POST: "POST", HALFTIME: "HALFTIME", END: "END", SECOND_HALF: "SECOND_HALF", MISS: "MISS", BLOCK: "BLOCK" }[e.type];
+      lines.push({ ...e, id: ++evId, slot, team, assist: e.pid2 ? slotOf(e.pid2) : -1, ...(e.type === "GOAL" ? { score: s.score } : {}) });
       if (map) events.push({ id: ++evId, t: Math.round(t * 10) / 10, type: map, slot, team, power: 22, pu: e.pu });
     }
     // un tir qui part : étincelle et son de frappe
     if (shot && prev?.ball?.k !== "shot" && s.ball.tx != null) events.push({ id: ++evId, t, type: "SHOT", slot: s.ball.o ? slotOf(s.ball.o) : -1, team: -1, power: 24 });
     prev = s;
-    return { snap: { k: s.t, t, ph: phase, h: s.half, c: 0, s: s.score, b: ball, p }, events, slots, changed };
+    return { snap: { k: s.t, t, ph: phase, h: s.half, c: 0, s: s.score, b: ball, p }, events, lines, slots, changed };
   }
-  return { convert };
+  return { convert, slots: () => slots };
 }

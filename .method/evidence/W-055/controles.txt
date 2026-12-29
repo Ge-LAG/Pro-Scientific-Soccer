@@ -1,0 +1,19 @@
+W-055 — niveau sonore réel, mesuré à la sortie audio du navigateur (0 = silence, 1 = maximum), 29/12/2026
+Chaque valeur : volume moyen le plus fort / crête, relevés pendant plusieurs secondes. Aucune erreur de console.
+
+PC 1280 × 720, Arène
+  menu, avant tout geste        0      / 0       (règle des navigateurs)
+  menu, après un clic           0,037  / 0,141   musique d'origine
+  bouton haut-parleur coupé     0      / 0
+  bouton remis                  0,040  / 0,137
+  match                         0,145  / 0,483   sous-titre lu : « Coup franc pour Loïc. »
+  écran de fin                  0,054  / 0,234
+  retour au menu                0,045  / 0,222   la musique reprend
+
+Téléphone simulé 844 × 390, Manager
+  menu, avant tout geste        0      / 0
+  menu, après un toucher        0,036  / 0,138
+  match en vue 2D               0,071  / 0,299
+  match en vue Stade 3D         0,091  / 0,353
+  écran de fin                  0,060  / 0,233
+  retour au menu                0,055  / 0,222

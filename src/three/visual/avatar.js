@@ -232,7 +232,7 @@ export function createAvatar(player, {
   root.add(marker);
 
   // ── Marqueur joueur local ──
-  const hlMat = new THREE.MeshBasicMaterial({ map: ringTexture(), color: NEON.lime, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const hlMat = new THREE.MeshBasicMaterial({ map: ringTexture(), color: NEON.lime, transparent: true, depthWrite: false, opacity: 0.7, toneMapped: false });
   const hlRing = new THREE.Mesh(G.flat(), hlMat);
   hlRing.scale.setScalar(1.35);
   hlRing.position.y = 0.02;

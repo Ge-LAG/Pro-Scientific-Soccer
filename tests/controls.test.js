@@ -1,7 +1,7 @@
 // Contrôles : touches affichées = touches actives, préréglages sans conflit, libellés selon la disposition.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ACTIONS, EDGE_ACTIONS, KEY_PRESETS, PAD_DEFAULT, resolveBindings, conflicts, codeLabel, DEFAULT_CONTROLS } from "../src/three/controls.js";
+import { ACTIONS, EDGE_ACTIONS, KEY_PRESETS, PAD_DEFAULT, resolveBindings, conflicts, codeLabel, DEFAULT_CONTROLS, KEY_ONLY_ACTIONS } from "../src/three/controls.js";
 import fr from "../src/i18n/fr.js";
 
 test("chaque préréglage couvre toutes les actions, sans touche en double", () => {
@@ -36,6 +36,6 @@ test("libellés AZERTY / QWERTY / QWERTZ des positions physiques", () => {
 test("pressing maintenu (pas une action ponctuelle) ; plus de tacle glissé séparé ; manette complète", () => {
   assert.ok(ACTIONS.includes("press") && !EDGE_ACTIONS.includes("press"));
   assert.ok(!ACTIONS.includes("slide"));
-  for (const a of ACTIONS) if (!["up", "down", "left", "right"].includes(a)) assert.ok(PAD_DEFAULT[a]?.length >= 1, "manette : " + a);
+  for (const a of ACTIONS) if (!["up", "down", "left", "right", ...KEY_ONLY_ACTIONS].includes(a)) assert.ok(PAD_DEFAULT[a]?.length >= 1, "manette : " + a);
   for (const a of ACTIONS) assert.ok(fr["controls." + a], "libellé : " + a);
 });

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Éblouissement réduit en match · METHOD V6</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V6</a><span>work · W-057</span></header><main>
+<article data-method data-revision="1" data-owner="Claude (agent)" id="W-057" data-title="Éblouissement réduit en match" data-summary="Les halos ne voilent plus l’image ; le but reste spectaculaire sans écran blanc." data-tags="graphisme eblouissement neon halo lumiere confort" data-kind="work" data-status="review" data-components="client rendering">
+<p class="eyebrow">work / W-057</p><h1>Éblouissement réduit en match</h1>
+<dl><dt>Sprint</dt><dd>Vague 8 (M12) — Menu, son et confort visuel</dd><dt>Résultat attendu</dt><dd>Un match lisible à tout moment, dans le même style néon.</dd><dt>Pourquoi (PO)</dt><dd>Demande de Guillaume du 29/12 : réduire un peu le côté éblouissant.</dd><dt>Causes trouvées</dt><dd>Une barre néon passait juste devant la caméra et son halo couvrait l’image. Le but ajoutait un flash blanc à une explosion déjà blanche.</dd><dt>Corrections</dt><dd>Néons moins forts, et atténués à l’approche de la caméra ; halo réservé aux vraies sources de lumière ; explosion du but colorée ; anneau du joueur plus fin ; lumière générale légèrement relevée ; vitre et spectateurs effacés quand ils sont collés à la caméra. <b>Vue Stade 3D du Manager</b> : l'image ne remplissait que les deux tiers de son cadre, défaut déjà présent dans la version en ligne, corrigé.</dd><dt>Périmètre et points d’entrée</dt><dd><code>src/three/visual/stadium.js</code> (<code>HDR</code>, <code>neonMaterial</code>), <code>src/three/render/pipeline.js</code> (halo, exposition), <code>src/three/visual/effects.js</code>, <code>src/three/arenaView.js</code>.</dd></dl>
+<h2>Critères d'acceptation</h2>
+<p data-criterion="A1">Près de son but, moins de 15 % de l’image est très claire (58 % avant).</p>
+<p data-criterion="A2">Un but ne blanchit plus l’écran.</p>
+<p data-criterion="A3">Le style néon et les couleurs des équipes restent reconnaissables.</p>
+<p data-criterion="A4">Dans le Manager, la vue Stade 3D remplit tout son cadre et rien ne masque le but devant la caméra.</p>
+<h2>Preuves</h2>
+<p data-evidence-for="A1" data-result="pass" data-check="Même scène figée, avant et après" data-ref="../evidence/W-057/mesures.txt" data-by="Claude (agent)" data-date="2026-12-29">12 % en qualité haute.</p>
+<p data-evidence-for="A2" data-result="pass" data-check="Même scène figée, avant et après" data-ref="../evidence/W-057/avant-apres.jpg" data-by="Claude (agent)" data-date="2026-12-29">Part presque blanche : 22 % avant, 2,5 % après.</p>
+<p data-evidence-for="A3" data-result="pass" data-check="Comparaison visuelle de cinq vues" data-ref="../evidence/W-057/avant-apres.jpg" data-by="Claude (agent)" data-date="2026-12-29">Lignes, vitres, buts et panneaux gardent leurs teintes.</p>
+<p data-evidence-for="A4" data-result="pass" data-check="scripts/smoke-browser.mjs : contrôle automatique de la taille de l&#x27;image" data-ref="../../scripts/smoke-browser.mjs" data-by="Claude (agent)" data-date="2026-12-29">691 × 432 dans un cadre de 960 × 600 avant ; 960 × 600 après.</p>
+<h2>Non vérifié</h2><p>Perception sur un vrai écran, notamment un écran très lumineux ou HDR.</p>
+<p>Définition de fini commune : <a href="../docs/roadmap.html#roadmap">feuille de route, section « Définition de fini »</a>. L'acceptation reste à Guillaume.</p></article></main><footer>METHOD 6.1.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

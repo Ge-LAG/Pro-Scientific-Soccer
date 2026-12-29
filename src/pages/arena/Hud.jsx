@@ -146,7 +146,7 @@ export function HelpList({ keys, pad, t }) {
   return (
     <div className="hl">
       <div><kbd>{pad ? t("controls.leftStick") : keys.moveKeys}</kbd> {t("controls.move")}</div>
-      {["sprint", "shoot", "pass", "lob", "skill", "ult", "tackle", "press", "switch", "call", "pu1", "pu2", "cam", "board"].map(k => <div key={k}><kbd>{one(k)}</kbd> {t("controls." + k)}</div>)}
+      {["sprint", "shoot", "pass", "lob", "skill", "ult", "tackle", "press", "switch", "call", "pu1", "pu2", "cam", "board", ...(pad ? [] : ["mute"])].map(k => <div key={k}><kbd>{one(k)}</kbd> {t("controls." + k)}</div>)}
       {pad && keys.controls.stickSkills && <div><kbd>{t("controls.rightStick")}</kbd> {t("controls.stickSkill")}</div>}
     </div>
   );

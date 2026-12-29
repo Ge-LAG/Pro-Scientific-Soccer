@@ -5,13 +5,15 @@ import { useI18n } from "../i18n/index.jsx";
 import { useSession as useSessionLazy } from "../store/session.jsx";
 import { ArchetypeBadge, RoleFit } from "./profile.jsx";
 import { portraitOf, heroOf } from "./portraits.js";
+import { Icon } from "./icons.jsx";
 
 export function Card({ children, className = "", onClick, style, elevated, selected, tight, ...rest }) {
   const cls = ["card", onClick && "clickable", elevated && "elevated", selected && "selected", tight && "tight", className].filter(Boolean).join(" ");
   return <div className={cls} onClick={onClick} style={style} role={onClick ? "button" : undefined} tabIndex={onClick ? 0 : undefined} onKeyDown={onClick ? e => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onClick(e)) : undefined} {...rest}>{children}</div>;
 }
 
-export function Kicker({ children, color }) { return <div className="kicker" style={color ? { color } : undefined}>{children}</div>; }
+export { Icon };
+export function Kicker({ children, color, icon }) { return <div className="kicker" style={color ? { color } : undefined}>{icon && <Icon name={icon} />}{children}</div>; }
 
 // les dégradés avec transparence exigent des couleurs hexadécimales (pas de var(--x) concaténé)
 const HEX = { "var(--lime)": "#B8FF00", "var(--cyan)": "#00F0FF", "var(--coral)": "#FF3366", "var(--gold)": "#FFD700", "var(--magenta)": "#FF00E5", "var(--violet)": "#8B5CF6" };

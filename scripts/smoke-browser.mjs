@@ -79,6 +79,8 @@ await step("Manager contre un bot : draft auto, composition, match, rapport", as
   await click("Vue Stade 3D"); await sleep(8000); await shot("12-match-3d");
   const c3 = await evaluate(`[...document.querySelectorAll(".pitch-wrap canvas")].map(c => [c.width, c.height, c.clientWidth, c.clientHeight, getComputedStyle(c).visibility].join("x"))`);
   results.push(["ℹ", "Vue Stade 3D, canevas : " + JSON.stringify(c3)]);
+  const fill = await evaluate(`(() => { const c = document.querySelector(".mv-pitch > div > canvas"), f = document.querySelector(".mv-pitch"); return c ? [c.clientWidth / f.clientWidth, c.clientHeight / f.clientHeight] : [0, 0]; })()`);
+  if (fill.some(v => v < 0.98)) throw new Error("vue Stade 3D : l'image ne remplit pas son cadre " + JSON.stringify(fill));
   const cam = await evaluate(`(() => { const v = window.__ll3d; if (!v) return null; const c = v.camera.position; return { cam: [c.x, c.y, c.z].map(n => +n.toFixed(2)), mode: v.camMode, children: v.scene.children.length, ball: v.latest && v.latest.b.slice(0, 3), p0: v.latest && v.latest.p[0].slice(0, 2) }; })()`);
   results.push(["ℹ", "Vue Stade 3D, caméra : " + JSON.stringify(cam)]);
   // caméras du match simulé (match en pause pour qu'il ne se termine pas pendant la vérification)

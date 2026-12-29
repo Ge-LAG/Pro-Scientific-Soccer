@@ -8,7 +8,9 @@ import { createArenaView } from "../../three/arenaView.js";
 import { getPlayer, getPowerUp, narrText, puText } from "../../../shared/data/content.js";
 import { CamBar } from "../../ui/CamBar.jsx";
 import { useBindings } from "../../ui/bindings.js";
-import { speak, stopSpeaking } from "../../audio/voice.js";
+import { useMatchCommentary } from "../../audio/useCommentary.js";
+import { Subtitles } from "../../audio/Subtitles.jsx";
+import { useMatchCrowd, useMuteKey } from "../../audio/useAudio.js";
 import { reducedFxOn } from "../../ui/reducedFx.js";
 import { suspendPadNav } from "../../ui/padNav.js";
 import { TouchControls, buzz } from "./TouchControls.jsx";
@@ -29,6 +31,8 @@ export function ArenaGame({ room, init, end, onLeave }) {
   const [hud, setHud] = useState(null); const [feed, setFeed] = useState([]); const [banner, setBanner] = useState(null); const [emote, setEmote] = useState(null);
   const [pops, setPops] = useState([]); const [sig, setSig] = useState(null); const [drillScore, setDrillScore] = useState(0); const [tape, setTape] = useState(null); // tape : temps fort affiché
   const [goals, setGoals] = useState({}); // entraînement guidé : objectifs atteints
+  // commentaire en direct (voix et sous-titres), sauf dans les ateliers
+  const comm = useMatchCommentary({ t, lang, paused: !!room.paused, getSlots: () => slotsRef.current, teams: init.teams });
   const done = k => setGoals(g => (g[k] ? g : { ...g, [k]: true }));
   const slots = room.slots; const mySlot = room.you.slot; const slotsRef = useRef(slots); slotsRef.current = slots;
   const mySlotRef = useRef(mySlot); mySlotRef.current = mySlot;
@@ -65,22 +69,23 @@ export function ArenaGame({ room, init, end, onLeave }) {
       onSwitch: to => conn?.send({ t: "a.switch", to }),
       onMenu: open => conn?.send({ t: "a.pause", on: open }), // le serveur ne suspend qu'en solo contre les bots
       getRtt: () => conn?.rtt || 0,
-      onHud: h => { setHud(h); const ms = mySlotRef.current; if (h.me) { if (h.players[ms] && (h.players[ms].flags & 1)) done("sprint"); if (h.me.hasBall && h.phase === "play") done("control"); } },
+      onHud: h => { setHud(h); if (!room.opts.drill) comm.hud(h); const ms = mySlotRef.current; if (h.me) { if (h.players[ms] && (h.players[ms].flags & 1)) done("sprint"); if (h.me.hasBall && h.phase === "play") done("control"); } },
       onEvent: ev => {
         const ms = mySlotRef.current;
         if (ev.slot === ms && DONE[ev.type]) done(DONE[ev.type]);
         if (ev.type === "EMOTE_KEY") { game.send({ t: "emote", e: ["👏", "🔥", "😱", "😂", "GG"][ev.n - 1] }); return; }
         if (ev.local) return;
+        if (!room.opts.drill) comm.event(ev);
         if (ev.slot === ms && ms != null) onMine(ev);
         if (ev.type === "DRILL") { setDrillScore(ev.score); pop(ms, `+${ev.add}`, "#B8FF00", { kind: "big" }); }
         if (ev.type === "SIGNATURE") { const s = { charId: slotsRef.current[ev.slot]?.charId, mine: ev.slot === ms, at: Date.now() }; setSig(s); setTimeout(() => setSig(x => (x === s ? null : x)), ev.slot === ms ? 1500 : 1900); }
-        if (ev.type === "GOAL") { const b = { ev, at: Date.now() }; setBanner(b); setTimeout(() => setBanner(x => (x === b ? null : x)), room.opts.drill ? 900 : 3000); if (ev.n && !room.opts.drill) speak(narrText(ev.n, { joueur: getPlayer(slotsRef.current[ev.slot]?.charId)?.nom || "" }, lang), lang, settingsRef.current.voice); }
+        if (ev.type === "GOAL") { const b = { ev, at: Date.now() }; setBanner(b); setTimeout(() => setBanner(x => (x === b ? null : x)), room.opts.drill ? 900 : 3000); }
         if (FEED_TYPES.has(ev.type) && !room.opts.drill) setFeed(f => [...f.slice(-2), { ...ev, key: Math.random() }]);
       },
     });
     viewRef.current = v;
     const unlock = () => v.unlockAudio(); window.addEventListener("pointerdown", unlock); window.addEventListener("keydown", unlock);
-    return () => { window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); v.dispose(); viewRef.current = null; stopSpeaking(); };
+    return () => { window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); v.dispose(); viewRef.current = null; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { viewRef.current?.setSlots(slots); }, [slots]);
   // pause confirmée par la salle : la vue se fige ; reconnexion à un match en pause : menu rouvert
@@ -99,6 +104,9 @@ export function ArenaGame({ room, init, end, onLeave }) {
   // manette : elle pilote le jeu pendant l'action, et les menus dès qu'un menu est ouvert
   const inMenu = !!hud?.menu || room.phase === "ended";
   useEffect(() => { suspendPadNav(!inMenu); return () => suspendPadNav(false); }, [inMenu]);
+  // son : la foule applaudit à la fin puis se tait ; sous le menu de pause, le match s'entend étouffé
+  useMatchCrowd(room.phase === "ended"); const muteKey = useMuteKey(), muffled = !!hud?.menu && room.phase !== "ended";
+  useEffect(() => { viewRef.current?.setAudioMenu(muffled); }, [muffled]);
   const [full, setFull] = useState(isFull); useEffect(() => { const f = () => setFull(isFull()); document.addEventListener("fullscreenchange", f); return () => document.removeEventListener("fullscreenchange", f); }, []);
   const toggleFull = () => { if (isFull()) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.({ navigationUI: "hide" })?.catch?.(() => {}); };
 
@@ -146,7 +154,8 @@ export function ArenaGame({ room, init, end, onLeave }) {
         )}
         {spectator && !ended && <CamBar mode={specCam} follow={follow} slots={slots} onMode={m => { setSpecCam(m); viewRef.current?.setCam(m); setSettings({ specCam: m }); }} onFollow={s => { setFollow(s); viewRef.current?.setFollow(s); if (s >= 0) setSpecCam("player"); }} onZoom={d => viewRef.current?.zoomCam(d)} />}
         {room.opts.training && !ended && hud && <Training goals={goals} t={t} keys={keys} hud={hud} touch={isTouch} />}
-        <div className="hud-feed" aria-live="polite">{feed.map(ev => <div key={ev.key} className="hud-line" style={{ "--c": ev.team === 1 || (ev.slot >= 0 && slots[ev.slot]?.team === 1) ? T[1].color : T[0].color }}>{evText(ev)}</div>)}</div>
+        {/* mêmes phrases que les sous-titres du commentaire : le fil ne s'affiche que si ceux-ci sont coupés */}
+        <div className="hud-feed" aria-live="polite">{(room.opts.drill || settings.subtitles === false) && feed.map(ev => <div key={ev.key} className="hud-line" style={{ "--c": ev.team === 1 || (ev.slot >= 0 && slots[ev.slot]?.team === 1) ? T[1].color : T[0].color }}>{evText(ev)}</div>)}</div>
         {me && live && !isTouch && settings.showHelp && !hud.replay && !helpOn && !sig?.mine && <ContextKeys hud={hud} keys={keys} keeper={keeper} canSwitch={canSwitch} t={t} />}
         {live && !isTouch && !spectator && calm && hud && !room.opts.training && <div className="hud-tip">{keys.mouse && !hud.locked && !hud.usingPad ? "🖱️ " + t("arena.clickToPlay") + " · " : ""}<kbd>F1</kbd> {t("hud.allKeys")}</div>}
         {helpOn && live && !isTouch && <div className="hud-help"><b>{hud?.usingPad ? "🎮 " + t("controls.padTitle") : "⌨️ " + t("controls.kbTitle")}</b><HelpList keys={keys} pad={hud?.usingPad} t={t} /><small className="muted">{t("controls.helpToggle")}</small></div>}
@@ -166,6 +175,8 @@ export function ArenaGame({ room, init, end, onLeave }) {
         {banner && !hud?.replay && <div className="hud-center"><div className="goal-flash">{t("mr.goal")}</div>{!room.opts.drill && <div className="goal-who" style={{ color: T[banner.ev.team].color }}>{banner.ev.own ? t("arena.ownGoal") : nameOf(banner.ev.slot)}{banner.ev.assist >= 0 ? <small> · 🅰️ {nameOf(banner.ev.assist)}</small> : ""}{["header", "volley", "bicycle", "chip", "signature"].includes(banner.ev.how) && <em>{t("shot." + banner.ev.how)}</em>}</div>}</div>}
         {hud?.phase === "halftime" && !banner && <div className="hud-center"><div className="hud-big">{t("mr.halftime")}</div></div>}
         {hud?.phase === "kickoff" && hud.clock >= room.opts.halfSeconds - 1 && <div className="hud-center"><div className="hud-big" style={{ animation: "pop .5s" }}>{t("arena.kickoff")}</div></div>}
+        {!room.opts.drill && <Subtitles sub={comm.subtitle} label={t("comm.region")} concealed={!!menu || ended || !!hud?.replay} />}
+        {settings.muted && live && <button type="button" className="hud-muted" tabIndex={-1} title={t("arena.muted")} aria-label={t("arena.unmute")} onClick={() => setSettings({ muted: false })}>🔇</button>}
         {emote && <div className="emote-float">{emote.e} <span className="small">{emote.from}</span></div>}
         {hud?.board && <Scoreboard slots={slots} hud={hud} teams={T} keyBoard={one("board")} />}
         {isTouch && viewRef.current && hud && live && !spectator && <TouchControls touch={viewRef.current.touch} hud={hud} t={t} lang={lang} keeper={keeper} canSwitch={canSwitch} vibrate={vibrate} hint={calm} onMenu={() => viewRef.current?.setMenu(true)} />}
@@ -188,6 +199,9 @@ export function ArenaGame({ room, init, end, onLeave }) {
                 <details open={!isTouch}><summary>⚙️ {t("nav.settings")}</summary>
                   <div className="label mt8">{t("settings.volume")}</div>
                   <input className="range" type="range" min="0" max="1" step="0.05" value={settings.volume} aria-label={t("settings.volume")} onChange={e => setSettings({ volume: +e.target.value })} />
+                  <div className="row mt8"><label className="row small"><input type="checkbox" checked={!!settings.muted} onChange={e => setSettings({ muted: e.target.checked })} /> {t("settings.mute")}</label>{!isTouch && <span className="tiny muted">{muteKey.text}</span>}</div>
+                  <label className="row small mt8"><input type="checkbox" checked={settings.voice !== false} onChange={e => setSettings({ voice: e.target.checked })} /> {t("settings.voice")}</label>
+                  <label className="row small mt8"><input type="checkbox" checked={settings.subtitles !== false} onChange={e => setSettings({ subtitles: e.target.checked })} /> {t("settings.subtitles")}</label>
                   {!isTouch && <><div className="label mt8">{t("settings.sensitivity")} — {settings.sensitivity.toFixed(1)}</div>
                   <input className="range" type="range" min="0.3" max="2.5" step="0.1" value={settings.sensitivity} aria-label={t("settings.sensitivity")} onChange={e => setSettings({ sensitivity: +e.target.value })} /></>}
                   <label className="row small mt8"><input type="checkbox" checked={reducedFxOn(settings)} onChange={e => setSettings({ reducedFx: e.target.checked })} /> {t("settings.reducedFx")}</label>

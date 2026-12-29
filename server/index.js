@@ -1,4 +1,4 @@
-// Serveur Lab League : fichiers statiques (dist/), API REST (/api) et temps réel WebSocket (/ws) sur un seul port.
+// Serveur Pro Scientific Soccer : fichiers statiques (dist/), API REST (/api) et temps réel WebSocket (/ws) sur un seul port.
 // Conçu pour Hostinger (application Node.js) ou un VPS derrière un proxy.
 import http from "node:http";
 import { readFile, stat } from "node:fs/promises";
@@ -12,18 +12,27 @@ import { openDb, publicUser } from "./db.js";
 import { createAuth } from "./auth.js";
 import { createApi, reportResults, clientIp, relayShape } from "./api.js";
 import { Lobby } from "../shared/lobby.js";
+import { BRAND } from "../shared/brand.js";
 import { masteryLevel } from "../shared/data/builds.js";
 
 const PACK = { br: b => promisify(brotliCompress)(b, { params: { [Z.BROTLI_PARAM_QUALITY]: 6, [Z.BROTLI_PARAM_SIZE_HINT]: b.length } }), gzip: b => promisify(gzip)(b, { level: 7 }) };
 const PACKED = new Set([".html", ".js", ".css", ".json", ".svg", ".webmanifest"]); // les images et polices sont déjà compressées
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json" };
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".mp3": "audio/mpeg", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json" };
 const SECURITY_HEADERS = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
   "x-frame-options": "SAMEORIGIN",
   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
 };
+
+// Morceau de fichier demandé par le lecteur audio (« octets 0 à la fin ») : Safari refuse de lire un son si le serveur
+// ne sait pas répondre par morceaux. null = envoyer le fichier entier ; false = morceau impossible.
+export function parseRange(header, size) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(header || "").trim()); if (!m || (!m[1] && !m[2])) return null;
+  const start = m[1] ? +m[1] : Math.max(0, size - +m[2]), end = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
+  return m[1] && m[2] && +m[2] < +m[1] ? null : start >= size || (!m[1] && !+m[2]) ? false : [start, end];
+}
 
 export async function createServer({ port = 8787, host = "0.0.0.0", dataFile = path.join(ROOT, "data", "lableague.json"), distDir = path.join(ROOT, "dist"), log = console.log, onSuperseded = null } = {}) {
   const db = await openDb(dataFile, { onSuperseded });
@@ -48,7 +57,7 @@ export async function createServer({ port = 8787, host = "0.0.0.0", dataFile = p
     try { const st = await stat(file); if (st.isDirectory()) file = path.join(file, "index.html"); }
     catch {
       // fichier du jeu absent (ancienne version) : vraie erreur 404, jamais la page d'accueil à la place d'un script
-      if (/^\/assets\/|\.(js|css|webmanifest|png|webp|svg|woff2)$/.test(rel)) { res.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }).end("Fichier introuvable."); return; }
+      if (/^\/assets\/|\.(js|css|webmanifest|png|webp|svg|woff2|mp3)$/.test(rel)) { res.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }).end("Fichier introuvable."); return; }
       file = path.join(distDir, "index.html"); // application monopage
     }
     try {
@@ -56,8 +65,10 @@ export async function createServer({ port = 8787, host = "0.0.0.0", dataFile = p
       const ext = path.extname(file).toLowerCase();
       const immutable = file.includes(`${path.sep}assets${path.sep}`);
       const hsts = req.headers["x-forwarded-proto"] === "https" ? { "strict-transport-security": "max-age=15552000" } : {};
-      res.writeHead(200, { "content-type": MIME[ext] || "application/octet-stream", "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache", vary: "accept-encoding", ...(enc ? { "content-encoding": enc } : {}), "content-length": body.length, ...SECURITY_HEADERS, ...hsts });
-      res.end(req.method === "HEAD" ? undefined : body);
+      const media = ext === ".mp3", r = media && req.method === "GET" ? parseRange(req.headers.range, body.length) : null, part = r ? body.subarray(r[0], r[1] + 1) : body;
+      if (r === false) { res.writeHead(416, { "content-range": `bytes */${body.length}` }).end(); return; }
+      res.writeHead(r ? 206 : 200, { "content-type": MIME[ext] || "application/octet-stream", "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache", vary: "accept-encoding", ...(media ? { "accept-ranges": "bytes" } : {}), ...(r ? { "content-range": `bytes ${r[0]}-${r[1]}/${body.length}` } : {}), ...(enc ? { "content-encoding": enc } : {}), "content-length": part.length, ...SECURITY_HEADERS, ...hsts });
+      res.end(req.method === "HEAD" ? undefined : part);
     } catch {
       res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("Client non construit : lancez « npm run build ».");
     }
@@ -116,7 +127,7 @@ export async function createServer({ port = 8787, host = "0.0.0.0", dataFile = p
 
   await new Promise(r => server.listen(port, host, r));
   const address = server.address();
-  log(`Lab League en ligne sur http://${host === "0.0.0.0" ? "localhost" : host}:${address?.port ?? port}`); // certains hébergeurs remplacent le port par une liaison interne
+  log(`${BRAND.name} en ligne sur http://${host === "0.0.0.0" ? "localhost" : host}:${address?.port ?? port}`); // certains hébergeurs remplacent le port par une liaison interne
 
   async function close() {
     clearInterval(heartbeat); lobby.shutdown();

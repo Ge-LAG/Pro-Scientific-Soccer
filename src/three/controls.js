@@ -2,8 +2,12 @@
 // disposition du clavier (AZERTY / QWERTY / QWERTZ, détection automatique), manette, réaffectation.
 
 // Actions affectables (ordre d'affichage dans les réglages).
-export const ACTIONS = ["up", "down", "left", "right", "sprint", "shoot", "pass", "lob", "skill", "tackle", "press", "ult", "switch", "call", "pu1", "pu2", "cam", "board", "menu"];
+export const ACTIONS = ["up", "down", "left", "right", "sprint", "shoot", "pass", "lob", "skill", "tackle", "press", "ult", "switch", "call", "pu1", "pu2", "cam", "board", "menu", "mute"];
 export const MOVE_ACTIONS = ["up", "down", "left", "right"];
+// actions présentées dans l'aide (le déplacement y a sa propre ligne)
+export const HELP_ACTIONS = ACTIONS.filter(a => !MOVE_ACTIONS.includes(a));
+// « Couper le son » : clavier seulement, traitée par le moteur audio (audio/hotkey.js) sur toute page de match, Manager compris
+export const KEY_ONLY_ACTIONS = ["mute"];
 // Actions ponctuelles (front montant) ; les autres sont maintenues (déplacement, sprint, tir chargé, pressing, tableau).
 export const EDGE_ACTIONS = ["pass", "lob", "skill", "tackle", "switch", "call", "pu1", "pu2", "ult", "cam", "menu"];
 
@@ -16,16 +20,36 @@ export const KEY_PRESETS = {
     up: ["ArrowUp"], down: ["ArrowDown"], left: ["ArrowLeft"], right: ["ArrowRight"],
     sprint: ["Space", "ShiftLeft"], shoot: ["KeyD"], pass: ["KeyS"], lob: ["KeyA"], skill: ["KeyF"],
     ult: ["KeyG"], tackle: ["KeyX"], press: ["KeyZ"], switch: ["KeyQ"], call: ["KeyW"], pu1: ["KeyE"], pu2: ["KeyR"],
-    cam: ["KeyC"], board: ["Tab"], menu: ["Escape"],
+    cam: ["KeyC"], board: ["Tab"], menu: ["Escape"], mute: ["KeyM"],
   },
   // clavier + souris (style tir à la 3e personne) : ZQSD / WASD, souris pour la caméra et la visée
   wasd: {
     up: ["KeyW"], down: ["KeyS"], left: ["KeyA"], right: ["KeyD"],
     sprint: ["ShiftLeft"], shoot: ["Space"], pass: ["KeyE"], lob: ["KeyF"], skill: ["KeyQ"],
     ult: ["KeyG"], tackle: ["KeyC", "ControlLeft"], press: ["KeyV"], switch: ["KeyX"], call: ["KeyZ"], pu1: ["KeyR"], pu2: ["KeyT"],
-    cam: ["KeyB"], board: ["Tab"], menu: ["Escape"],
+    cam: ["KeyB"], board: ["Tab"], menu: ["Escape"], mute: ["KeyM"],
   },
 };
+
+// « Couper le son » par défaut = la lettre M du clavier réel : position KeyM en QWERTY / QWERTZ, Semicolon en AZERTY.
+export const MUTE_DEFAULT_CODES = Object.freeze(["KeyM", "Semicolon"]);
+export function muteDefaultCode(layout = "auto") {
+  if (layout === "auto" && layoutMap) for (const c of MUTE_DEFAULT_CODES) { try { if (String(layoutMap.get(c) || "").toLowerCase() === "m") return c; } catch { /* carte illisible */ } }
+  return effectiveLayout(layout) === "azerty" ? "Semicolon" : "KeyM";
+}
+// réaffectée par le joueur ? (une liste égale à la touche par défaut de la disposition ne compte pas)
+export function muteRemapped(controls) {
+  const k = controls?.keys?.mute; if (!Array.isArray(k)) return false;
+  const codes = [...new Set(k.filter(x => typeof x === "string" && x))];
+  return !(codes.length === 1 && codes[0] === muteDefaultCode({ ...DEFAULT_CONTROLS, ...controls }.layout));
+}
+// Table à enregistrer après la réaffectation d'UNE action : « couper le son » n'est pas figée tant que le joueur ne l'a
+// pas réaffectée elle-même (sa position suit la disposition du clavier).
+export function keysWith(controls, resolvedKeys, action, list) {
+  const out = { ...(resolvedKeys || {}), [action]: list };
+  if (action !== "mute" && !Array.isArray(controls?.keys?.mute)) delete out.mute;
+  return out;
+}
 
 // Manette (mapping « standard » de l'API Gamepad, noms Xbox) : A passe, B tir, X lob, Y geste technique,
 // LB changer de joueur, RB / LT power-ups, RT sprint, R3 frappe signature, croix ↑ appel, Select caméra, Start menu ;
@@ -65,8 +89,8 @@ export function resolveBindings(controls) {
   const preset = KEY_PRESETS[c.preset] || KEY_PRESETS.arrows;
   const keys = {}, pad = {};
   for (const a of ACTIONS) {
-    const k = c.keys?.[a]; keys[a] = Array.isArray(k) ? k.filter(x => typeof x === "string").slice(0, 3) : [...(preset[a] || [])];
-    const b = c.pad?.[a]; pad[a] = Array.isArray(b) ? b.filter(x => Number.isInteger(x) && x >= 0 && x < PAD_BUTTONS).slice(0, 3) : [...(PAD_DEFAULT[a] || [])];
+    const k = c.keys?.[a]; keys[a] = Array.isArray(k) ? k.filter(x => typeof x === "string").slice(0, 3) : a === "mute" ? [muteDefaultCode(c.layout)] : [...(preset[a] || [])];
+    const b = c.pad?.[a]; pad[a] = KEY_ONLY_ACTIONS.includes(a) ? [] : Array.isArray(b) ? b.filter(x => Number.isInteger(x) && x >= 0 && x < PAD_BUTTONS).slice(0, 3) : [...(PAD_DEFAULT[a] || [])];
   }
   const keyToActions = new Map();
   for (const a of ACTIONS) for (const code of keys[a]) { if (!keyToActions.has(code)) keyToActions.set(code, []); keyToActions.get(code).push(a); }
