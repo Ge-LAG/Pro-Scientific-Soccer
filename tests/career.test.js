@@ -107,3 +107,12 @@ test("invité : des missions entamées suffisent pour que la progression soit re
   const c = emptyCareer(); assert.ok(importGuest(c, g)); assert.equal(c.missions.prog[id], 1);
   const d = emptyCareer(); d.drills.green = { best: 5, tries: 1, day }; assert.equal(hasProgress(d), true);
 });
+
+test("API : l'XP gagnée en invité est reprise une seule fois, plafonnée, et les valeurs invalides sont ignorées", async () => {
+  const mk = async pseudo => (await j("POST", "/api/auth/register", { pseudo, password: "radium226" })).json.token;
+  const a = await mk("Invite_A"); let r = await j("POST", "/api/me/import", { career: {}, xp: 90.7 }, a); assert.equal(r.json.user.xp, 90);
+  r = await j("POST", "/api/me/import", { career: {}, xp: 90 }, a); assert.equal(r.json.ok, false); assert.equal(r.json.user.xp, 90, "pas de seconde reprise");
+  const b = await mk("Invite_B"); r = await j("POST", "/api/me/import", { career: {}, xp: 1e9 }, b); assert.equal(r.json.user.xp, SOLO_XP_DAY);
+  const c = await mk("Invite_C"); r = await j("POST", "/api/me/import", { career: {}, xp: "400" }, c); assert.equal(r.json.user.xp, 0);
+  const d = await mk("Invite_D"); r = await j("POST", "/api/me/import", { career: {}, xp: -50 }, d); assert.equal(r.json.user.xp, 0);
+});

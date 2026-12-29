@@ -4,7 +4,7 @@ import { sanitizeLooks, sanitizeBuilds, plain } from '../shared/profile.js';
 import { sanitizeLoadouts, sanitizeStatsMap } from '../shared/data/content.js';
 import { rateLimiter } from './ratelimit.js';
 import { applyMatchResult, applySoloResult, applyDrillResult, ensureShape } from '../shared/progression.js';
-import { cleanSoloEntry, importGuest } from '../shared/career.js';
+import { cleanSoloEntry, importGuest, SOLO_XP_DAY } from '../shared/career.js';
 import { masteryLevel } from '../shared/data/builds.js';
 import { DRILL_BY_ID } from '../shared/data/drills.js';
 
@@ -199,7 +199,11 @@ export function createApi({ db, auth, getRooms, getOnline }) {
     ['POST', /^\/api\/me\/import$/, async ({ req }) => {
       const user = requireUser(req), b = await readBody(req);
       if (!isObj(b.career)) throw bad();
-      let ok; const u = db.updateUser(user.id, (x) => { ensureShape(x); ok = importGuest(x.career, b.career); });
+      let ok; const u = db.updateUser(user.id, (x) => {
+        ensureShape(x); ok = importGuest(x.career, b.career);
+        // XP de grade gagnée en invité : déclarée par le navigateur, donc limitée à l'équivalent d'une journée de solo
+        if (ok && Number.isFinite(b.xp)) x.xp += Math.max(0, Math.min(SOLO_XP_DAY, Math.floor(b.xp)));
+      });
       return { ok, user: publicUser(u) };
     }],
     ['DELETE', /^\/api\/me$/, async ({ req }) => {

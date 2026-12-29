@@ -7399,10 +7399,10 @@
       ],
       "kind": "work",
       "status": "review",
-      "sha256": "c71b68b4b006a8a1834b384489bb221752c1cd7ed9027616d560dd88a0c9854f",
-      "chars": 2104,
-      "size": 4480,
-      "mtime_ns": 1798507565196562940,
+      "sha256": "f9e698af8e7f349732b7d8c2bb5cfeadb2e41ec17c479c4b11799681ddd88dd8",
+      "chars": 2215,
+      "size": 4594,
+      "mtime_ns": 1798509666431333461,
       "revision": 1,
       "owner": "Claude (agent)",
       "reviewed": "",
@@ -7484,12 +7484,12 @@
           "date": "2026-12-29",
           "waiver": "",
           "for": "A4",
-          "text": "Une mission à 1/2 en invité reste à 1/2 après l'inscription. Un défaut (missions seules non reprises) a été trouvé ici, corrigé et couvert par un test."
+          "text": "Une mission à 1/2 en invité reste à 1/2 après l'inscription. Un défaut (missions seules non reprises) a été trouvé ici, corrigé et couvert par un test. L'XP de grade gagnée en invité est reprise aussi (30 XP retrouvés dans le navigateur), avec un plafond de 400."
         },
         {
           "result": "pass",
           "ref": "../../tests/i18n.test.js",
-          "check": "npm test (185/185) ; npm run build",
+          "check": "npm test (186/186) ; npm run build",
           "by": "Claude (agent)",
           "date": "2026-12-29",
           "waiver": "",
@@ -7497,7 +7497,7 @@
           "text": "Compte : pseudo et mot de passe seulement."
         }
       ],
-      "body_digest": "60fc101c6cd5ff7b2ffa22a7249888132db497e8f7e565e14065c8fec4bc3ad0",
+      "body_digest": "258f2ecea8ac96b93870c59cf6201f445b020785e1a7036d3868be4f38d65229",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
