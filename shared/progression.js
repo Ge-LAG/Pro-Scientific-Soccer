@@ -1,5 +1,7 @@
 // Progression : grades académiques, ELO, XP et « Publications » (succès).
 // Module isomorphe : aucun import Node, utilisable côté navigateur.
+import { cleanCareer, applyCareerMatch, applyDrill, soloXp } from './career.js';
+import { DRILLS } from './data/drills.js';
 
 export const GRADES = [
   { id: 'intern', xp: 0, fr: 'Stagiaire', en: 'Intern' },
@@ -74,6 +76,20 @@ export const ACHIEVEMENTS = [
     check: (u, e) => e.result === 'W' && n(e.goalsFor) - n(e.goalsAgainst) >= 5 },
   { id: 'tackles_50', icon: '🧐', fr: { name: 'Relecteur exigeant', desc: 'Réussir 50 tacles en Arène.' }, en: { name: 'Tough Reviewer', desc: 'Make 50 tackles in the Arena.' },
     check: (u) => u.stats.arena.tackles >= 50 },
+  { id: 'eureka_10', icon: '🛁', fr: { name: 'Eurêka !', desc: 'Marquer 10 buts avec une frappe signature.' }, en: { name: 'Eureka!', desc: 'Score 10 goals with a signature shot.' },
+    check: (u) => (u.career?.totals?.sigGoals || 0) >= 10 },
+  { id: 'aerial_10', icon: '🤸', fr: { name: 'Gravité optionnelle', desc: 'Marquer 10 buts de la tête, de volée ou en retourné.' }, en: { name: 'Optional Gravity', desc: 'Score 10 goals with headers, volleys or bicycle kicks.' },
+    check: (u) => (u.career?.totals?.aerialGoals || 0) >= 10 },
+  { id: 'green_100', icon: '🟢', fr: { name: 'Mesure calibrée', desc: 'Réussir 100 frappes en zone verte.' }, en: { name: 'Calibrated Measurement', desc: 'Hit 100 green-zone shots.' },
+    check: (u) => (u.career?.totals?.perfect || 0) >= 100 },
+  { id: 'combo_5', icon: '🔗', fr: { name: 'Réaction en chaîne', desc: 'Enchaîner 5 gestes techniques.' }, en: { name: 'Chain Reaction', desc: 'Chain 5 skill moves.' },
+    check: (u) => (u.career?.bestCombo || 0) >= 5 },
+  { id: 'mastery_10', icon: '🧠', fr: { name: 'Loi de la nature', desc: 'Atteindre la maîtrise 10 avec un scientifique.' }, en: { name: 'Law of Nature', desc: 'Reach mastery 10 with one scientist.' },
+    check: (u) => Object.values(u.career?.mastery || {}).some(x => x >= 2120) },
+  { id: 'gold_all', icon: '🥇', fr: { name: 'Major de promotion', desc: "Décrocher l'or dans tous les ateliers." }, en: { name: 'Top of the Class', desc: 'Earn gold in every drill.' },
+    check: (u) => DRILLS.every(d => (u.career?.drills?.[d.id]?.best || 0) >= d.medals[2]) },
+  { id: 'missions_30', icon: '📅', fr: { name: 'Rigueur expérimentale', desc: 'Terminer 30 missions du jour.' }, en: { name: 'Experimental Rigour', desc: 'Complete 30 daily missions.' },
+    check: (u) => (u.career?.missions?.total || 0) >= 30 },
   { id: 'tenure', icon: '🏛️', fr: { name: 'Titularisation', desc: 'Atteindre le grade de Professeur.' }, en: { name: 'Tenure', desc: 'Reach the rank of Professor.' },
     check: (u) => u.xp >= 4000 },
 ];
@@ -98,6 +114,37 @@ function ensureShape(user) {
   user.xp = n(user.xp);
   if (!Array.isArray(user.achievements)) user.achievements = [];
   if (!Array.isArray(user.history)) user.history = [];
+  // comptes d'avant la carrière (ou données partielles) : forme complète, valeurs valides
+  if (!user.career || !user.career.missions || !user.career.solo) { const kept = user.career?.imported; user.career = cleanCareer(user.career); if (kept) user.career.imported = true; }
+}
+export { ensureShape };
+
+function award(user, e) {
+  const out = [];
+  for (const a of ACHIEVEMENTS) if (!user.achievements.includes(a.id) && a.check(user, e)) { user.achievements.push(a.id); out.push(a.id); }
+  return out;
+}
+
+// Résultat d'un atelier : record, médaille, missions, succès
+export function applyDrillResult(user, id, score, opts) {
+  ensureShape(user);
+  const before = gradeOf(user.xp).index, r = applyDrill(user.career, id, score, opts); if (!r) return null;
+  const xpGained = r.xp + r.missionXp; user.xp += xpGained;
+  const newAchievements = award(user, { mode: 'drill' }), grade = gradeOf(user.xp);
+  return { ...r, xpGained, newAchievements, grade, gradeUp: grade.index > before };
+}
+
+// Match solo (déclaré par le navigateur) : maîtrise, missions et une part plafonnée d'XP de grade ;
+// jamais de statistiques, de classement ni de cote.
+export function applySoloResult(user, entry, opts) {
+  ensureShape(user);
+  const before = gradeOf(user.xp).index, career = applyCareerMatch(user.career, { ...entry, solo: true }, opts);
+  const xpGained = soloXp(user.career, xpForEntry({ ...entry, vsHuman: false })) + career.missionXp;
+  user.xp += xpGained;
+  user.history.unshift({ mode: entry.mode, solo: true, result: entry.result, score: `${n(entry.goalsFor)}-${n(entry.goalsAgainst)}`, opponentName: null, date: entry.date || new Date().toISOString(), xp: xpGained, eloDelta: 0 });
+  if (user.history.length > 30) user.history.length = 30;
+  const newAchievements = award(user, { ...entry, mode: 'solo' }), grade = gradeOf(user.xp);
+  return { xpGained, eloDelta: 0, newAchievements, grade, gradeUp: grade.index > before, career };
 }
 
 // Applique un résultat de match (mute user). Les succès sont évalués après la MAJ des stats.
@@ -126,7 +173,8 @@ export function applyMatchResult(user, entry) {
     s.elo = na;
   }
 
-  const xpGained = xpForEntry(e);
+  const when = Date.parse(e.date), career = applyCareerMatch(user.career, e, { now: Number.isFinite(when) ? new Date(when) : new Date() });
+  const xpGained = xpForEntry(e) + career.missionXp;
   user.xp += xpGained;
 
   user.history.unshift({
@@ -135,11 +183,8 @@ export function applyMatchResult(user, entry) {
   });
   if (user.history.length > 30) user.history.length = 30;
 
-  const newAchievements = [];
-  for (const a of ACHIEVEMENTS) {
-    if (!user.achievements.includes(a.id) && a.check(user, e)) { user.achievements.push(a.id); newAchievements.push(a.id); }
-  }
+  const newAchievements = award(user, e);
 
   const grade = gradeOf(user.xp);
-  return { xpGained, eloDelta, newAchievements, grade, gradeUp: grade.index > before };
+  return { xpGained, eloDelta, newAchievements, grade, gradeUp: grade.index > before, career };
 }

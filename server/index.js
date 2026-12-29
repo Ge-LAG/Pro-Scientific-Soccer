@@ -10,6 +10,7 @@ import { openDb, publicUser } from "./db.js";
 import { createAuth } from "./auth.js";
 import { createApi, reportResults, clientIp } from "./api.js";
 import { Lobby } from "../shared/lobby.js";
+import { masteryLevel } from "../shared/data/builds.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json" };
@@ -83,7 +84,7 @@ export async function createServer({ port = 8787, host = "0.0.0.0", dataFile = p
         const guestId = typeof msg.guestId === "string" && /^[a-z0-9]{8,32}$/i.test(msg.guestId) ? msg.guestId : randomBytes(8).toString("hex");
         const guestName = typeof msg.name === "string" ? msg.name.replace(/[^\p{L}\p{N}_\-. ]/gu, "").trim().slice(0, 20) : "";
         client = user
-          ? { id, pseudo: user.pseudo, userId: user.id, elo: user.stats?.manager?.elo ?? 1000, club: user.club, send }
+          ? { id, pseudo: user.pseudo, userId: user.id, elo: user.stats?.manager?.elo ?? 1000, club: user.club, send, levelOf: c => masteryLevel(db.getUserById(user.id)?.career?.mastery?.[c] || 0) }
           : { id, pseudo: guestName ? `${guestName} (invité)` : `Invité-${guestId.slice(0, 4).toUpperCase()}`, guestId, send };
         lobby.connect(client);
         send({ t: "welcome", id, pseudo: client.pseudo, guest: !user, guestId: client.guestId || null, user: user ? publicUser(user) : null });

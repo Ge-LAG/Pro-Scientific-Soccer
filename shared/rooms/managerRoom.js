@@ -235,17 +235,18 @@ export class ManagerRoom extends BaseRoom {
     this.phase = "ended"; clearInterval(this.loop);
     const report = this.engine.report(); this.report = report;
     const [h, a] = [report.teams.home.score, report.teams.away.score];
-    const entries = [];
+    const entries = [], guest = {}; // guest : feuille de match des invités (progression locale du navigateur)
     for (const side of SIDES) {
       const s = this.seats[side]; const o = this.seats[side === "home" ? "away" : "home"];
-      if (!s.userId) continue;
+      if (s.bot || !s.pseudo) continue;
       const gf = side === "home" ? h : a, ga = side === "home" ? a : h;
-      entries.push({ userId: s.userId, side, entry: { mode: "manager", result: gf > ga ? "W" : gf < ga ? "L" : "D", vsHuman: !o.bot && !!o.pseudo, oppElo: !o.bot ? o.elo : null, goalsFor: gf, goalsAgainst: ga, goals: 0, assists: 0, saves: 0, tackles: 0, shots: report.teams[side].stats.shots, mvp: false, charId: null, clubName: s.club.name, opponentName: o.bot ? `${o.club.name} (bot)` : o.club.name, date: new Date().toISOString(), abandoned: s.left } });
+      const row = { userId: s.userId, side, entry: { mode: "manager", result: gf > ga ? "W" : gf < ga ? "L" : "D", vsHuman: !o.bot && !!o.pseudo, oppElo: !o.bot ? o.elo : null, goalsFor: gf, goalsAgainst: ga, goals: 0, assists: 0, saves: 0, tackles: 0, shots: report.teams[side].stats.shots, mvp: false, charId: null, clubName: s.club.name, opponentName: o.bot ? `${o.club.name} (bot)` : o.club.name, date: new Date().toISOString(), abandoned: s.left } };
+      if (s.userId) entries.push(row); else guest[side] = { ...row.entry, solo: !!o.bot };
     }
     let progression = {};
     try { const res = entries.length && this.lobby?.onResults ? await this.lobby.onResults(entries.map(({ userId, entry }) => ({ userId, entry }))) : []; for (const r of res || []) { const e = entries.find(x => x.userId === r.userId); if (e) progression[e.side] = r; } } catch (err) { console.error("[manager] résultats", err); }
     this.progression = progression;
-    this.broadcast({ t: "m.report", report, progression });
+    this.broadcast({ t: "m.report", report, progression, guest });
     this.broadcastState();
     this.after(10 * 60 * 1000, () => this.lobby?.closeRoom(this));
   }

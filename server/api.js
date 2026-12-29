@@ -1,9 +1,12 @@
 // API REST JSON (/api/*) : comptes, profil, classements, salons.
 import { publicUser } from './db.js';
-import { sanitizeLooks, plain } from '../shared/profile.js';
+import { sanitizeLooks, sanitizeBuilds, plain } from '../shared/profile.js';
 import { sanitizeLoadouts, sanitizeStatsMap } from '../shared/data/content.js';
 import { rateLimiter } from './ratelimit.js';
-import { applyMatchResult } from '../shared/progression.js';
+import { applyMatchResult, applySoloResult, applyDrillResult, ensureShape } from '../shared/progression.js';
+import { cleanSoloEntry, importGuest } from '../shared/career.js';
+import { masteryLevel } from '../shared/data/builds.js';
+import { DRILL_BY_ID } from '../shared/data/drills.js';
 
 const BODY_LIMIT = 16 * 1024;
 const STATUS = {
@@ -97,7 +100,7 @@ function sanitizeClub(c) {
   return club;
 }
 
-function sanitizePatch(body) {
+function sanitizePatch(body, user) {
   const patch = {};
   if (body.lang !== undefined) {
     if (body.lang !== 'fr' && body.lang !== 'en') throw bad();
@@ -123,6 +126,11 @@ function sanitizePatch(body) {
     if (!isObj(body.statAlloc) || jsonSize(body.statAlloc) > 8192) throw bad();
     patch.statAlloc = plain(sanitizeStatsMap(body.statAlloc));
   }
+  // préparations : seuls les choix débloqués par la maîtrise enregistrée côté serveur sont gardés
+  if (body.builds !== undefined) {
+    if (!isObj(body.builds) || jsonSize(body.builds) > 8192) throw bad();
+    patch.builds = plain(sanitizeBuilds(body.builds, id => masteryLevel(user.career?.mastery?.[id] || 0)));
+  }
   if (!Object.keys(patch).length) throw bad();
   return patch;
 }
@@ -130,6 +138,8 @@ function sanitizePatch(body) {
 function publicProfile(user) {
   const u = publicUser(user);
   delete u.settings; delete u.loadouts; delete u.statAlloc;
+  // carrière publique : maîtrise et records seulement
+  if (u.career) u.career = { mastery: u.career.mastery || {}, drills: u.career.drills || {}, totals: u.career.totals || {}, bestCombo: u.career.bestCombo || 0 };
   return u;
 }
 
@@ -137,6 +147,7 @@ export function createApi({ db, auth, getRooms, getOnline }) {
   const authLimit = rateLimiter({ windowMs: 60_000, max: 10 });
   const pseudoFailLimit = rateLimiter({ windowMs: 15 * 60_000, max: 10 }); // échecs de connexion par pseudo
   const apiLimit = rateLimiter({ windowMs: 60_000, max: 120 });
+  const soloLimit = rateLimiter({ windowMs: 10 * 60_000, max: 12 }); // feuilles de match solo et ateliers, par compte
   const started = Date.now();
 
   function requireUser(req) {
@@ -166,8 +177,30 @@ export function createApi({ db, auth, getRooms, getOnline }) {
     ['GET', /^\/api\/me$/, ({ req }) => ({ user: publicUser(requireUser(req)) })],
     ['PATCH', /^\/api\/me$/, async ({ req }) => {
       const user = requireUser(req);
-      const patch = sanitizePatch(await readBody(req));
-      return { user: publicUser(db.updateUser(user.id, patch)) };
+      const { builds, ...patch } = sanitizePatch(await readBody(req), user);
+      return { user: publicUser(db.updateUser(user.id, (u) => { Object.assign(u, patch); if (builds) { ensureShape(u); u.career.builds = builds; } })) };
+    }],
+    // progression en solo (matchs contre les bots joués dans le navigateur) : maîtrise, missions, XP plafonnée ; aucun classement
+    ['POST', /^\/api\/me\/solo$/, async ({ req }) => {
+      const user = requireUser(req), entry = cleanSoloEntry((await readBody(req)).entry);
+      if (!entry) throw bad();
+      if (!soloLimit(user.id)) throw new HttpError(429, 'RATE_LIMITED');
+      let r; const u = db.updateUser(user.id, (x) => { r = applySoloResult(x, entry); });
+      return { ...r, user: publicUser(u) };
+    }],
+    ['POST', /^\/api\/me\/drill$/, async ({ req }) => {
+      const user = requireUser(req), b = await readBody(req);
+      if (typeof b.id !== 'string' || !DRILL_BY_ID[b.id] || !Number.isInteger(b.score) || b.score < 0 || b.score > DRILL_BY_ID[b.id].max) throw bad();
+      if (!soloLimit(user.id)) throw new HttpError(429, 'RATE_LIMITED');
+      let r; const u = db.updateUser(user.id, (x) => { r = applyDrillResult(x, b.id, b.score); });
+      return { ...r, user: publicUser(u) };
+    }],
+    // progression d'invité reprise à la création du compte (une fois, plafonnée)
+    ['POST', /^\/api\/me\/import$/, async ({ req }) => {
+      const user = requireUser(req), b = await readBody(req);
+      if (!isObj(b.career)) throw bad();
+      let ok; const u = db.updateUser(user.id, (x) => { ensureShape(x); ok = importGuest(x.career, b.career); });
+      return { ok, user: publicUser(u) };
     }],
     ['DELETE', /^\/api\/me$/, async ({ req }) => {
       const user = requireUser(req);
@@ -229,7 +262,7 @@ export function createApi({ db, auth, getRooms, getOnline }) {
     return true;
   }
 
-  handle.close = () => { authLimit.stop(); apiLimit.stop(); pseudoFailLimit.stop(); };
+  handle.close = () => { authLimit.stop(); apiLimit.stop(); pseudoFailLimit.stop(); soloLimit.stop(); };
   return handle;
 }
 
