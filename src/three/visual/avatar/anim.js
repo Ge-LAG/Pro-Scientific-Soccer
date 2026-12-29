@@ -11,12 +11,16 @@ const R = Object.fromEntries(BODY.map((n, i) => [n, i * 3]));
 const PX = BODY.length * 3, PY = PX + 1, PZ = PX + 2;
 const SMILE = PX + 3, OPEN = PX + 4, BROW = PX + 5, FURROW = PX + 6, SQUINT = PX + 7, LOOKW = PX + 8;
 const NCH = PX + 9;
-const THIGH = 0.42, SHIN = 0.417, ANKLE = 0.088, HIP_DROP = 0.05, PELVIS = 0.975;
+// longueurs des segments (modèle anatomique, morphologie normale)
+const THIGH = 0.424, SHIN = 0.444, ANKLE = 0.088, HIP_DROP = 0.094, PELVIS = 1.05;
 
 // Durées internes des gestes (s) si actionT n'est pas piloté
 const DUR = { kick: 0.55, pass: 0.45, header: 0.62, tackle: 0.75, poke: 0.45, dive: 1.0,
   // gestes techniques de l'Arène
   roulette: 0.45, feint: 0.35, stepover: 0.35, nutmeg: 0.3, wallpass: 0.35, wallkick: 0.4, cut: 0.3 };
+// Expression de base choisie dans l'éditeur ; LID_CLOSE : rotation de la paupière œil fermé
+const LID_CLOSE = 0.72;
+const EXPR = { normal: { lid: -0.04, brow: 0, furrow: 0, smile: 0.12 }, happy: { lid: 0.02, brow: 0.35, furrow: 0, smile: 0.65 }, determined: { lid: 0.08, brow: -0.2, furrow: 0.7, smile: -0.1 }, sleepy: { lid: 0.34, brow: 0.2, furrow: 0, smile: 0 } };
 const ONE_SHOT = new Set(Object.keys(DUR));
 // Poids du regard selon l'état
 const LOOK = { loco: 1, charge: 0.45, kick: 0.25, pass: 0.5, header: 0.1, tackle: 0.25, poke: 0.4, dive: 0.15, celebrate: 0, stunned: 0,
@@ -646,23 +650,22 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
     }
     const hips = bones[B.hips], r0 = rest[B.hips];
     hips.position.set(r0.x + out[PX], r0.y + out[PY], r0.z + out[PZ]);
-    // visage
-    const ey = st.eyeY ?? 1;
-    bones[B.eyeL].scale.set(1, ey, 1); bones[B.eyeR].scale.set(1, ey, 1);
-    const L = st.look;
-    bones[B.pupilL].rotation.set(L.px, L.py, 0); bones[B.pupilR].rotation.set(L.px, L.py, 0);
-    const bu = out[BROW], fu = out[FURROW];
+    // visage : regard, paupières (rotation autour de l'œil), sourcils, mâchoire, commissures
+    const L = st.look, X = EXPR[st.expr] || EXPR.normal;
+    for (const n of ["eyeL", "eyeR"]) bones[B[n]].rotation.set(L.px, L.py, 0);
+    const lid = clamp(1 - (st.eyeY ?? 1) + X.lid + 0.25 * Math.max(0, L.px), -0.1, 1) * LID_CLOSE;
+    bones[B.lidL].rotation.x = lid; bones[B.lidR].rotation.x = lid;
+    const bu = out[BROW] + X.brow, fu = out[FURROW] + X.furrow, sm = clamp(out[SMILE] + X.smile, -0.6, 1), op = clamp(out[OPEN], 0, 1);
     for (const [n, s] of [["browL", 1], ["browR", -1]]) {
       const b = bones[B[n]], r = rest[B[n]];
-      b.position.set(r.x, r.y + 0.009 * bu - 0.004 * fu, r.z);
-      b.rotation.set(0, 0, s * (0.32 * fu - 0.12 * bu));
+      b.position.set(r.x - s * 0.002 * fu, r.y + 0.0065 * bu - 0.0035 * fu, r.z);
+      b.rotation.set(0, 0, s * (0.22 * fu - 0.08 * bu));
     }
-    const sm = out[SMILE], op = out[OPEN], tiny = 1e-4;
-    const showO = op >= 0.45, showS = !showO && sm >= 0.5;
-    bones[B.mouthN].scale.setScalar(showO || showS ? tiny : 1);
-    bones[B.mouthS].scale.setScalar(showS ? 1 : tiny);
-    const o = clamp((op - 0.45) / 0.55, 0, 1);
-    bones[B.mouthO].scale.set(showO ? 0.85 + 0.2 * o : tiny, showO ? 0.7 + 0.5 * o : tiny, showO ? 1 : tiny);
+    bones[B.jaw].rotation.x = 0.34 * op;
+    for (const [n, s] of [["lipL", 1], ["lipR", -1]]) {
+      const b = bones[B[n]], r = rest[B[n]];
+      b.position.set(r.x + s * (0.0055 * sm - 0.004 * op), r.y + 0.0055 * sm, r.z - 0.003 * sm);
+    }
     // secondaires
     const S = springs;
     bones[B.hairBack].rotation.set(S.hairBack.x, 0, S.hairBack.z);
@@ -677,6 +680,7 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
   return {
     update,
     setKeeper(v) { st.keeper = !!v; },
+    setExpression(v) { st.expr = v; },
     setTarget(v) { st.target = v ? (st.target || new THREE.Vector3()).copy(v) : null; },
     get state() { return st.sid; },
     get variant() { return st.variant; },

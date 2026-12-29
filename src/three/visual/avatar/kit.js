@@ -95,58 +95,44 @@ export function join(shapes) {
   return out;
 }
 
-// Fusion par avatar : parts = [{ s, c: THREE.Color, c2?: THREE.Color, g: lueur, o: contour }]
+// Aspect de surface : [rugosité, métal, famille] ; familles du shader : 0 lisse, 1 tissu, 2 peau, 3 mailles, 4 poil, 5 cheveux
+export const SURF = {
+  cloth: [0.86, 0, 1], knit: [0.92, 0, 1], denim: [0.9, 0, 1], velvet: [0.7, 0, 1], suit: [0.42, 0.15, 0], glow: [0.5, 0, 0],
+  leather: [0.42, 0, 0], rubber: [0.55, 0, 0], metal: [0.28, 0.85, 0], mail: [0.42, 0.65, 3], skin: [0.62, 0, 2], fur: [0.95, 0, 4],
+  hair: [0.55, 0, 5], eye: [0.12, 0, 0],
+};
+// Fusion par avatar : parts = [{ s, c: THREE.Color, c2?, g: lueur, m: aspect (SURF), cols?: couleurs par sommet }]
 // (c2 + attribut tone : couleur = c -> c2 selon tone ; tone < 0 extrapole au-delà de c, ex. pointes plus claires)
-export function mergeParts(parts, withOutline) {
-  let nv = 0, ni = 0, onv = 0, oni = 0;
-  for (const p of parts) {
-    nv += p.s.n; ni += p.s.idx.length;
-    if (withOutline && p.o) { onv += p.s.n; oni += p.s.idx.length; }
-  }
+export function mergeParts(parts) {
+  let nv = 0, ni = 0;
+  for (const p of parts) { nv += p.s.n; ni += p.s.idx.length; }
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), glow = new Float32Array(nv);
-  const si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4);
-  const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
-  const opos = withOutline ? new Float32Array(onv * 3) : null, onor = withOutline ? new Float32Array(onv * 3) : null;
-  const osi = withOutline ? new Uint16Array(onv * 4) : null, osw = withOutline ? new Float32Array(onv * 4) : null;
-  const oidx = withOutline ? (onv > 65535 ? new Uint32Array(oni) : new Uint16Array(oni)) : null;
-  let vo = 0, io = 0, ovo = 0, oio = 0;
+  const si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4), surf = new Float32Array(nv * 4), uv = new Float32Array(nv * 2).fill(-1);
+  const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), cl = v => (v < 0 ? 0 : v > 1 ? 1 : v);
+  let vo = 0, io = 0;
   for (const p of parts) {
-    const s = p.s, n = s.n, c = p.c, g = p.g || 0, c2 = s.t ? p.c2 : null;
+    const s = p.s, n = s.n, c = p.c, g = p.g || 0, c2 = s.t ? p.c2 : null, [ro, me, kind] = SURF[p.m] || SURF.cloth;
     pos.set(s.pos, vo * 3); nor.set(s.nor, vo * 3); si.set(s.si, vo * 4); sw.set(s.sw, vo * 4);
-    if (c2) {
-      const cl = v => (v < 0 ? 0 : v > 1 ? 1 : v);
-      for (let i = 0; i < n; i++) {
-        const o = (vo + i) * 3, t = s.t[i];
-        col[o] = cl(c.r + (c2.r - c.r) * t); col[o + 1] = cl(c.g + (c2.g - c.g) * t); col[o + 2] = cl(c.b + (c2.b - c.b) * t); glow[vo + i] = g;
+    if (s.uv) uv.set(s.uv, vo * 2);
+    if (p.cols) col.set(p.cols, vo * 3);
+    for (let i = 0; i < n; i++) {
+      const o = (vo + i) * 3, q = (vo + i) * 4;
+      if (!p.cols) {
+        const t = c2 ? s.t[i] : 0;
+        if (c2) { col[o] = cl(c.r + (c2.r - c.r) * t); col[o + 1] = cl(c.g + (c2.g - c.g) * t); col[o + 2] = cl(c.b + (c2.b - c.b) * t); }
+        else { col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; }
       }
-    } else for (let i = 0; i < n; i++) { const o = (vo + i) * 3; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; glow[vo + i] = g; }
-    for (let i = 0; i < s.idx.length; i++) idx[io + i] = s.idx[i] + vo;
-    if (withOutline && p.o) {
-      if (!s.onor) s.onor = smoothed(s.pos, s.nor);
-      opos.set(s.pos, ovo * 3); onor.set(s.onor, ovo * 3); osi.set(s.si, ovo * 4); osw.set(s.sw, ovo * 4);
-      for (let i = 0; i < s.idx.length; i++) oidx[oio + i] = s.idx[i] + ovo;
-      ovo += n; oio += s.idx.length;
+      glow[vo + i] = g;
+      surf[q] = s.ao ? s.ao[i] : 1; surf[q + 1] = ro; surf[q + 2] = me; surf[q + 3] = kind;
     }
+    for (let i = 0; i < s.idx.length; i++) idx[io + i] = s.idx[i] + vo;
     vo += n; io += s.idx.length;
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
-  geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  geo.setAttribute("aGlow", new THREE.BufferAttribute(glow, 1));
-  geo.setAttribute("skinIndex", new THREE.BufferAttribute(si, 4));
-  geo.setAttribute("skinWeight", new THREE.BufferAttribute(sw, 4));
+  const geo = new THREE.BufferGeometry(), A = (k, a, d) => geo.setAttribute(k, new THREE.BufferAttribute(a, d));
+  A("position", pos, 3); A("normal", nor, 3); A("color", col, 3); A("aGlow", glow, 1); A("aSurf", surf, 4); A("aSkinUv", uv, 2);
+  A("skinIndex", si, 4); A("skinWeight", sw, 4);
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
-  let ogeo = null;
-  if (withOutline && onv) {
-    ogeo = new THREE.BufferGeometry();
-    ogeo.setAttribute("position", new THREE.BufferAttribute(opos, 3));
-    ogeo.setAttribute("normal", new THREE.BufferAttribute(onor, 3));
-    ogeo.setAttribute("skinIndex", new THREE.BufferAttribute(osi, 4));
-    ogeo.setAttribute("skinWeight", new THREE.BufferAttribute(osw, 4));
-    ogeo.setIndex(new THREE.BufferAttribute(oidx, 1));
-  }
-  return { geo, ogeo, verts: nv };
+  return { geo, verts: nv, tris: ni / 3 };
 }
 
 // ── Générateurs de géométrie ──
